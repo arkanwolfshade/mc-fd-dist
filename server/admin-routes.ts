@@ -14,12 +14,14 @@ import { ID_PARAMS } from "./card-routes.js";
 import type { CardRouteContext } from "./card-routes.js";
 import { findOpenShift, listCards, listShiftsBetween, waitingCardNumbers } from "./cards.js";
 import { toCsv } from "./csv.js";
+import { dailyRecapCsv, DAY_MS } from "./recap.js";
 import { arrivalLabel, stillOpenRule, waitingCardsRule } from "./rules.js";
 import { setShiftStatus } from "./shift-closing.js";
 import { deleteAccountSessions } from "./sessions.js";
 import { shiftSummary } from "./summary.js";
 
 const AUDIT_LIMIT = 200;
+const RECAP_MAX_DAYS = 366;
 
 const USERNAME_PARAMS = { type: "object", properties: { username: { type: "string" } } } as const;
 const PASSWORD_SCHEMA = { type: "string", minLength: 10, maxLength: 200 } as const;
@@ -212,6 +214,18 @@ export function registerAdminRoutes(app: FastifyInstance, context: CardRouteCont
           rows,
         ),
       );
+  });
+
+  app.get<RangeQuery>("/api/admin/reports/daily-recap.csv", rangeRoute, async (request, reply) => {
+    const { from, to } = request.query;
+    // The recap writes a row for every day, so a mistyped year must not tie up the server.
+    if ((Date.parse(to) - Date.parse(from)) / DAY_MS >= RECAP_MAX_DAYS) {
+      return reply.code(400).send({ error: `A daily recap covers at most ${RECAP_MAX_DAYS} days` });
+    }
+    return reply
+      .type("text/csv; charset=utf-8")
+      .header("content-disposition", `attachment; filename="daily-recap-${from}-to-${to}.csv"`)
+      .send(dailyRecapCsv(from, to, shiftsInRange(from, to)));
   });
 
   app.get("/api/admin/accounts", { preHandler: adminOnly }, async () => {
