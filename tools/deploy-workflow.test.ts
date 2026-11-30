@@ -130,17 +130,17 @@ describe("each target", () => {
   });
 });
 
-describe("the GCP target", () => {
+describe("the AWS target", () => {
   it("deploys to production, queued as production deploys always were", () => {
-    const gcp = jobNamed("gcp");
-    expect(environmentOf(gcp)).toBe("production");
-    expect(concurrencyOf(gcp)).toBe("deploy-production");
+    const aws = jobNamed("aws");
+    expect(environmentOf(aws)).toBe("production");
+    expect(concurrencyOf(aws)).toBe("deploy-production");
   });
 
   it("waits for the shift to end unless forced", () => {
-    const gcp = jobNamed("gcp");
-    const wait = (gcp.steps ?? []).find((step) => step.run?.includes("deploy-checks.ts wait"));
-    expect(wait, "the GCP deploy no longer waits for a shift to end").toBeDefined();
+    const aws = jobNamed("aws");
+    const wait = (aws.steps ?? []).find((step) => step.run?.includes("deploy-checks.ts wait"));
+    expect(wait, "the AWS deploy no longer waits for a shift to end").toBeDefined();
     expect(wait?.if).toBe("${{ !inputs.force }}");
   });
 });
