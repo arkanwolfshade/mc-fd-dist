@@ -1,5 +1,5 @@
 # Getting started
-**Version 1.5.0** · Food bank shift tracker · 2026-11-27 · For volunteers and staff
+**Version 1.6.0** · Food bank shift tracker · 2026-11-30 · For volunteers and staff
 
 ---
 
@@ -99,7 +99,8 @@ Fix: Tell staff. If they say so, switch to the paper sheets for the rest of the 
 ## 7. Getting help
 
 **[SPEC]**
-- Tap **Help** at the top of the screen to read the guide for your station.
+- Before you sign in, tap **Help** on the sign-in screen to read this guide. **Back to sign in** returns you.
+- Once signed in, tap **Help** at the top of the screen to read the guide for your station.
 - Tap a round **?** button on a screen for a short note about what is beside it. Tap **Close** to go back. Nothing you have typed is lost.
 - The guides work without a connection.
 - **Help** is also where you choose light or dark colors, under **Colors on this device**. **Same as this device** follows the device's own setting. Turn on **Color-blind friendly colors** to see blue instead of green and orange instead of red. Both choices are kept on that device only.

@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import type { WorkingRole } from "../../server/accounts.js";
 import admin from "../../docs/guides/en/admin.md?guide";
@@ -36,14 +37,16 @@ const SCHEME_LABELS: Record<Scheme, string> = {
   dark: "Dark",
 };
 
-export function Help(props: { role: WorkingRole }) {
-  const guides = GUIDES_BY_ROLE[props.role];
+// With no role, no one is signed in, so only the guide for anyone is offered.
+export function Help(props: { role?: WorkingRole; children?: ComponentChildren }) {
+  const guides: [Guide, ...Guide[]] = props.role ? GUIDES_BY_ROLE[props.role] : [GETTING_STARTED];
   const [shown, setShown] = useState(guides[0]);
   const [scheme, setScheme] = useState(savedScheme);
   const [colorBlind, setColorBlind] = useState(savedColorBlind);
 
   return (
     <div class="help">
+      {props.children}
       <nav class="choices" aria-label="Guides">
         {guides.map((guide) => (
           <button
