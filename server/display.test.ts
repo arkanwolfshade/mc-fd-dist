@@ -274,6 +274,7 @@ describe("the queue display", () => {
       ["GET", "/api/admin/reports/totals?from=2026-11-01&to=2026-11-30"],
       ["GET", "/api/admin/reports/shifts.csv?from=2026-11-01&to=2026-11-30"],
       ["GET", "/api/admin/reports/cards.csv?from=2026-11-01&to=2026-11-30"],
+      ["GET", "/api/admin/reports/daily-recap.csv?from=2026-11-01&to=2026-11-30"],
       ["GET", "/api/admin/accounts"],
       ["POST", "/api/admin/accounts"],
       ["DELETE", "/api/admin/accounts/front-desk"],
