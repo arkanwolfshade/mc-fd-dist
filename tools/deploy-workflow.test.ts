@@ -59,10 +59,10 @@ const targets = target?.options ?? [];
 const targetJobs = Object.keys(workflow.jobs).filter((id) => id !== "verify");
 
 describe("the deploy target", () => {
-  it("is chosen from a fixed list, and is AWS unless chosen otherwise", () => {
+  it("is chosen from a fixed list, and is GCP unless chosen otherwise", () => {
     expect(target?.type).toBe("choice");
-    expect(targets).toContain("aws");
-    expect(target?.default).toBe("aws");
+    expect(targets).toContain("gcp");
+    expect(target?.default).toBe("gcp");
   });
 
   it("has exactly one job for each target, and no job for a target that is not offered", () => {
