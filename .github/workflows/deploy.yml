@@ -21,7 +21,7 @@ on:
         description: Where to deploy
         type: choice
         options: [aws, gcp]
-        default: aws
+        default: gcp
       force:
         description: Deploy even though a shift is running
         type: boolean
