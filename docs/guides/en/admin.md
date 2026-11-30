@@ -1,5 +1,5 @@
 # Admin guide
-**Version 1.4.0** · Food bank shift tracker · 2026-11-26 · For food bank staff
+**Version 1.5.0** · Food bank shift tracker · 2026-11-30 · For food bank staff
 
 ---
 
@@ -34,6 +34,12 @@ Station sign-ins are shared, so the app records changes by station, not by perso
 ![Shifts and reports](../images/admin-reports.png)
 
 **[SPEC]**
+- **Download daily recap (CSV)**: laid out like the Daily Numbers Recap sheet, one row for each day from **From** to **To**, then a **Total** row. A range can cover up to 366 days.
+  - **Families** counts everyone served, including Door Dash and Helping Hands. Families who left without food are not counted.
+  - **Bags** is TEFAP bags. **Senior** is senior boxes.
+  - **Total Weight** is before returned food is taken off. **Returned** is the weight sent back. **Avg Weight** is Total Weight per Family.
+  - A day with no shift shows `x`. A shift that is still open leaves its day blank, and is not in the Total row.
+  - The **Month** at the top is the month of the **From** date, so choose one month at a time.
 - **Download shift totals (CSV)**: one row per shift, for a spreadsheet.
 - **Download cards (CSV)**: one row per card, including Door Dash and Helping Hands Families. Among its columns:
   - `cart_1`, `cart_2`, `cart_3`: the weight of each cart, in pounds;
