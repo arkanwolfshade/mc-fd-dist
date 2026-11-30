@@ -83,7 +83,7 @@ describe("the deploy target", () => {
       .find((line) => line.includes("gh workflow run deploy.yml"));
     expect(dispatch, "release.yml no longer starts Deploy").toBeDefined();
     const chosen = /--field target=(\S+)/.exec(dispatch ?? "")?.[1];
-    expect(chosen ?? target?.default).toBe("aws");
+    expect(chosen ?? target?.default).toBe("gcp");
   });
 });
 
@@ -130,17 +130,17 @@ describe("each target", () => {
   });
 });
 
-describe("the AWS target", () => {
+describe("the GCP target", () => {
   it("deploys to production, queued as production deploys always were", () => {
-    const aws = jobNamed("aws");
-    expect(environmentOf(aws)).toBe("production");
-    expect(concurrencyOf(aws)).toBe("deploy-production");
+    const gcp = jobNamed("gcp");
+    expect(environmentOf(gcp)).toBe("production");
+    expect(concurrencyOf(gcp)).toBe("deploy-production");
   });
 
   it("waits for the shift to end unless forced", () => {
-    const aws = jobNamed("aws");
-    const wait = (aws.steps ?? []).find((step) => step.run?.includes("deploy-checks.ts wait"));
-    expect(wait, "the AWS deploy no longer waits for a shift to end").toBeDefined();
+    const gcp = jobNamed("gcp");
+    const wait = (gcp.steps ?? []).find((step) => step.run?.includes("deploy-checks.ts wait"));
+    expect(wait, "the GCP deploy no longer waits for a shift to end").toBeDefined();
     expect(wait?.if).toBe("${{ !inputs.force }}");
   });
 });
