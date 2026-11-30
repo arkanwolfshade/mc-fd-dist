@@ -1,8 +1,12 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.js";
 
+// The station's Help tab. The sign-in screen has a Help button too, which may still be showing.
 async function openHelp(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "Help", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Screens" })
+    .getByRole("button", { name: "Help", exact: true })
+    .click();
 }
 
 async function expectPicturesLoaded(page: Page): Promise<void> {
@@ -28,6 +32,35 @@ test("each station's Help tab opens its own guide, with pictures", async ({ sign
     distribution.getByRole("heading", { level: 1, name: "Distribution guide" }),
   ).toBeVisible();
   await expectPicturesLoaded(distribution);
+});
+
+test("someone not signed in can read Getting started, and keeps what they typed", async ({
+  page,
+  serverUrl,
+  pageErrors,
+}) => {
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await page.goto(serverUrl);
+  await page.getByLabel("Username").fill("front-desk");
+  await page.getByRole("button", { name: "Help", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Help" })).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1, name: "Getting started" })).toBeVisible();
+  await expectPicturesLoaded(page);
+  for (const name of ["Front desk guide", "Distribution guide", "Admin guide"]) {
+    await expect(page.getByRole("button", { name })).toHaveCount(0);
+  }
+  await page.getByRole("button", { name: "Back to sign in" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Shift tracker" })).toBeFocused();
+  await expect(page.getByLabel("Username")).toHaveValue("front-desk");
+});
+
+test("Help opens before today's shift has been opened", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  await expect(frontDesk.getByRole("button", { name: "Open today's shift" })).toBeVisible();
+  await openHelp(frontDesk);
+  await expect(
+    frontDesk.getByRole("heading", { level: 1, name: "Front desk guide" }),
+  ).toBeVisible();
 });
 
 test("a station can switch to the getting started guide", async ({ signIn }) => {
