@@ -26,6 +26,9 @@
     "unicorn/no-array-reverse": "off",
     "oxc/no-map-spread": "off",
     "oxc/no-async-endpoint-handlers": "off",
+    // Recognises refs only when useRef comes from "react"; ours comes from "preact/hooks", so
+    // every `ref.current = …` is reported as changing a frozen hook value (oxlint 1.95.0).
+    "react/immutability": "off",
     "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }]
   },
   "overrides": [
