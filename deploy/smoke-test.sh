@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs the deployment stack against a freshly built image, the way the server runs it,
-# but over plain HTTP. Used by CI: ./smoke-test.sh <image>
+# but over plain HTTP, plus one check that HTTPS offers post-quantum key exchange (ADR 0043).
+# Used by CI: ./smoke-test.sh <image>
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -11,7 +12,7 @@ SITE_ADDRESS=:80
 ACME_EMAIL=ci@example.test
 TIME_ZONE=America/Phoenix
 EOF
-trap 'docker compose logs --no-color > smoke-test.log 2>&1 || true; docker compose down -v; rm -f .env' EXIT
+trap 'docker compose logs --no-color > smoke-test.log 2>&1 || true; docker rm -f tls-probe > /dev/null 2>&1 || true; docker compose down -v; rm -f .env' EXIT
 
 wait_healthy() {
   for _ in $(seq 1 30); do
@@ -38,6 +39,31 @@ headers="$(curl -fsS -D - -o page.html http://localhost/)"
 grep -qi '^content-security-policy:' <<<"$headers"
 grep -q 'Food bank shift tracker' page.html
 rm -f page.html
+
+echo "--- Post-quantum key exchange over HTTPS"
+# The proxy image the stack runs, started again with our Caddyfile and a certificate for
+# localhost, so that HTTPS can be tested without a public name. A client that offers only
+# X25519MLKEM768 can connect only if Caddy supports that group.
+openssl="alpine/openssl@sha256:b5d60ce9b9a318fa4efda9b0cd2111fa1e536342072885e8e2ce37c40f653ed9" # 3.5.9; ML-KEM needs OpenSSL 3.5
+caddy_image="$(docker inspect --format '{{.Config.Image}}' "$(docker compose ps -q caddy)")"
+docker run -d --name tls-probe -e SITE_ADDRESS=localhost -e ACME_EMAIL=ci@example.test \
+  -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" "$caddy_image" > /dev/null
+negotiated=""
+for _ in $(seq 1 15); do
+  # Caddy needs a moment to make its certificate, so early attempts may fail.
+  negotiated="$(docker run --rm --network container:tls-probe "$openssl" s_client \
+    -connect localhost:443 -servername localhost -groups X25519MLKEM768 < /dev/null 2>&1 |
+    grep 'Negotiated TLS1.3 group: X25519MLKEM768' || true)"
+  [ -n "$negotiated" ] && break
+  sleep 2
+done
+if [ -z "$negotiated" ]; then
+  echo "HTTPS did not negotiate X25519MLKEM768" >&2
+  docker logs tls-probe >&2
+  exit 1
+fi
+echo "$negotiated"
+docker rm -f tls-probe > /dev/null
 
 echo "--- Account and sign-in"
 # nosemgrep: codacy.bash.security.hard-coded-password -- generated at run time, not a stored secret
