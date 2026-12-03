@@ -2,7 +2,7 @@
 # Dependabot moves the digest (ADR 0027). The two stages must stay on the same Node major,
 # because the first installs node_modules and the second runs them.
 # Builds on the CI runner rather than the server, which is too small to build the app comfortably.
-FROM cgr.dev/chainguard/node:latest-dev@sha256:75ec75b4c465c7b4c7fe540cdd83e11d45d4f734bc89be49c6b88d8923d447b6 AS build
+FROM cgr.dev/chainguard/node:latest-dev@sha256:143ae6905f20fbc2bebf2af36a15498944a53f8473d18bee55bd1dc65e79375a AS build
 # Root owns /app and can give /data to user 1000, and this stage is discarded: only files are
 # copied out of it, never its user.
 # hadolint ignore=DL3002
@@ -18,10 +18,16 @@ RUN npm run build && npm prune --omit=dev
 # when they are first created.
 RUN mkdir -p /data/backups && chown -R 1000:1000 /data
 
-FROM cgr.dev/chainguard/node:latest@sha256:7433beeb774f19e8b435f7028d2ceac9866b66b1b19ca90c433f39c44a7f531f
+FROM cgr.dev/chainguard/node:latest@sha256:0f518d4688fef60228758d34d779aad41f26cc67c96c2f40a729588145d26dca
 # Links the published package to the repository on GitHub.
 LABEL org.opencontainers.image.source=https://github.com/arkanwolfshade/mc-fd-dist \
       org.opencontainers.image.licenses=MIT
+# The app never runs npm or node-gyp, and the copies of tar bundled inside them carry known
+# vulnerabilities that the base image has not yet fixed, so they are removed (ADR 0027).
+# Root is needed for the delete; USER 1000:1000 below is what the container runs as.
+USER 0
+RUN rm -rf /usr/lib/node_modules/npm /usr/lib/node_modules/node-gyp \
+    /usr/bin/npm /usr/bin/npx /usr/bin/node-gyp
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3000 \
