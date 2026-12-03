@@ -50,3 +50,4 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0040](0040-one-open-shift-closed-when-every-card-is-resolved.md) | Keep one shift open at a time, and close it only when every card is resolved | Accepted |
 | [0041](0041-offer-color-blind-friendly-colors.md) | Offer color-blind friendly colors | Accepted |
 | [0042](0042-show-getting-started-before-sign-in.md) | Show the getting started guide before sign-in | Accepted |
+| [0043](0043-prefer-post-quantum-key-exchange.md) | Prefer post-quantum key exchange where clients support it | Accepted |
