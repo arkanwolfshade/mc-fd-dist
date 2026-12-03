@@ -18,6 +18,8 @@ Build on `cgr.dev/chainguard/node:latest-dev` and run on `cgr.dev/chainguard/nod
 
 The runtime image has a busybox shell and tools but no package manager, and it still carries npm and npx. The Dockerfile no longer removes npm or upgrades packages, because a scan of the finished image with Grype on 2026-11-13 reported no vulnerabilities. If a scan flags npm's own dependencies again, restore the removal step the old Dockerfile had.
 
+*Amended 2026-12-03:* Grype flagged the copies of `tar` bundled inside the image's npm and node-gyp (High, fixed only in `tar` 8.x, which Chainguard's `latest` did not ship), so the final stage deletes `/usr/lib/node_modules/npm`, `/usr/lib/node_modules/node-gyp` and their binaries, as this ADR said to do. The app never runs them.
+
 The app still runs as user 1000, not the image's own `node` user (65532), because the live data volume is owned by 1000. The data folder is created in the build stage and copied with that ownership. The Dockerfile clears the image's `node` entrypoint, so `docker compose exec app node ...` in the deploy scripts works as before.
 
 The deploy scripts are unchanged: busybox in the image supplies the `find`, `ls`, `id` and `touch` that they run in the app container. The `find -mtime +7 -delete` that prunes old backups was tested against the image on 2026-11-13.
