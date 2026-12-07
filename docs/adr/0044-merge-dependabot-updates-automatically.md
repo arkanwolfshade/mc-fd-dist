@@ -3,6 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-07
 - **Amends:** 0016, 0017, 0027, 0028 and 0029
+- **Corrected:** 2026-12-07. The first version left Issues out of the token's permissions. With the token as first set up, GitHub refused the approval; it worked with Contents, Pull requests and Issues all read and write. Whether Issues alone was the missing one was not tested.
 
 ## Context
 
@@ -18,7 +19,7 @@ Dependabot opens pull requests every Sunday for npm, the Dockerfile, `deploy/com
 - **What gates the merge:** the rulesets' required checks, unchanged. The `container` job also fails if the image's Node major differs from the one in `package.json`, which a person reading the pull request used to watch for.
 - **Staying up to date:** after each push to `main`, the workflow comments `@dependabot rebase` on the pull requests that are set to merge and have fallen behind. They land one after another.
 - **Failures:** a failed approval, rebase request, CI run or CodeQL run opens or adds to the issue **Dependabot auto-merge needs attention**.
-- **The token:** limited to this repository, with Contents and Pull requests read and write, expiring after 90 days. It is a Dependabot secret, and also a secret of the environment `dependabot-automation`, which only `main` may use.
+- **The token:** limited to this repository, with Contents, Pull requests and Issues read and write, expiring after 90 days. It is a Dependabot secret, and also a secret of the environment `dependabot-automation`, which only `main` may use.
 - **Administrator bypass:** both rulesets allow it only for a pull request, no longer for a direct push.
 - **Codacy:** the `CODACY` token is also a Dependabot secret, so that Dependabot's pull requests get the required coverage checks.
 
