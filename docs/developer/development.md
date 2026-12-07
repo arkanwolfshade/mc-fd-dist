@@ -145,7 +145,7 @@ How Dependabot's pull requests are merged (`.github/workflows/dependabot-auto-me
 - A failed approval, rebase request, CI or CodeQL run opens the issue **Dependabot auto-merge needs attention**. A failing Codacy or commit-signing check shows only in GitHub's notifications.
 - If you push a fix to one of these pull requests, it merges under the earlier automated approval. Turn auto-merge off first if you want to look again.
 - A Playwright update does not merge by itself until `ci.yml`'s image matches it (section 5, above).
-- The workflow uses the secret `DEPENDABOT_AUTOMERGE_TOKEN`: a fine-grained token of the maintainer's for this repository only, with Contents and Pull requests read and write. Replace it every 90 days in both places: the Dependabot secrets, and the environment `dependabot-automation` (deployment branches: `main` only). The repository setting **Allow auto-merge** must be on.
+- The workflow uses the secret `DEPENDABOT_AUTOMERGE_TOKEN`: a fine-grained token of the maintainer's for this repository only, with Contents, Pull requests and Issues read and write. Replace it every 90 days in both places: the Dependabot secrets, and the environment `dependabot-automation` (deployment branches: `main` only). The repository setting **Allow auto-merge** must be on.
 
 **[SPEC]**
 Dependabot moves the two `cgr.dev` digests in the Dockerfile together, in one pull request (first seen in #28). The `container` job fails if the final image's Node major is not the one in `package.json`'s `engines`. The build stage's major is not checked directly.
