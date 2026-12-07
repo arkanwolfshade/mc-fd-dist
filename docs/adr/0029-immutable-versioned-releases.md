@@ -1,7 +1,8 @@
 # 0029. Cut immutable, versioned releases and deploy only releases
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by 0044
 - **Date:** 2026-11-13
+- **Amended:** 2026-12-07. A new version or digest of the Caddy or AWS CLI image that is not a major is now trusted with no review of the pull request (ADR 0044).
 
 ## Context
 

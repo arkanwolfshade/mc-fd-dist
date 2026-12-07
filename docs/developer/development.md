@@ -61,7 +61,7 @@ The npm scripts:
 **[SPEC]**
 - Write a failing test first and watch it fail, then make it pass (CONTRIBUTING.md).
 - Work on a branch and open a pull request with a Conventional Commit title, and merge it with **Squash and merge**, the only method allowed (ADR 0028). The title becomes the commit message on `main`, which GitHub signs (ADR 0025).
-- Two rulesets guard `main` (ADR 0017). One requires a pull request, signed commits, the code owner's review, clean CodeQL results and the three Codacy checks. The other requires the `check`, `container` and `secrets` jobs, and Chainguard's **Enforce - Commit Signing** check, which fails a pull request with a commit not signed by a key in `.chainguard/source.yaml` (ADR 0030). Repository administrators can bypass both. That is kept for repairing `main`, not for routine changes. Their definitions are in `.github/rulesets/` and are applied by hand, so keep the files in step with the settings page.
+- Two rulesets guard `main` (ADR 0017). One requires a pull request, signed commits, the code owner's review, clean CodeQL results and the three Codacy checks. The other requires the `check`, `container` and `secrets` jobs, and Chainguard's **Enforce - Commit Signing** check, which fails a pull request with a commit not signed by a key in `.chainguard/source.yaml` (ADR 0030). Repository administrators can bypass both, only on a pull request and not by pushing (ADR 0044). That is kept for repairing `main`, not for routine changes. Their definitions are in `.github/rulesets/` and are applied by hand, so keep the files in step with the settings page.
 - The commit hook formats and lints staged files, runs the unit tests with coverage, and scans the staged changes for secrets. The push hook runs the type checks and unit tests.
 - Unit test coverage has a floor of 96% for lines, statements and functions, and 91% for branches, set in `vitest.config.ts`. Below it, `npm run test:coverage` fails, so the commit hook refuses the commit and the required `check` job fails the pull request. Raise the floor as coverage grows; ask the maintainer before lowering it.
 - Add an ADR in the same commit as any decision that is hard to reverse or crosses parts of the system.
@@ -101,7 +101,7 @@ The CI jobs and what each runs:
 | `quality` | Formatting, lint, types, documentation check, license check, unit tests with coverage, coverage upload to Codacy, `npm audit`, PDF build |
 | `e2e` | The browser tests, in three groups of device profiles that run at the same time |
 | `check` | The job the ruleset requires. It waits for `quality` and every group of `e2e`, and fails unless all of them succeeded |
-| `container` | shellcheck, hadolint, cfn-lint, Terraform fmt and validate (1.5.7), Checkov, image build, Grype, smoke test, OWASP ZAP baseline |
+| `container` | shellcheck, hadolint, cfn-lint, Terraform fmt and validate (1.5.7), Checkov, image build, Node major check, Grype, smoke test, OWASP ZAP baseline |
 | `secrets` | gitleaks over the whole history |
 | `publish` | Pushes the image to `ghcr.io` after the other jobs pass on `main`, attests where it was built, and attests its SBOM |
 | CodeQL | Separate workflow: security analysis of the TypeScript and the workflows |
@@ -121,7 +121,7 @@ How the jobs fit together, and what keeps them honest:
 **[SPEC]**
 The `quality` job uploads coverage to Codacy:
 
-- It reads the repository's Codacy token from the `CODACY` Actions secret. Where the secret cannot be read, as in Dependabot's runs, the step is skipped with a notice.
+- It reads the repository's Codacy token from the `CODACY` secret, which is set both as an Actions secret and as a Dependabot secret, because Dependabot's runs cannot read Actions secrets and `main` requires the coverage checks. Where neither can be read, as in a fork's pull request, the step is skipped with a notice.
 - A failed upload is a warning, not a failure, so that an outage at Codacy cannot hold up a release.
 - It runs no downloaded script. It does not use Codacy's own action, which runs a script from Codacy's `master` branch, or Codacy's `get.sh`. A step with no secrets downloads the reporter binary from its GitHub release and checks it against a SHA-512 kept in `ci.yml`, and only then does the upload step get the token.
 - To update the reporter, change the version and the hash together in `ci.yml`. The hash is in the release's `codacy-coverage-reporter-linux.SHA512SUM`.
@@ -133,11 +133,22 @@ Dependabot (`.github/dependabot.yml`) covers these dependencies:
 - Minor and patch updates are one pull request per ecosystem. A major update is its own pull request. Titles are `chore(deps): ...`, or `ci: ...` for Actions.
 - Dependabot rewrites a pinned action's commit and the version in the comment on the same line, so keep that comment on the `uses:` line.
 - It cannot update the gitleaks image digest in `ci.yml`, the ZAP digest in `deploy/dast.sh` or the CloudFormation templates. Bump those by hand.
-- Review and merge by hand with Squash and merge, which is the only method the repository allows, once CI passes. Nothing auto-merges.
 - Dependabot security alerts and security updates are switched on in the repository settings, not in this file.
+- Each ecosystem has a 7-day `cooldown`, so a version update is proposed only once the release is a week old. Security updates are not held back (ADR 0044). If a fix is needed sooner, such as for a Grype finding in a base image, bump it by hand.
 
 **[SPEC]**
-Dependabot moves the two `cgr.dev` digests in the Dockerfile together, in one pull request (first seen in #28). Before merging one, check that both images are still on the same Node major, because `better-sqlite3` is compiled in one and loaded in the other.
+How Dependabot's pull requests are merged (`.github/workflows/dependabot-auto-merge.yml`, ADR 0044):
+
+- Minor, patch and digest updates are approved and set to squash-merge once the required checks pass. **No person reviews them.** They are labeled `auto-merged`. This includes security updates that are not majors.
+- Major updates are reviewed and merged by hand with Squash and merge.
+- After each push to `main`, the workflow asks Dependabot to rebase the waiting pull requests that have fallen behind, so they merge one after another.
+- A failed approval, rebase request, CI or CodeQL run opens the issue **Dependabot auto-merge needs attention**. A failing Codacy or commit-signing check shows only in GitHub's notifications.
+- If you push a fix to one of these pull requests, it merges under the earlier automated approval. Turn auto-merge off first if you want to look again.
+- A Playwright update does not merge by itself until `ci.yml`'s image matches it (section 5, above).
+- The workflow uses the secret `DEPENDABOT_AUTOMERGE_TOKEN`: a fine-grained token of the maintainer's for this repository only, with Contents and Pull requests read and write. Replace it every 90 days in both places: the Dependabot secrets, and the environment `dependabot-automation` (deployment branches: `main` only). The repository setting **Allow auto-merge** must be on.
+
+**[SPEC]**
+Dependabot moves the two `cgr.dev` digests in the Dockerfile together, in one pull request (first seen in #28). The `container` job fails if the final image's Node major is not the one in `package.json`'s `engines`. The build stage's major is not checked directly.
 
 **[SPEC]**
 Codacy analyses every pull request and reads `.codacy.yaml` from the default branch. Each exclusion there says why. Its Lizard tool flags a function over 55 lines of code or with a complexity over 10, so keep functions small.

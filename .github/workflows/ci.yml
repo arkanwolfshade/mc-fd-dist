@@ -185,6 +185,13 @@ jobs:
           exit "$status"
       - run: pipx run checkov==3.4.3 --compact --quiet -f Dockerfile --framework dockerfile
       - run: docker build -t mc-fd-dist:ci .
+      # An image digest bump can move Node to a new major, and nobody reads Dependabot's pull
+      # request before it merges (ADR 0044).
+      - run: |
+          want="$(jq -r .engines.node package.json | grep -oE '[0-9]+' | head -1)"
+          got="$(docker run --rm mc-fd-dist:ci node -p 'process.versions.node.split(".")[0]')"
+          echo "Node major in the image: $got, in package.json: $want"
+          [ "$got" = "$want" ]
       - id: grype
         uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
         with:

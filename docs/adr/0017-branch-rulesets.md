@@ -1,7 +1,8 @@
 # 0017. Protect main with branch rulesets
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by 0025, 0028 and 0044
 - **Date:** 2026-11-07
+- **Amended:** 2026-12-07. An administrator can bypass the rulesets only for a pull request, not for a direct push (ADR 0044).
 
 ## Context
 

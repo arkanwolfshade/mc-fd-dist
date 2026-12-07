@@ -15,3 +15,4 @@
 - [ ] If a screen changed: the guides and screenshots are updated, and [ACCESSIBILITY.md](https://github.com/arkanwolfshade/mc-fd-dist/blob/main/ACCESSIBILITY.md) is still true
 - [ ] No personal details about Families or volunteers, no secrets and no database files
 - [ ] Commits are signed, and the pull request will be merged with **Squash and merge**
+- [ ] "How it was checked" says what was not run, and nothing here claims a review that no person did

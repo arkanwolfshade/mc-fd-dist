@@ -2,7 +2,7 @@
 
 ## Workflow
 
-- Work on a branch and open a pull request, then merge it with **Squash and merge**. The rulesets on `main` require this, along with signed commits and passing checks ([ADR 0017](docs/adr/0017-branch-rulesets.md), [ADR 0028](docs/adr/0028-change-main-only-through-pull-requests.md)). The administrator's bypass of the rulesets stays for repairing `main`, not for routine changes.
+- Work on a branch and open a pull request, then merge it with **Squash and merge**. The rulesets on `main` require this, along with signed commits and passing checks ([ADR 0017](docs/adr/0017-branch-rulesets.md), [ADR 0028](docs/adr/0028-change-main-only-through-pull-requests.md)). The administrator's bypass works only on a pull request, and stays for repairing `main`, not for routine changes. The one exception to a person merging is Dependabot's minor, patch and digest updates, which merge themselves ([ADR 0044](docs/adr/0044-merge-dependabot-updates-automatically.md)).
 - Use [Conventional Commits](https://www.conventionalcommits.org/) for the pull request title, which becomes the commit message, for example `feat: add card entry form` or `fix: correct TEFAP count at nine people`.
 - Keep each pull request to one logical change.
 
@@ -46,7 +46,7 @@ Merge pull requests with **Squash and merge**. GitHub signs that commit, but not
 
 ## Releases
 
-The maintainer cuts a release ([ADR 0029](docs/adr/0029-immutable-versioned-releases.md)). In the Actions tab, run **Release** from `main` with the version, for example `0.2.0`. It starts as a dry run that publishes nothing and shows the release notes. Run it again with **dry run** unticked to publish, which also starts a **Deploy** for that version that waits for the maintainer's approval. A published release and its version can never be changed or reused, so check the dry run first.
+The maintainer cuts a release ([ADR 0029](docs/adr/0029-immutable-versioned-releases.md)). First look at what merged without review since the last one (pull requests labeled `auto-merged`). In the Actions tab, run **Release** from `main` with the version, for example `0.2.0`. It starts as a dry run that publishes nothing and shows the release notes. Run it again with **dry run** unticked to publish, which also starts a **Deploy** for that version that waits for the maintainer's approval. A published release and its version can never be changed or reused, so check the dry run first.
 
 ## Accessibility
 

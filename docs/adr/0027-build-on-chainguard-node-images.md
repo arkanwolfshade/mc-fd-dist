@@ -1,7 +1,8 @@
 # 0027. Build the app image on Chainguard's node images
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by 0044
 - **Date:** 2026-11-13
+- **Amended:** 2026-12-07. A digest bump's pull request is no longer reviewed by a person. CI's `container` job fails if the image's Node major differs from `package.json` (ADR 0044).
 - **Corrected:** 2026-11-13. The first version said the runtime image has no shell, no npm and no standard tools. It has busybox's shell and tools, and npm.
 
 ## Context

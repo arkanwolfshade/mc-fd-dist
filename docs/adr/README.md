@@ -23,8 +23,8 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0013](0013-closing-shifts.md) | Close shifts by hand and automatically overnight | Accepted |
 | [0014](0014-keep-working-through-dropouts.md) | Queue writes on the device during connection dropouts | Accepted |
 | [0015](0015-deployment-and-backups.md) | Deploy with Docker Compose on Lightsail from a CloudFormation stack | Accepted; amended by 0022 |
-| [0016](0016-code-health-checks.md) | Enforce code health checks in CI | Accepted |
-| [0017](0017-branch-rulesets.md) | Protect main with branch rulesets | Accepted; amended by 0025 and 0028 |
+| [0016](0016-code-health-checks.md) | Enforce code health checks in CI | Accepted; amended by 0044 |
+| [0017](0017-branch-rulesets.md) | Protect main with branch rulesets | Accepted; amended by 0025, 0028 and 0044 |
 | [0018](0018-documentation.md) | Write the guides and developer docs once, in HADS Markdown | Accepted |
 | [0019](0019-correcting-unserved-cards.md) | Correct unserved cards by recording them as left, or by deleting them | Accepted; amended by 0020 |
 | [0020](0020-food-bank-process-rules.md) | Follow the food bank's own process and words | Accepted; amended by 0023 |
@@ -34,9 +34,9 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0024](0024-intake-initials.md) | Record the intake volunteer's initials on each walk-in card | Accepted |
 | [0025](0025-require-signed-commits.md) | Require signed commits on main | Accepted |
 | [0026](0026-license-the-project-under-mit.md) | License the project under MIT | Accepted |
-| [0027](0027-build-on-chainguard-node-images.md) | Build the app image on Chainguard's node images | Accepted |
-| [0028](0028-change-main-only-through-pull-requests.md) | Change main only through pull requests | Accepted |
-| [0029](0029-immutable-versioned-releases.md) | Cut immutable, versioned releases and deploy only releases | Accepted |
+| [0027](0027-build-on-chainguard-node-images.md) | Build the app image on Chainguard's node images | Accepted; amended by 0044 |
+| [0028](0028-change-main-only-through-pull-requests.md) | Change main only through pull requests | Accepted; amended by 0044 |
+| [0029](0029-immutable-versioned-releases.md) | Cut immutable, versioned releases and deploy only releases | Accepted; amended by 0044 |
 | [0030](0030-verify-signatures-on-pull-request-commits.md) | Verify the signature of every commit in a pull request | Accepted |
 | [0031](0031-check-station-screens-on-phones-and-tablets.md) | Check the station screens on phones and tablets | Accepted |
 | [0032](0032-list-the-queue-in-the-order-families-were-called.md) | List the queue in the order families were called | Accepted |
@@ -51,3 +51,4 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0041](0041-offer-color-blind-friendly-colors.md) | Offer color-blind friendly colors | Accepted |
 | [0042](0042-show-getting-started-before-sign-in.md) | Show the getting started guide before sign-in | Accepted |
 | [0043](0043-prefer-post-quantum-key-exchange.md) | Prefer post-quantum key exchange where clients support it | Accepted |
+| [0044](0044-merge-dependabot-updates-automatically.md) | Merge Dependabot's minor, patch and digest updates automatically | Accepted |
