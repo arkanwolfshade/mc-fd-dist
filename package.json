@@ -26,12 +26,12 @@
     "licenses:check": "tsx tools/check-licenses.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "lint": "oxlint --deny-warnings .",
+    "lint": "oxlint --type-aware --deny-warnings .",
     "prepare": "husky"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,json,css,html,yaml,yml}": "prettier --write",
-    "*.{ts,tsx,js,mjs}": "oxlint --deny-warnings"
+    "*.{ts,tsx,js,mjs}": "oxlint --type-aware --deny-warnings"
   },
   "dependencies": {
     "@fastify/cookie": "11.1.5",
