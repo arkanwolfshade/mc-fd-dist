@@ -1,5 +1,8 @@
 # Dependabot version updates. Security updates are switched on in the repository settings.
-# Pull requests are reviewed and merged by hand (ADR 0016); nothing here auto-merges.
+# Minor, patch and digest updates merge with no review once the required checks pass, by
+# workflows/dependabot-auto-merge.yml. Major updates are reviewed by hand (ADR 0044).
+# Because nobody reads them, a new release is held back 7 days (cooldown), so that a bad one
+# has time to be noticed. Dependabot's security updates are not held back.
 #
 # Weekly on Sunday at 03:00 Phoenix time, when no shift is running. Minor and patch updates
 # come as one pull request per ecosystem; a major update arrives as its own pull request.
@@ -15,6 +18,8 @@ updates:
       time: "03:00"
       timezone: America/Phoenix
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: chore(deps)
     groups:
@@ -30,6 +35,8 @@ updates:
       time: "03:00"
       timezone: America/Phoenix
     open-pull-requests-limit: 3
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: chore(deps)
     groups:
@@ -45,6 +52,8 @@ updates:
       time: "03:00"
       timezone: America/Phoenix
     open-pull-requests-limit: 3
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: chore(deps)
     groups:
@@ -59,6 +68,8 @@ updates:
       time: "03:00"
       timezone: America/Phoenix
     open-pull-requests-limit: 3
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: ci
     groups:

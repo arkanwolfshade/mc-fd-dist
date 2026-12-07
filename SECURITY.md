@@ -49,5 +49,5 @@ Test against your own copy of the app (see the [README](README.md)), never the f
 ## How the project looks after security
 
 - **Code and dependencies:** CI scans every change, its dependencies, the container image and the infrastructure template, and runs a dynamic scan against the running app (see [ADR 0016](docs/adr/0016-code-health-checks.md)).
-- **Updates:** Dependabot proposes dependency updates weekly.
+- **Updates:** Dependabot proposes dependency updates weekly, holding each new release back seven days (security updates are not held back). Minor, patch and image digest updates merge with no person reviewing them, once every required check passes. Major updates are reviewed by hand (see [ADR 0044](docs/adr/0044-merge-dependabot-updates-automatically.md)).
 - **Hosting:** The server applies security updates automatically each night (see [ADR 0015](docs/adr/0015-deployment-and-backups.md)).

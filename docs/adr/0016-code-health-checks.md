@@ -1,7 +1,8 @@
 # 0016. Enforce code health checks in CI
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by 0044
 - **Date:** 2026-11-07
+- **Amended:** 2026-12-07. Dependabot's minor, patch and digest updates now merge with no review (ADR 0044).
 
 ## Context
 

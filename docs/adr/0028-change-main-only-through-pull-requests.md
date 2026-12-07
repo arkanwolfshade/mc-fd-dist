@@ -1,8 +1,9 @@
 # 0028. Change main only through pull requests
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by 0044
 - **Date:** 2026-11-13
 - **Supersedes:** 0008
+- **Amended:** 2026-12-07. The administrator bypass no longer allows a direct commit, and Dependabot's smaller updates merge with no person (ADR 0044).
 
 ## Context
 
