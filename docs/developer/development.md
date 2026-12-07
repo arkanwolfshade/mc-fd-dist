@@ -192,7 +192,7 @@ Findings from Grype, hadolint and ZAP are written as annotations, because the jo
 **[BUG] typescript-eslint cannot lint this project**
 Symptom: Installing typescript-eslint fails with a peer dependency error.
 Cause: typescript-eslint supports TypeScript only below 6.1, and this project uses TypeScript 7.
-Fix: Lint with Oxlint and oxlint-tsgolint, as configured in `.oxlintrc.json`. Revisit when typescript-eslint supports TypeScript 7.
+Fix: Lint with Oxlint and oxlint-tsgolint, with the rules in `.oxlintrc.json`. Type-aware rules run because `npm run lint` and the commit hook pass `--type-aware`; Codacy reads the same file and fails if the file turns them on, because its Oxlint has no oxlint-tsgolint. An editor's Oxlint extension needs its own type-aware setting. Revisit when typescript-eslint supports TypeScript 7.
 
 **[BUG] The container build fails while installing better-sqlite3**
 Symptom: `npm ci` fails in the Docker build with a node-gyp error.

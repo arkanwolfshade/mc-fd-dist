@@ -6,9 +6,8 @@
     "suspicious": "error",
     "perf": "error"
   },
-  "options": {
-    "typeAware": true
-  },
+  // Type-aware rules are turned on by --type-aware in package.json, not here: Codacy reads this
+  // file too, and its Oxlint has no type-aware linter, so it fails with the option set.
   "settings": {
     "react": {
       "version": "19"

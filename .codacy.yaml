@@ -2,6 +2,12 @@
 # Codacy reads this file from the default branch. Each exclusion below is for files that
 # produced findings which are noise for this project, not for code worth reviewing.
 engines:
+  csslint:
+    # Deprecated, and it cannot read CSS custom properties, which hold all of the app's
+    # colors, so what it reports is noise. Its run has also been killed (exit 137). Stylelint
+    # checks the stylesheet.
+    exclude_paths:
+      - "**/*.css"
   markdownlint:
     # The docs follow HADS (ADR 0018), whose block tags sit directly above lists. That
     # conflicts with markdownlint's blank-line rules, and `npm run docs:check` already checks
