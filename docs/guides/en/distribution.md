@@ -114,12 +114,12 @@ Only distribution and staff can record this. A card entered by mistake, such as 
 - At the end of the shift, enter each Door Dash and Helping Hands Family under **End of shift: Door Dash and Helping Hands**, one at a time.
 - For each Family:
   1. Tap **Door Dash** or **Helping Hands**.
-  2. **Card #**: the number on the Family's card. Partner Families use the same card stack as the front desk.
+  2. **Card #**: leave it blank to use the next card number, shown on the button. Type a number only to use a different one. Partner Families use the same card stack as the front desk.
   3. **# in Family**: how many people. TEFAP bags are worked out for you.
   4. Tap **Senior Box**, and **Cheese**, if they apply.
   5. **Extras added** and **What was added**, if shown.
   6. Enter the weight of each cart shown.
-  7. Tap **Add partner Family**.
+  7. Tap **Add partner Family**. The button shows the card number it will use.
 - Each Family is saved as distributed and listed below the form. They never go into the queue.
 
 ![A Door Dash Family](../images/distribution-last-cards.png)

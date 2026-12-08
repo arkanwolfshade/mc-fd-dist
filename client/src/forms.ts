@@ -172,8 +172,13 @@ export function partnerFormView(form: PartnerForm, shift: ShiftView) {
 export type PreparedPartnerCard =
   { ok: false; error: string } | { ok: true; write: Omit<QueuedWrite, "id"> };
 
-// Checks what the volunteer entered and builds the write that saves it.
-export function preparePartnerCard(form: PartnerForm, shiftId: number): PreparedPartnerCard {
+// Checks what the volunteer entered and builds the write that saves it. With no number typed,
+// the card takes the next one, as on the front desk.
+export function preparePartnerCard(
+  form: PartnerForm,
+  shiftId: number,
+  suggested: number,
+): PreparedPartnerCard {
   const { partner, seniorBox, cheese, extrasAdded, extrasNote } = form;
   if (!partner) {
     return { ok: false, error: "Choose a partner." };
@@ -184,7 +189,7 @@ export function preparePartnerCard(form: PartnerForm, shiftId: number): Prepared
   if (unweighed.length > 0) {
     return { ok: false, error: weighRule(unweighed, "add the partner Family") };
   }
-  const cardNumber = Number(form.number);
+  const cardNumber = Number(form.number) || suggested;
   return {
     ok: true,
     write: {

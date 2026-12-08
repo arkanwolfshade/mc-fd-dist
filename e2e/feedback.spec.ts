@@ -174,9 +174,7 @@ test("a Door Dash Family entered at the end of the shift counts in the totals", 
   await expect(
     distribution.getByRole("heading", { name: "End of shift: Door Dash and Helping Hands (0)" }),
   ).toBeVisible();
-  // The browser asks for the required numbers first, so they are filled in to reach the
-  // partner check.
-  await panel.getByLabel("Card #").fill("2");
+  // The browser asks for the family size first, so it is filled in to reach the partner check.
   await panel.getByLabel("# in Family").fill("4");
   await panel.getByRole("button", { name: "Add partner Family" }).click();
   await expect(panel.locator(".error")).toHaveText("Choose a partner.");
@@ -207,6 +205,20 @@ test("a Door Dash Family entered at the end of the shift counts in the totals", 
     await expect(totalsRow(station, "Weight: Door Dash and Helping Hands")).toContainText("40 lb");
     await expect(totalsRow(station, "Total weight")).toContainText("40 lb");
   }
+});
+
+test("a partner Family with no number typed takes the next card number", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  const distribution = await signIn("distribution");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 2, method: "Walk" });
+  await expect(frontDesk.getByRole("heading", { name: "Cards (1)" })).toBeVisible();
+
+  const panel = partnerPanel(distribution);
+  await expect(panel.getByRole("button", { name: "Add partner Family, card 2" })).toBeVisible();
+  await addPartnerFamily(distribution, { partner: "Helping Hands", familySize: 3, carts: ["25"] });
+  await expect(partnerRow(distribution, 2)).toContainText("Helping Hands");
+  await expect(panel.getByRole("button", { name: "Add partner Family, card 3" })).toBeVisible();
 });
 
 test("a partner Family cannot reuse a card number from the front desk", async ({ signIn }) => {

@@ -243,24 +243,24 @@ describe("preparePartnerCard", () => {
 
   it("asks for every cart's weight, each above 0 lb", () => {
     const sixPeople = { ...filled, familySize: "6" };
-    expect(preparePartnerCard({ ...sixPeople, loads: ["30", "", ""] }, 3)).toEqual({
+    expect(preparePartnerCard({ ...sixPeople, loads: ["30", "", ""] }, 3, 12)).toEqual({
       ok: false,
       error: "Weigh cart 2, then add the partner Family",
     });
-    expect(preparePartnerCard({ ...sixPeople, loads: ["30", "0", ""] }, 3)).toMatchObject({
+    expect(preparePartnerCard({ ...sixPeople, loads: ["30", "0", ""] }, 3, 12)).toMatchObject({
       ok: false,
     });
   });
 
   it("asks for a partner first", () => {
-    expect(preparePartnerCard({ ...filled, partner: null }, 3)).toEqual({
+    expect(preparePartnerCard({ ...filled, partner: null }, 3, 12)).toEqual({
       ok: false,
       error: "Choose a partner.",
     });
   });
 
   it("builds the write, sending empty any cart the family does not get", () => {
-    expect(preparePartnerCard(filled, 3)).toEqual({
+    expect(preparePartnerCard(filled, 3, 12)).toEqual({
       ok: true,
       write: {
         kind: "card-create",
@@ -283,15 +283,23 @@ describe("preparePartnerCard", () => {
 
   it("sends the extras check only for a family that has one", () => {
     const extras = { extrasAdded: true, extrasNote: "deli meat" };
-    const withCheck = preparePartnerCard({ ...filled, familySize: "6", ...extras }, 3);
+    const withCheck = preparePartnerCard({ ...filled, familySize: "6", ...extras }, 3, 12);
     expect(withCheck.ok && withCheck.write.body).toMatchObject(extras);
 
-    const withoutCheck = preparePartnerCard({ ...filled, ...extras }, 3);
+    const withoutCheck = preparePartnerCard({ ...filled, ...extras }, 3, 12);
     expect(withoutCheck.ok && withoutCheck.write.body).not.toHaveProperty("extrasAdded");
   });
 
+  it("uses the next card number when none is typed", () => {
+    const prepared = preparePartnerCard({ ...filled, number: "" }, 3, 12);
+    expect(prepared).toMatchObject({
+      ok: true,
+      write: { label: "Door Dash card 12", body: { number: 12 } },
+    });
+  });
+
   it("labels a Helping Hands card with its own name", () => {
-    expect(preparePartnerCard({ ...filled, partner: "HH" }, 3)).toMatchObject({
+    expect(preparePartnerCard({ ...filled, partner: "HH" }, 3, 12)).toMatchObject({
       write: { label: "Helping Hands card 9" },
     });
   });
