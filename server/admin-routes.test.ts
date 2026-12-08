@@ -305,7 +305,8 @@ describe("admin and closing routes", () => {
       expect(response.body).not.toContain(",AC,");
     });
 
-    it("names carts, extras and intake initials in the cards CSV", async () => {
+    // Extras are no longer recorded, so they have no columns. See ADR 0023.
+    it("names carts and intake initials in the cards CSV", async () => {
       const shiftId = await openShift("2026-11-07");
       await addCard(shiftId, { intakeInitials: "jq" });
       const response = await request(
@@ -314,10 +315,10 @@ describe("admin and closing routes", () => {
         admin,
       );
       const [header, row] = response.body.split("\r\n");
-      expect(header).toContain(",cart_1,cart_2,cart_3,total_weight,other,");
-      expect(header).toMatch(/,extras_added,extras_note,intake_initials$/);
+      expect(header).toMatch(/,cart_1,cart_2,cart_3,total_weight,other,intake_initials$/);
       expect(header).not.toContain("load_");
-      expect(row).toMatch(/,false,,JQ$/);
+      expect(header).not.toContain("extras");
+      expect(row).toMatch(/,JQ$/);
     });
 
     it("writes partner Families out by name in the cards CSV", async () => {

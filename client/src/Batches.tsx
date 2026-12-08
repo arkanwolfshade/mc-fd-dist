@@ -114,8 +114,8 @@ export function PartnerCards(props: {
   const [form, setForm] = useState<PartnerForm>(EMPTY_PARTNER_FORM);
   const [error, setError] = useState("");
 
-  const { partner, number, familySize, seniorBox, cheese, extrasAdded, extrasNote, loads } = form;
-  const { size, bags, carts, checkExtras, suggested, partnerCards, pendingPartnerCards, count } =
+  const { partner, number, familySize, seniorBox, cheese, loads } = form;
+  const { size, bags, carts, suggested, partnerCards, pendingPartnerCards, count } =
     partnerFormView(form, shift);
 
   function change(changes: Partial<PartnerForm>) {
@@ -189,13 +189,6 @@ export function PartnerCards(props: {
           </div>
         </div>
         <SeniorBoxAndCheese seniorBox={seniorBox} cheese={cheese} onChange={change} />
-        {checkExtras && (
-          <ExtrasFields
-            added={extrasAdded}
-            note={extrasNote}
-            onChange={(added, note) => change({ extrasAdded: added, extrasNote: note })}
-          />
-        )}
         {carts > 0 && (
           <CartFields loads={loads} carts={carts} onChange={(next) => change({ loads: next })} />
         )}
@@ -241,36 +234,6 @@ export function CartFields(props: {
           />
         </label>
       ))}
-    </div>
-  );
-}
-
-// Families with room on their last cart get extras, such as meat, deli or bakery. See ADR 0023.
-export function ExtrasFields(props: {
-  added: boolean;
-  note: string;
-  onChange: (added: boolean, note: string) => void;
-}) {
-  const { added, note, onChange } = props;
-  return (
-    <div class="extras-check">
-      <label class="check">
-        <input
-          type="checkbox"
-          checked={added}
-          onChange={(e) => onChange(e.currentTarget.checked, note)}
-        />
-        Extras added
-      </label>
-      <label>
-        What was added
-        <input
-          maxLength={200}
-          placeholder="Meat, deli, bakery…"
-          value={note}
-          onInput={(e) => onChange(added, e.currentTarget.value)}
-        />
-      </label>
     </div>
   );
 }

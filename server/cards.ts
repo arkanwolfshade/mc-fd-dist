@@ -21,8 +21,6 @@ export interface Card {
   loads: Loads;
   totalWeight: number;
   revision: number;
-  extrasAdded: boolean;
-  extrasNote: string;
   intakeInitials: string | null;
   // Which family in the shift was called first, second and so on. Null before a call.
   calledOrder: number | null;
@@ -46,8 +44,6 @@ export interface NewCard {
   intakeInitials?: string | null;
   status?: CardStatus;
   loads?: (number | null)[];
-  extrasAdded?: boolean;
-  extrasNote?: string;
 }
 
 export interface CardChanges {
@@ -60,8 +56,6 @@ export interface CardChanges {
   tefapBags?: number | null;
   status?: CardStatus;
   loads?: (number | null)[];
-  extrasAdded?: boolean;
-  extrasNote?: string;
 }
 
 interface CardRow {
@@ -80,8 +74,8 @@ interface CardRow {
   load_2: number | null;
   load_3: number | null;
   revision: number;
-  extras_added: number;
-  extras_note: string;
+  // extras_added and extras_note stay in the table, unused: extras are no longer recorded.
+  // See ADR 0023.
   intake_initials: string | null;
   called_order: number | null;
 }
@@ -103,8 +97,6 @@ function toCard(row: CardRow): Card {
     loads,
     totalWeight: totalWeight(loads),
     revision: row.revision,
-    extrasAdded: row.extras_added === 1,
-    extrasNote: row.extras_note,
     intakeInitials: row.intake_initials,
     calledOrder: row.called_order,
   };
@@ -199,8 +191,8 @@ export function createCard(db: Database, shiftId: number, input: NewCard): Card 
       .prepare(
         `INSERT INTO card (shift_id, client_id, number, family_size, arrival_method, senior_box,
            cheese, other, tefap_bags, tefap_override, status, load_1, load_2, load_3,
-           extras_added, extras_note, intake_initials)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           intake_initials)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         shiftId,
@@ -215,8 +207,6 @@ export function createCard(db: Database, shiftId: number, input: NewCard): Card 
         flag(input.tefapBags !== undefined),
         input.status ?? "entered",
         ...loadColumns(input.loads ?? []),
-        flag(input.extrasAdded ?? false),
-        input.extrasNote ?? "",
         input.intakeInitials ?? null,
       );
     return findCard(db, Number(lastInsertRowid)) as Card;
@@ -253,7 +243,7 @@ export function updateCard(
       .prepare(
         `UPDATE card SET number = ?, family_size = ?, arrival_method = ?, senior_box = ?,
            cheese = ?, other = ?, tefap_bags = ?, tefap_override = ?, status = ?,
-           load_1 = ?, load_2 = ?, load_3 = ?, extras_added = ?, extras_note = ?,
+           load_1 = ?, load_2 = ?, load_3 = ?,
            called_order = CASE
              WHEN ? IN ('entered', 'left') THEN NULL
              WHEN called_order IS NULL AND ? IN ('called', 'confirmed')
@@ -274,8 +264,6 @@ export function updateCard(
         flag(overrideAfter(current, changes)),
         next.status,
         ...loadColumns(next.loads),
-        flag(next.extrasAdded),
-        next.extrasNote,
         next.status,
         next.status,
         current.shiftId,

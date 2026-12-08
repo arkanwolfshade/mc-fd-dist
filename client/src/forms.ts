@@ -2,7 +2,6 @@ import {
   arrivalLabel,
   cartCount,
   isPartnerMethod,
-  needsExtrasCheck,
   normalizeInitials,
   tefapBags,
   unweighedCarts,
@@ -124,8 +123,6 @@ export interface PartnerForm {
   familySize: string;
   seniorBox: boolean;
   cheese: boolean;
-  extrasAdded: boolean;
-  extrasNote: string;
   loads: string[];
 }
 
@@ -135,22 +132,14 @@ export const EMPTY_PARTNER_FORM: PartnerForm = {
   familySize: "",
   seniorBox: false,
   cheese: false,
-  extrasAdded: false,
-  extrasNote: "",
   loads: ["", "", ""],
 };
 
-// What a family size means for the form: how many bags and carts, and whether Distribution
-// checks that extras were added.
+// What a family size means for the form: how many bags and carts.
 function partnerSizing(familySize: string) {
   const size = Number(familySize);
   const bags = size > 0 ? tefapBags(size) : 0;
-  return {
-    size,
-    bags,
-    carts: size > 0 ? cartCount({ tefapBags: bags }) : 0,
-    checkExtras: size > 0 && needsExtrasCheck(size),
-  };
+  return { size, bags, carts: size > 0 ? cartCount({ tefapBags: bags }) : 0 };
 }
 
 // What the partner form shows of the form and the shift.
@@ -179,11 +168,11 @@ export function preparePartnerCard(
   shiftId: number,
   suggested: number,
 ): PreparedPartnerCard {
-  const { partner, seniorBox, cheese, extrasAdded, extrasNote } = form;
+  const { partner, seniorBox, cheese } = form;
   if (!partner) {
     return { ok: false, error: "Choose a partner." };
   }
-  const { size, carts, checkExtras } = partnerSizing(form.familySize);
+  const { size, carts } = partnerSizing(form.familySize);
   // Saved as distributed, so every cart is weighed first, as the server requires (ADR 0039).
   const unweighed = unweighedCarts(parseLoads(form.loads), carts);
   if (unweighed.length > 0) {
@@ -206,7 +195,6 @@ export function preparePartnerCard(
         other: "",
         // Only the carts this Family gets are shown, so any others are sent empty.
         loads: loadsForCarts(form.loads, carts),
-        ...(checkExtras ? { extrasAdded, extrasNote } : {}),
       },
       label: `${arrivalLabel(partner)} card ${cardNumber}`,
     },

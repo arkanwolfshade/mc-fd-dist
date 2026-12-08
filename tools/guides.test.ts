@@ -83,7 +83,7 @@ const MARKED = `# Guide
 - Weigh each cart. <!-- help:serving -->
   - A detail under it. <!-- help:serving -->
 A paragraph on its own. <!-- help:other -->
-3. Tick the extras. <!-- help:serving -->
+3. Mark the Family distributed. <!-- help:serving -->
 `;
 
 describe("helpTopics", () => {
@@ -91,7 +91,7 @@ describe("helpTopics", () => {
 
   it("gives each topic its marked lines, in order, and no others", () => {
     expect(Object.keys(topics)).toEqual(["card-number", "serving", "other"]);
-    expect(topics.serving).toMatch(/Weigh each cart\.[\s\S]*A detail under it[\s\S]*Tick the/);
+    expect(topics.serving).toMatch(/Weigh each cart\.[\s\S]*A detail under it[\s\S]*Mark the/);
     expect(JSON.stringify(topics)).not.toContain("no popout wants");
   });
 

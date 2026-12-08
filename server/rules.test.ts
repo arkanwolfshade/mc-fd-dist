@@ -4,8 +4,8 @@ import {
   bagsAfter,
   canChangeStatus,
   cartCount,
+  getsExtras,
   isPartnerMethod,
-  needsExtrasCheck,
   normalizeInitials,
   overrideAfter,
   tefapBags,
@@ -49,20 +49,24 @@ describe("cartCount", () => {
   });
 });
 
-describe("needsExtrasCheck", () => {
+describe("getsExtras", () => {
   it.each([
     [1, false],
+    [2, false],
+    [3, false],
     [4, false],
-    [5, true],
+    [5, false],
+    [6, true],
     [7, true],
     [8, false],
     [9, true],
+    [10, true],
     [11, true],
     [12, false],
     [13, true],
-    [16, true],
+    [14, true],
   ])("for a Family of %i is %s", (familySize, expected) => {
-    expect(needsExtrasCheck(familySize)).toBe(expected);
+    expect(getsExtras(familySize)).toBe(expected);
   });
 });
 

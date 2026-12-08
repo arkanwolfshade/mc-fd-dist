@@ -59,7 +59,12 @@ test("distribution sees what to give on its own line", async ({ signIn }) => {
   await callBack(frontDesk);
 
   const card = queueCard(distribution, 1);
-  await expect(card.locator(".give li")).toHaveText(["2 TEFAP bags", "Senior Box", "Cheese"]);
+  await expect(card.locator(".give li")).toHaveText([
+    "2 TEFAP bags",
+    "Senior Box",
+    "Cheese",
+    "Extra meat, deli or bakery",
+  ]);
   await expect(card.getByRole("button", { name: "Confirm card 1" })).toBeVisible();
   await expect(card.locator(".queue-head")).toContainText("Intake: AB");
 });

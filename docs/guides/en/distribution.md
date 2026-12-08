@@ -1,5 +1,5 @@
 # Distribution guide
-**Version 1.5.0** · Food bank shift tracker · 2026-11-26 · For distribution volunteers
+**Version 1.6.0** · Food bank shift tracker · 2026-12-07 · For distribution volunteers
 
 ---
 
@@ -15,8 +15,8 @@ Read `[NOTE]` only if the reason behind a step is needed.
 
 **[SPEC]**
 - **Queue**: Families called back by the front desk, with their details and any note from the front desk. They are listed in the order they were called, so the family at the top has been waiting longest. A family whose call is undone and called again goes to the bottom.
-- Each card leads with the Family's yellow ticket number, then **Intake:** with the initials of the intake operator who typed in the details, then a **Give** line listing the TEFAP bags, Senior Box and Cheese to hand over.
-- **Distributed**: Families served today, with the weight they received and any extras added.
+- Each card leads with the Family's yellow ticket number, then **Intake:** with the initials of the intake operator who typed in the details, then a **Give** line listing the TEFAP bags, Senior Box and Cheese to hand over. For a Family of 6, 7, 9 to 11, or 13 or more, it also says **Extra meat, deli or bakery**.
+- **Distributed**: Families served today, with the weight they received.
 - **Returned items**, **End of shift: Door Dash and Helping Hands** and **Finish** are beside the queue on a wide screen, or below it on a smaller one.
 
 ![The distribution screen](../images/distribution.png)
@@ -36,8 +36,8 @@ You never type a walk-in Family's details. They arrive from the front desk. Only
 
 **[SPEC]**
 1. When the front desk calls a card back, check its number and details against the call, then tap **Confirm card** with its number, for example **Confirm card 16**. The front desk sees the card confirmed.
-2. Enter the weight of each cart: **Cart 1 (lb)**, and **Cart 2 (lb)** and **Cart 3 (lb)** if shown. Every cart needs a weight above 0 before the Family can be marked distributed. The card shows one cart for each TEFAP bag. They are added up for you. <!-- help:serving -->
-3. For a Family of 5 to 7, 9 to 11, or 13 or more, tick **Extras added** once you have added the extras. Under **What was added**, you can note what they were, for example meat, deli or bakery. The note is optional. <!-- help:serving -->
+2. Pack what the **Give** line lists. If it says **Extra meat, deli or bakery**, add those too. There is nothing to tick for them. <!-- help:serving -->
+3. Enter the weight of each cart: **Cart 1 (lb)**, and **Cart 2 (lb)** and **Cart 3 (lb)** if shown. Every cart needs a weight above 0 before the Family can be marked distributed. The card shows one cart for each TEFAP bag. They are added up for you. <!-- help:serving -->
 4. Tap **Mark distributed**.
 
 A note from the front desk, if there is one, appears in yellow under the card's details.
@@ -54,7 +54,7 @@ A note from the front desk, if there is one, appears in yellow under the card's 
 | 9 or more | 3 |
 
 **[SPEC]**
-- The Family moves to **Distributed**, with their total weight and any extras added.
+- The Family moves to **Distributed**, with their total weight.
 - Tapped by mistake? **Undo confirm** takes a confirmed card back. **Undo** on a distributed card takes it back to confirmed.
 
 ![Families served today](../images/distribution-done.png)
@@ -65,11 +65,6 @@ Cause: A cart shown has no weight, or a weight of 0. Every cart must be weighed 
 Fix: Weigh the cart, enter its weight, then tap **Mark distributed** again. There is no way past it: red means something must be done first.
 
 ![The message when a cart has no weight](../images/distribution-no-weight.png)
-
-**[BUG] A yellow box asks about extras**
-Symptom: A yellow box says **Extras added is not ticked.**
-Cause: The Family's size means it usually gets extras, and **Extras added** was not ticked.
-Fix: Tap **Go back**, tick **Extras added**, then **Mark distributed** again. If no extras were available, tap **Mark distributed anyway**. Yellow asks; you may go on.
 
 ---
 
@@ -117,9 +112,8 @@ Only distribution and staff can record this. A card entered by mistake, such as 
   2. **Card #**: leave it blank to use the next card number, shown on the button. Type a number only to use a different one. Partner Families use the same card stack as the front desk.
   3. **# in Family**: how many people. TEFAP bags are worked out for you.
   4. Tap **Senior Box**, and **Cheese**, if they apply.
-  5. **Extras added** and **What was added**, if shown.
-  6. Enter the weight of each cart shown.
-  7. Tap **Add partner Family**. The button shows the card number it will use.
+  5. Enter the weight of each cart shown.
+  6. Tap **Add partner Family**. The button shows the card number it will use.
 - Each Family is saved as distributed and listed below the form. They never go into the queue.
 
 ![A Door Dash Family](../images/distribution-last-cards.png)

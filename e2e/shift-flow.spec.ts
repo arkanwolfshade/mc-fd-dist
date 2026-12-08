@@ -12,7 +12,6 @@ import {
   queueCard,
   test,
   WEBKIT_KEEPS_SOCKET,
-  tickExtras,
   totalsRow,
 } from "./fixtures.js";
 
@@ -37,14 +36,10 @@ test("a card moves between stations live, with no reload", async ({ signIn }) =>
 
   await card.getByRole("button", { name: "Confirm" }).click();
   await fillCarts(card, ["12.5", "8"]);
-  await tickExtras(card, "Bakery");
   await card.getByRole("button", { name: "Mark distributed" }).click();
 
-  // Nothing was missing, so there is no warning to answer.
   await expect(distribution.getByRole("heading", { name: "Distributed (1)" })).toBeVisible();
-  const done = cardRow(distribution, 1);
-  await expect(done).toContainText("20.5 lb");
-  await expect(done).toContainText("Extras: Bakery");
+  await expect(cardRow(distribution, 1)).toContainText("20.5 lb");
   await expect(frontDesk.locator(".status")).toHaveText("Distributed");
 });
 
@@ -271,7 +266,6 @@ test("totals combine cards, partner Families and returned items at every station
   const card = queueCard(distribution, 1);
   await card.getByRole("button", { name: "Confirm" }).click();
   await fillCarts(card, ["10", "6.5", "4"]);
-  await tickExtras(card, "Deli");
   await card.getByRole("button", { name: "Mark distributed" }).click();
   await expect(distribution.getByRole("heading", { name: "Distributed (1)" })).toBeVisible();
 

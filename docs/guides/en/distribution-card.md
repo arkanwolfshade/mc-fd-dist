@@ -1,5 +1,5 @@
 # Distribution quick card
-**Version 1.2.0** · Food bank shift tracker · 2026-11-26 · Print one per distribution station
+**Version 1.3.0** · Food bank shift tracker · 2026-12-07 · Print one per distribution station
 
 ---
 
@@ -13,8 +13,8 @@ Read `[SPEC]` blocks for the steps. This card is a summary of the distribution g
 
 **[SPEC]**
 1. Front desk calls back a card: check the number, details and any **Note from the front desk**, then **Confirm card**.
-2. Weigh each cart shown (one per TEFAP bag): **Cart 1 (lb)** and so on.
-3. Families of 5–7, 9–11 or 13+: add extras, tick **Extras added**, note **What was added**.
+2. Pack what **Give** lists. **Extra meat, deli or bakery** (Families of 6–7, 9–11 or 13+) is a reminder: nothing to tick.
+3. Weigh each cart shown (one per TEFAP bag): **Cart 1 (lb)** and so on.
 4. **Mark distributed**. Details wrong? **Correct details** first.
 
 ## During the shift
@@ -34,7 +34,6 @@ Read `[SPEC]` blocks for the steps. This card is a summary of the distribution g
 
 **[SPEC]**
 - **Red: Weigh cart 2…**: weigh that cart and enter its weight. Every cart needs one, above 0.
-- **Yellow: Extras added is not ticked**: **Go back** and tick it, or **Mark distributed anyway** if there were none.
 - **Shift is closed** but needs a fix: ask staff to reopen it.
 - **Connection lost**: keep going. Changes wait on the device and send themselves later.
 - More help: tap **Help** at the top of the screen.

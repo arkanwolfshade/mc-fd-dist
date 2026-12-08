@@ -375,9 +375,18 @@ describe("shift and card routes", () => {
       expect(card.status).toBe("entered");
     });
 
-    it("starts a card with no extras", async () => {
+    // Extras are a reminder on Distribution's queue card, not a record. See ADR 0023.
+    it("keeps no extras on a card", async () => {
       const card = await addCard(await openShift());
-      expect(card).toMatchObject({ extrasAdded: false, extrasNote: "" });
+      expect(card).not.toHaveProperty("extrasAdded");
+      expect(card).not.toHaveProperty("extrasNote");
+    });
+
+    // A write queued on a device still running an older version may carry them.
+    it("accepts and drops extras sent by an older version", async () => {
+      const card = await addCard(await openShift(), { extrasAdded: true, extrasNote: "Deli" });
+      expect(card).not.toHaveProperty("extrasAdded");
+      expect(card).not.toHaveProperty("extrasNote");
     });
   });
 
@@ -391,10 +400,7 @@ describe("shift and card routes", () => {
     }
 
     it("lets distribution enter one, already distributed, with its cart weights", async () => {
-      const response = await addPartnerCard(await openShift(), distribution, {
-        extrasAdded: true,
-        extrasNote: "Deli",
-      });
+      const response = await addPartnerCard(await openShift(), distribution);
       expect(response.statusCode).toBe(201);
       expect(response.json()).toMatchObject({
         number: 50,
@@ -403,8 +409,6 @@ describe("shift and card routes", () => {
         tefapBags: 2,
         loads: [10, 8, null],
         totalWeight: 18,
-        extrasAdded: true,
-        extrasNote: "Deli",
         intakeInitials: null,
       });
     });
@@ -612,24 +616,18 @@ describe("shift and card routes", () => {
       expect(response.statusCode).toBe(400);
     });
 
-    it("records the extras added and what they were", async () => {
+    // A write queued on a device still running an older version may carry them.
+    it("accepts and drops extras sent by an older version", async () => {
       const card = await addCard(await openShift());
       const response = await patchCard(card.id, distribution, {
         revision: 1,
+        loads: [9, null, null],
         extrasAdded: true,
-        extrasNote: "Meat and bakery",
-      });
-      expect(response.statusCode).toBe(200);
-      expect(response.json()).toMatchObject({ extrasAdded: true, extrasNote: "Meat and bakery" });
-    });
-
-    it("rejects an extras note longer than 200 characters", async () => {
-      const card = await addCard(await openShift());
-      const response = await patchCard(card.id, distribution, {
-        revision: 1,
         extrasNote: "x".repeat(201),
       });
-      expect(response.statusCode).toBe(400);
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({ loads: [9, null, null], revision: 2 });
+      expect(response.json()).not.toHaveProperty("extrasAdded");
     });
 
     it("keeps a walk-in Family from becoming a partner Family", async () => {

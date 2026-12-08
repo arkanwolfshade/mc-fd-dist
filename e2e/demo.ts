@@ -335,16 +335,7 @@ function firstFamilyServed(scene: Scene): Step[] {
     },
     {
       station: distribution,
-      say: "Families of 5 to 7, 9 to 11, and 13 or more can get extras, such as meat, deli or bakery. Distribution ticks Extras added and notes what was added.",
-      target: () => queueCard(1).getByLabel("Extras added"),
-      act: async () => {
-        await queueCard(1).getByLabel("Extras added").check();
-        await type(queueCard(1).getByLabel("What was added"), "Bakery bread");
-      },
-    },
-    {
-      station: distribution,
-      say: "Everything is filled in, so Mark distributed moves the card straight to the distributed list, with its 20.5 lb and the extras.",
+      say: "Everything is filled in, so Mark distributed moves the card straight to the distributed list, with its 20.5 lb.",
       target: () => queueCard(1).getByRole("button", { name: "Mark distributed" }),
       act: async () => {
         await queueCard(1).getByRole("button", { name: "Mark distributed" }).click();
@@ -354,8 +345,8 @@ function firstFamilyServed(scene: Scene): Step[] {
   ];
 }
 
-// A correction and the warnings.
-function correctionAndWarnings(scene: Scene): Step[] {
+// A correction, the stop for a cart not weighed, and the extras reminder.
+function correctionAndStop(scene: Scene): Step[] {
   const { frontDesk, distribution, type, fdCard, queueCard } = scene;
   return [
     {
@@ -403,7 +394,7 @@ function correctionAndWarnings(scene: Scene): Step[] {
     },
     {
       station: distribution,
-      say: "The second cart is weighed, and now the card is marked distributed without a warning.",
+      say: "The second cart is weighed, and now the card is marked distributed.",
       target: () => queueCard(2).getByLabel("Cart 2 (lb)"),
       act: async () => {
         await type(queueCard(2).getByLabel("Cart 2 (lb)"), "12");
@@ -412,20 +403,19 @@ function correctionAndWarnings(scene: Scene): Step[] {
     },
     {
       station: distribution,
-      say: "Card 3, a Family of 6, has both carts weighed, but Extras added is not ticked.",
-      target: () => queueCard(3),
+      say: "Card 3 is a Family of 6, so its Give list also reminds Distribution of extra meat, deli or bakery. There is nothing to tick.",
+      target: () => queueCard(3).locator(".give"),
+    },
+    {
+      station: distribution,
+      say: "Distribution confirms card 3, weighs both carts, and marks it distributed.",
+      target: () => queueCard(3).getByRole("button", { name: "Confirm card 3" }),
       act: async () => {
         await queueCard(3).getByRole("button", { name: "Confirm card 3" }).click();
         await type(queueCard(3).getByLabel("Cart 1 (lb)"), "15");
         await type(queueCard(3).getByLabel("Cart 2 (lb)"), "10");
         await queueCard(3).getByRole("button", { name: "Mark distributed" }).click();
       },
-    },
-    {
-      station: distribution,
-      say: "If no extras were available this time, Mark distributed anyway goes ahead after all.",
-      target: () => queueCard(3).locator(".confirm"),
-      act: () => queueCard(3).getByRole("button", { name: "Mark distributed anyway" }).click(),
     },
   ];
 }
@@ -559,7 +549,7 @@ function partnerFamilies(scene: Scene): Step[] {
     },
     {
       station: distribution,
-      say: "A Helping Hands Family of 6 has card 51, two carts, and the extras check, as at the queue.",
+      say: "A Helping Hands Family of 6 has card 51 and two carts.",
       target: () => partners.getByRole("button", { name: "Add partner Family" }),
       act: async () => {
         await partners.getByRole("button", { name: "Helping Hands", exact: true }).click();
@@ -567,8 +557,6 @@ function partnerFamilies(scene: Scene): Step[] {
         await type(partners.getByLabel("# in Family"), "6");
         await type(partners.getByLabel("Cart 1 (lb)"), "20");
         await type(partners.getByLabel("Cart 2 (lb)"), "15");
-        await partners.getByLabel("Extras added").check();
-        await type(partners.getByLabel("What was added"), "Meat");
         await partners.getByRole("button", { name: "Add partner Family" }).click();
         await expect(partnerRow(51)).toBeVisible();
       },
@@ -697,7 +685,7 @@ function adminScreen(scene: Scene): Step[] {
     },
     {
       station: admin,
-      say: "Two downloads open in a spreadsheet: one row per shift, or one row per card with its carts, extras and intake initials.",
+      say: "Two downloads open in a spreadsheet: one row per shift, or one row per card with its carts and intake initials.",
       target: () => reports.getByRole("link", { name: "Download cards (CSV)" }),
     },
     {
@@ -852,7 +840,7 @@ async function run(
     ...frontDeskEntersFamilies(scene),
     ...callingBack(scene),
     ...firstFamilyServed(scene),
-    ...correctionAndWarnings(scene),
+    ...correctionAndStop(scene),
     ...adminRemovesDuplicate(scene),
     ...wifiDropout(scene),
     ...returnedItems(scene),

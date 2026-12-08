@@ -211,8 +211,6 @@ describe("the queue display", () => {
       const confirmed = await move(called, distribution, "confirmed");
       await request("PATCH", `/api/cards/${card.id}`, distribution, {
         revision: confirmed.revision,
-        extrasAdded: true,
-        extrasNote: "bakery bread",
         loads: [12.5, 8],
       });
       await request("POST", `/api/shifts/${shiftId}/returned-batches`, distribution, {
@@ -223,7 +221,7 @@ describe("the queue display", () => {
 
       expect(heard.length).toBeGreaterThan(0);
       const everything = heard.join("\n");
-      for (const secret of ["AB", "peanuts", "bakery", "12.5", "returned"]) {
+      for (const secret of ["AB", "peanuts", "12.5", "returned"]) {
         expect(everything).not.toContain(secret);
       }
       socket.terminate();

@@ -182,8 +182,6 @@ export function registerAdminRoutes(app: FastifyInstance, context: CardRouteCont
         card.loads[2],
         card.totalWeight,
         card.other,
-        card.extrasAdded,
-        card.extrasNote,
         card.intakeInitials,
       ]),
     );
@@ -207,8 +205,6 @@ export function registerAdminRoutes(app: FastifyInstance, context: CardRouteCont
             "cart_3",
             "total_weight",
             "other",
-            "extras_added",
-            "extras_note",
             "intake_initials",
           ],
           rows,

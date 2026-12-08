@@ -5,7 +5,6 @@ import {
   cartCount,
   inDistributionQueue,
   isPartnerMethod,
-  needsExtrasCheck,
   unweighedCarts,
   weighRule,
 } from "../../server/rules.js";
@@ -167,18 +166,12 @@ export function distributionLists(cards: Card[]) {
   };
 }
 
-// What is checked before a Family is marked distributed. A cart without a weight stops it, as
-// the server would; extras not ticked is only a warning, which a volunteer may go past.
-// See ADR 0023 and 0039.
+// What stops a Family being marked distributed, as the server would: a cart without a weight.
+// Null when nothing does. See ADR 0039.
 export function checkBeforeDistribution(
-  card: { familySize: number; tefapBags: number },
+  card: { tefapBags: number },
   loads: readonly (number | null)[],
-  extrasAdded: boolean,
-): { stop: string | null; warnings: string[] } {
+): string | null {
   const unweighed = unweighedCarts(loads, cartCount(card));
-  return {
-    stop: unweighed.length > 0 ? weighRule(unweighed) : null,
-    warnings:
-      needsExtrasCheck(card.familySize) && !extrasAdded ? ["Extras added is not ticked."] : [],
-  };
+  return unweighed.length > 0 ? weighRule(unweighed) : null;
 }
