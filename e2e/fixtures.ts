@@ -205,7 +205,8 @@ export async function addPartnerFamily(
   distribution: Page,
   family: {
     partner: "Door Dash" | "Helping Hands";
-    number: number;
+    // Left out, the card takes the next number.
+    number?: number;
     familySize: number;
     carts: (number | string)[];
     seniorBox?: boolean;
@@ -215,7 +216,9 @@ export async function addPartnerFamily(
 ): Promise<void> {
   const panel = partnerPanel(distribution);
   await panel.getByRole("button", { name: family.partner, exact: true }).click();
-  await panel.getByLabel("Card #").fill(String(family.number));
+  if (family.number !== undefined) {
+    await panel.getByLabel("Card #").fill(String(family.number));
+  }
   await panel.getByLabel("# in Family").fill(String(family.familySize));
   if (family.seniorBox) {
     await panel.getByRole("button", { name: "Senior Box" }).click();

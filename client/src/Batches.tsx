@@ -124,7 +124,7 @@ export function PartnerCards(props: {
 
   async function add(event: Event) {
     event.preventDefault();
-    const prepared = preparePartnerCard(form, shift.id);
+    const prepared = preparePartnerCard(form, shift.id, suggested);
     if (!prepared.ok) {
       setError(prepared.error);
       return;
@@ -166,7 +166,6 @@ export function PartnerCards(props: {
               type="number"
               inputmode="numeric"
               min="1"
-              required
               placeholder={String(suggested)}
               value={number}
               onInput={(e) => change({ number: e.currentTarget.value })}
@@ -201,7 +200,7 @@ export function PartnerCards(props: {
           <CartFields loads={loads} carts={carts} onChange={(next) => change({ loads: next })} />
         )}
         <ErrorMessage text={error} />
-        <button type="submit">Add partner Family</button>
+        <button type="submit">Add partner Family, card {Number(number) || suggested}</button>
       </form>
       <ul class="cards">
         {pendingPartnerCards.map((card) => (
