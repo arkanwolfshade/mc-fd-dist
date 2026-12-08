@@ -30,7 +30,7 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0020](0020-food-bank-process-rules.md) | Follow the food bank's own process and words | Accepted; amended by 0023 |
 | [0021](0021-visual-design.md) | Give the screens a quiet design with the card number as a ticket | Accepted |
 | [0022](0022-github-deployments.md) | Release from GitHub Actions after approval, through narrow AWS roles | Accepted; amended by 0029 |
-| [0023](0023-partner-families-carts-and-extras.md) | Enter partner Families as cards, and match carts and extras to the Family | Accepted |
+| [0023](0023-partner-families-carts-and-extras.md) | Enter partner Families as cards, and match carts and extras to the Family | Accepted; amended by 0039 and 0045 |
 | [0024](0024-intake-initials.md) | Record the intake volunteer's initials on each walk-in card | Accepted |
 | [0025](0025-require-signed-commits.md) | Require signed commits on main | Accepted |
 | [0026](0026-license-the-project-under-mit.md) | License the project under MIT | Accepted |
@@ -52,3 +52,4 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0042](0042-show-getting-started-before-sign-in.md) | Show the getting started guide before sign-in | Accepted |
 | [0043](0043-prefer-post-quantum-key-exchange.md) | Prefer post-quantum key exchange where clients support it | Accepted |
 | [0044](0044-merge-dependabot-updates-automatically.md) | Merge Dependabot's minor, patch and digest updates automatically | Accepted |
+| [0045](0045-give-carts-by-family-size.md) | Give carts by family size | Accepted |

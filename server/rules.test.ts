@@ -36,16 +36,30 @@ describe("TEFAP bags after a change", () => {
   });
 });
 
+// The food bank's table in issue #109. See ADR 0045.
 describe("cartCount", () => {
-  it("gives a Family one cart for each TEFAP bag", () => {
-    expect(cartCount({ tefapBags: 1 })).toBe(1);
-    expect(cartCount({ tefapBags: 2 })).toBe(2);
-    expect(cartCount({ tefapBags: 3 })).toBe(3);
+  it.each([
+    [1, 1],
+    [2, 1],
+    [3, 1],
+    [4, 1],
+    [5, 1],
+    [6, 1],
+    [7, 1],
+    [8, 2],
+    [9, 2],
+    [10, 2],
+    [11, 2],
+    [12, 3],
+    [13, 3],
+    [14, 3],
+  ])("gives a Family of %i people %i carts", (familySize, carts) => {
+    expect(cartCount({ familySize })).toBe(carts);
   });
 
-  it("follows bags set by hand rather than the Family's size", () => {
+  it("ignores TEFAP bags set by hand", () => {
     const card = { familySize: 2, tefapBags: 3 };
-    expect(cartCount(card)).toBe(3);
+    expect(cartCount(card)).toBe(1);
   });
 });
 

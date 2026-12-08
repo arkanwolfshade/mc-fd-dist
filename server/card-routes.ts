@@ -13,14 +13,12 @@ import {
   findShift,
   findShiftByDate,
   listCards,
-  newCardBags,
   updateCard,
 } from "./cards.js";
 import type { Card, CardChanges, NewCard, Shift } from "./cards.js";
 import {
   ALL_ARRIVAL_METHODS,
   ALL_CARD_STATUSES,
-  bagsAfter,
   breaksCheeseRule,
   canChangeStatus,
   cartCount,
@@ -190,7 +188,7 @@ export function newCardFrom(account: Account, body: NewCard): NewCard | Refusal 
   if (refusal) {
     return refusal;
   }
-  const carts = cartCount({ tefapBags: newCardBags(input) });
+  const carts = cartCount(input);
   if (!fitsCarts(input.loads ?? [], carts)) {
     return { code: 400, error: cartRule(carts) };
   }
@@ -217,7 +215,7 @@ function refuseByRules(current: Card, changes: CardChanges): Refusal | null {
   ) {
     return { code: 400, error: "A walk-in Family and a partner Family cannot be swapped" };
   }
-  const carts = cartCount({ tefapBags: bagsAfter(current, changes) });
+  const carts = cartCount({ familySize: changes.familySize ?? current.familySize });
   const loads = changes.loads ?? current.loads;
   if (!fitsCarts(loads, carts)) {
     return { code: 400, error: cartRule(carts) };

@@ -139,7 +139,7 @@ export const EMPTY_PARTNER_FORM: PartnerForm = {
 function partnerSizing(familySize: string) {
   const size = Number(familySize);
   const bags = size > 0 ? tefapBags(size) : 0;
-  return { size, bags, carts: size > 0 ? cartCount({ tefapBags: bags }) : 0 };
+  return { size, bags, carts: size > 0 ? cartCount({ familySize: size }) : 0 };
 }
 
 // What the partner form shows of the form and the shift.

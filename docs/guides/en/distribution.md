@@ -1,5 +1,5 @@
 # Distribution guide
-**Version 1.6.0** · Food bank shift tracker · 2026-12-07 · For distribution volunteers
+**Version 1.7.0** · Food bank shift tracker · 2026-12-07 · For distribution volunteers
 
 ---
 
@@ -37,7 +37,7 @@ You never type a walk-in Family's details. They arrive from the front desk. Only
 **[SPEC]**
 1. When the front desk calls a card back, check its number and details against the call, then tap **Confirm card** with its number, for example **Confirm card 16**. The front desk sees the card confirmed.
 2. Pack what the **Give** line lists. If it says **Extra meat, deli or bakery**, add those too. There is nothing to tick for them. <!-- help:serving -->
-3. Enter the weight of each cart: **Cart 1 (lb)**, and **Cart 2 (lb)** and **Cart 3 (lb)** if shown. Every cart needs a weight above 0 before the Family can be marked distributed. The card shows one cart for each TEFAP bag. They are added up for you. <!-- help:serving -->
+3. Enter the weight of each cart: **Cart 1 (lb)**, and **Cart 2 (lb)** and **Cart 3 (lb)** if shown. Every cart needs a weight above 0 before the Family can be marked distributed. The card shows the carts this Family gets, by its size. They are added up for you. <!-- help:serving -->
 4. Tap **Mark distributed**.
 
 A note from the front desk, if there is one, appears in yellow under the card's details.
@@ -49,9 +49,9 @@ A note from the front desk, if there is one, appears in yellow under the card's 
 
 | People in Family | Carts |
 |---|---|
-| 1 to 4 | 1 |
-| 5 to 8 | 2 |
-| 9 or more | 3 |
+| 1 to 7 | 1 |
+| 8 to 11 | 2 |
+| 12 or more | 3 |
 
 **[SPEC]**
 - The Family moves to **Distributed**, with their total weight.

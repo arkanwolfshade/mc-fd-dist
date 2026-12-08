@@ -185,8 +185,14 @@ describe("partnerFormView", () => {
     expect(partnerFormView(sized("4"), shift)).toMatchObject({ size: 4, bags: 1, carts: 1 });
   });
 
-  it("gives a family just past four people a second cart", () => {
-    expect(partnerFormView(sized("6"), shift)).toMatchObject({ bags: 2, carts: 2 });
+  // Carts follow the Family's size, not its TEFAP bags. See ADR 0045.
+  it("gives a family of six two bags but one cart", () => {
+    expect(partnerFormView(sized("6"), shift)).toMatchObject({ bags: 2, carts: 1 });
+  });
+
+  it("gives a family of eight a second cart, and of twelve a third", () => {
+    expect(partnerFormView(sized("8"), shift)).toMatchObject({ bags: 2, carts: 2 });
+    expect(partnerFormView(sized("12"), shift)).toMatchObject({ bags: 3, carts: 3 });
   });
 
   // Extras are no longer recorded. See ADR 0023.
@@ -227,12 +233,12 @@ describe("preparePartnerCard", () => {
   };
 
   it("asks for every cart's weight, each above 0 lb", () => {
-    const sixPeople = { ...filled, familySize: "6" };
-    expect(preparePartnerCard({ ...sixPeople, loads: ["30", "", ""] }, 3, 12)).toEqual({
+    const eightPeople = { ...filled, familySize: "8" };
+    expect(preparePartnerCard({ ...eightPeople, loads: ["30", "", ""] }, 3, 12)).toEqual({
       ok: false,
       error: "Weigh cart 2, then add the partner Family",
     });
-    expect(preparePartnerCard({ ...sixPeople, loads: ["30", "0", ""] }, 3, 12)).toMatchObject({
+    expect(preparePartnerCard({ ...eightPeople, loads: ["30", "0", ""] }, 3, 12)).toMatchObject({
       ok: false,
     });
   });

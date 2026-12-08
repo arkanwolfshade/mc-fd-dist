@@ -88,9 +88,12 @@ export function byCallOrder(
   return a.calledOrder - b.calledOrder;
 }
 
-// Each TEFAP bag goes out on its own cart, so a Family has a weight for each. See ADR 0023.
-export function cartCount(card: { tefapBags: number }): number {
-  return card.tefapBags;
+// Carts follow the Family's size, not its TEFAP bags: 1 to 7 people get 1 cart, 8 to 11 get 2,
+// and 12 or more get 3. A Family has a weight for each. See ADR 0045.
+export function cartCount(card: { familySize: number }): number {
+  if (card.familySize <= 7) return 1;
+  if (card.familySize <= 11) return 2;
+  return 3;
 }
 
 // True when no weight is recorded for a cart the Family does not get.

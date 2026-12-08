@@ -139,20 +139,21 @@ describe("distributionQueue", () => {
   });
 });
 
-// A cart without a weight stops the Family being distributed. See ADR 0039.
+// A cart without a weight stops the Family being distributed. See ADR 0039. Carts follow the
+// Family's size (ADR 0045).
 describe("checkBeforeDistribution", () => {
   it("stops for each shown cart without a weight", () => {
-    expect(checkBeforeDistribution(card({ tefapBags: 3 }), [12, null, null])).toBe(
+    expect(checkBeforeDistribution(card({ familySize: 12 }), [12, null, null])).toBe(
       "Weigh carts 2 and 3, then mark the Family distributed",
     );
   });
 
   it("ignores carts the Family does not get", () => {
-    expect(checkBeforeDistribution(card({ tefapBags: 1 }), [8, null, null])).toBeNull();
+    expect(checkBeforeDistribution(card({ familySize: 3 }), [8, null, null])).toBeNull();
   });
 
   it("does not count a typed zero as a weight", () => {
-    expect(checkBeforeDistribution(card({ tefapBags: 1 }), [0, null, null])).toBe(
+    expect(checkBeforeDistribution(card({ familySize: 3 }), [0, null, null])).toBe(
       "Weigh cart 1, then mark the Family distributed",
     );
   });
@@ -160,13 +161,12 @@ describe("checkBeforeDistribution", () => {
   // Extras are a reminder on the Give list now, not something to tick. See ADR 0023.
   it("asks nothing about extras once every cart is weighed", () => {
     const six = card({ familySize: 6, tefapBags: 2 });
-    expect(checkBeforeDistribution(six, [5, 6, null])).toBeNull();
+    expect(checkBeforeDistribution(six, [5, null, null])).toBeNull();
   });
 
-  it("follows an override of the bags", () => {
-    expect(checkBeforeDistribution(card({ tefapBags: 2 }), [4, null, null])).toBe(
-      "Weigh cart 2, then mark the Family distributed",
-    );
+  it("ignores an override of the bags", () => {
+    const overridden = card({ familySize: 3, tefapBags: 2 });
+    expect(checkBeforeDistribution(overridden, [4, null, null])).toBeNull();
   });
 });
 

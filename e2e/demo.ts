@@ -326,12 +326,9 @@ function firstFamilyServed(scene: Scene): Step[] {
     },
     {
       station: distribution,
-      say: "There is one cart weight for each TEFAP bag, so this Family of 5 has two carts.",
+      say: "Carts follow the Family's size: 1 to 7 people get 1 cart, 8 to 11 get 2, and 12 or more get 3. This Family of 5 has one cart to weigh.",
       target: () => queueCard(1).getByLabel("Cart 1 (lb)"),
-      act: async () => {
-        await type(queueCard(1).getByLabel("Cart 1 (lb)"), "12.5");
-        await type(queueCard(1).getByLabel("Cart 2 (lb)"), "8");
-      },
+      act: () => type(queueCard(1).getByLabel("Cart 1 (lb)"), "20.5"),
     },
     {
       station: distribution,
@@ -368,7 +365,7 @@ function correctionAndStop(scene: Scene): Step[] {
     },
     {
       station: distribution,
-      say: "Saving the correction changes TEFAP bags from 3 to 2 by themselves, and so the number of carts too.",
+      say: "Saving the correction changes TEFAP bags from 3 to 2 by themselves. A Family of 8 or 9 has two carts either way.",
       target: () => queueCard(2).getByRole("button", { name: "Save correction" }),
       act: () => queueCard(2).getByRole("button", { name: "Save correction" }).click(),
     },
@@ -408,12 +405,11 @@ function correctionAndStop(scene: Scene): Step[] {
     },
     {
       station: distribution,
-      say: "Distribution confirms card 3, weighs both carts, and marks it distributed.",
+      say: "Distribution confirms card 3, weighs its one cart, and marks it distributed.",
       target: () => queueCard(3).getByRole("button", { name: "Confirm card 3" }),
       act: async () => {
         await queueCard(3).getByRole("button", { name: "Confirm card 3" }).click();
-        await type(queueCard(3).getByLabel("Cart 1 (lb)"), "15");
-        await type(queueCard(3).getByLabel("Cart 2 (lb)"), "10");
+        await type(queueCard(3).getByLabel("Cart 1 (lb)"), "25");
         await queueCard(3).getByRole("button", { name: "Mark distributed" }).click();
       },
     },
@@ -549,14 +545,13 @@ function partnerFamilies(scene: Scene): Step[] {
     },
     {
       station: distribution,
-      say: "A Helping Hands Family of 6 has card 51 and two carts.",
+      say: "A Helping Hands Family of 6 has card 51, two TEFAP bags and one cart.",
       target: () => partners.getByRole("button", { name: "Add partner Family" }),
       act: async () => {
         await partners.getByRole("button", { name: "Helping Hands", exact: true }).click();
         await type(partners.getByLabel("Card #"), "51");
         await type(partners.getByLabel("# in Family"), "6");
-        await type(partners.getByLabel("Cart 1 (lb)"), "20");
-        await type(partners.getByLabel("Cart 2 (lb)"), "15");
+        await type(partners.getByLabel("Cart 1 (lb)"), "35");
         await partners.getByRole("button", { name: "Add partner Family" }).click();
         await expect(partnerRow(51)).toBeVisible();
       },
