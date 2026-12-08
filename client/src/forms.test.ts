@@ -131,6 +131,17 @@ describe("prepareCard", () => {
     expect(prepareCard({ ...filled, initials: "A1" }, 3, 7)).toMatchObject({ ok: false });
   });
 
+  it("asks for a description in Other when Other is the location or transport", () => {
+    expect(prepareCard({ ...filled, method: "Other", other: "  " }, 3, 7)).toEqual({
+      ok: false,
+      error: "Describe the Family's location or transport in Other",
+    });
+    expect(prepareCard({ ...filled, method: "Other", other: "Taxi" }, 3, 7)).toMatchObject({
+      ok: true,
+      write: { body: { arrivalMethod: "Other", other: "Taxi" } },
+    });
+  });
+
   it("builds the write for the suggested number", () => {
     const prepared = prepareCard(filled, 3, 7);
     expect(prepared).toEqual({

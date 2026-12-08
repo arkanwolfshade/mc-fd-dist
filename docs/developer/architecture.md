@@ -95,14 +95,14 @@ The tables and what each holds:
 | `account` | Username, Argon2 hash, role (`front_desk`, `distribution`, `admin`) |
 | `session` | Hash of the session token, account, expiry |
 | `shift` | Date (unique), status (`open`, `closed`; at most one open, and closed only with no card waiting, ADR 0040), whether it was reopened |
-| `card` | Shift, number (unique per shift), family size, arrival method (including `DD` and `HH` for partner Families), senior box, cheese, other, TEFAP bags and override, status, up to three cart weights (`load_1` to `load_3`, one per cart the Family's size gives, ADR 0045), extras added and note (unused since extras stopped being recorded, ADR 0023), intake initials, call order (`called_order`, ADR 0032), revision, client ID |
+| `card` | Shift, number (unique per shift), family size, arrival method (including `DD` and `HH` for partner Families, and `Other`, described in other, ADR 0046), senior box, cheese, other, TEFAP bags and override, status, up to three cart weights (`load_1` to `load_3`, one per cart the Family's size gives, ADR 0045), extras added and note (unused since extras stopped being recorded, ADR 0023), intake initials, call order (`called_order`, ADR 0032), revision, client ID |
 | `returned_batch` | Shift, weight, client ID |
 | `audit_log` | Time, actor (station or admin username), action, detail |
 
 **[SPEC]**
 - Migrations live in `MIGRATIONS` in `server/db.ts`. Each entry's position is its schema version, stored in `user_version`.
 - Never edit or reorder a released migration. Add a new one.
-- SQLite cannot change a CHECK constraint, so changing one means rebuilding the table, as migrations 5 and 6 do for `card`.
+- SQLite cannot change a CHECK constraint, so changing one means rebuilding the table, as migrations 5, 6 and 9 do for `card`.
 - Migration 6 drops `partner_batch`, and refuses to run while it holds any rows (ADR 0023).
 
 ---

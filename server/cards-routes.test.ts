@@ -316,6 +316,55 @@ describe("shift and card routes", () => {
       expect(response.json().error).toBe("Cheese comes only with a senior box");
     });
 
+    it("saves Other as the location or transport with its description", async () => {
+      const card = await addCard(await openShift(), {
+        arrivalMethod: "Other",
+        other: "Dropped off by a neighbor",
+      });
+      expect(card).toMatchObject({ arrivalMethod: "Other", other: "Dropped off by a neighbor" });
+    });
+
+    it("refuses Other as the location or transport with nothing in the Other box", async () => {
+      const shiftId = await openShift();
+      const response = await request("POST", `/api/shifts/${shiftId}/cards`, frontDesk, {
+        clientId: crypto.randomUUID(),
+        ...DETAILS,
+        arrivalMethod: "Other",
+        other: "  ",
+      });
+      expect(response.statusCode).toBe(400);
+      expect(response.json().error).toBe("Describe the Family's location or transport in Other");
+      expect(db.prepare("SELECT COUNT(*) AS n FROM card").get()).toEqual({ n: 0 });
+    });
+
+    it("refuses a change to Other while the Other box is empty", async () => {
+      const card = await addCard(await openShift());
+      const response = await patchCard(card.id, distribution, {
+        revision: 1,
+        arrivalMethod: "Other",
+      });
+      expect(response.statusCode).toBe(400);
+      expect(response.json().error).toBe("Describe the Family's location or transport in Other");
+    });
+
+    it("refuses clearing the Other box of a card with Other as its location", async () => {
+      const card = await addCard(await openShift(), { arrivalMethod: "Other", other: "Taxi" });
+      const response = await patchCard(card.id, distribution, { revision: 1, other: "" });
+      expect(response.statusCode).toBe(400);
+      expect(response.json().error).toBe("Describe the Family's location or transport in Other");
+    });
+
+    it("lets a card change to Other along with its description", async () => {
+      const card = await addCard(await openShift());
+      const response = await patchCard(card.id, distribution, {
+        revision: 1,
+        arrivalMethod: "Other",
+        other: "Taxi",
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({ arrivalMethod: "Other", other: "Taxi" });
+    });
+
     it("stops distribution from entering a card", async () => {
       const shiftId = await openShift();
       const response = await request("POST", `/api/shifts/${shiftId}/cards`, distribution, {

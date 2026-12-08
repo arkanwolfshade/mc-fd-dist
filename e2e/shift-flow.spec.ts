@@ -145,7 +145,7 @@ test("the front desk previews TEFAP bags and requires a location or transport", 
   );
   await expect(
     frontDesk.getByRole("group", { name: "Location or transport" }).getByRole("button"),
-  ).toHaveText(["East", "West", "Around corner", "Bus", "Walk"]);
+  ).toHaveText(["East", "West", "Around corner", "Bus", "Walk", "Other"]);
 });
 
 test("a duplicate card number is refused", async ({ signIn }) => {

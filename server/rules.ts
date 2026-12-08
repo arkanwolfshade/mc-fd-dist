@@ -8,7 +8,7 @@ export const ALL_CARD_STATUSES = [...CARD_STATUSES, LEFT] as const;
 export type CardStatus = (typeof ALL_CARD_STATUSES)[number];
 
 // The Family's location or transport, chosen at the front desk.
-export const ARRIVAL_METHODS = ["East", "West", "AC", "Bus", "Walk"] as const;
+export const ARRIVAL_METHODS = ["East", "West", "AC", "Bus", "Walk", "Other"] as const;
 // Families served through a partner, entered by Distribution at the end of a shift. See ADR 0023.
 export const PARTNER_METHODS = ["DD", "HH"] as const;
 export const ALL_ARRIVAL_METHODS = [...ARRIVAL_METHODS, ...PARTNER_METHODS] as const;
@@ -22,6 +22,7 @@ const ARRIVAL_LABELS: Record<ArrivalMethod, string> = {
   AC: "Around corner",
   Bus: "Bus",
   Walk: "Walk",
+  Other: "Other",
   DD: "Door Dash",
   HH: "Helping Hands",
 };
@@ -181,6 +182,13 @@ export const DOOR_DASH_RULE = "Door Dash Families don't get a Senior Box";
 
 export function breaksDoorDashRule(card: { arrivalMethod: string; seniorBox: boolean }): boolean {
   return card.arrivalMethod === "DD" && card.seniorBox;
+}
+
+// Other as the location or transport is described in the card's Other box. See ADR 0046.
+export const OTHER_TEXT_RULE = "Describe the Family's location or transport in Other";
+
+export function missesOtherText(card: { arrivalMethod: string; other: string }): boolean {
+  return card.arrivalMethod === "Other" && card.other.trim() === "";
 }
 
 // The statuses each role may move a card between on the path. See ADR 0010.

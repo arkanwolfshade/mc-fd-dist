@@ -4,7 +4,9 @@ import {
   cartCount,
   DOOR_DASH_RULE,
   isPartnerMethod,
+  missesOtherText,
   normalizeInitials,
+  OTHER_TEXT_RULE,
   tefapBags,
   unweighedCarts,
   weighRule,
@@ -87,6 +89,9 @@ export function prepareCard(form: CardForm, shiftId: number, suggested: number):
   const { method, familySize, seniorBox, cheese, other } = form;
   if (!method) {
     return { ok: false, error: "Choose the Family's location or transport." };
+  }
+  if (missesOtherText({ arrivalMethod: method, other })) {
+    return { ok: false, error: OTHER_TEXT_RULE };
   }
   const intakeInitials = normalizeInitials(form.initials);
   if (!intakeInitials) {

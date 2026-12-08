@@ -206,7 +206,7 @@ function frontDeskEntersFamilies(scene: Scene): Step[] {
     },
     {
       station: frontDesk,
-      say: "One tap records the Family's location or transport: East, West, Around corner, Bus or Walk. They parked East.",
+      say: "One tap records the Family's location or transport: East, West, Around corner, Bus, Walk or Other. They parked East.",
       target: () => fd.getByRole("group", { name: "Location or transport" }),
       act: () => fd.getByRole("button", { name: "East", exact: true }).click(),
     },

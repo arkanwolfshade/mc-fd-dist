@@ -77,6 +77,22 @@ describe("newCardFrom", () => {
     });
   });
 
+  it("refuses Other as the location or transport with nothing in the Other box", () => {
+    expect(newCardFrom(frontDesk, { ...WALK_IN, arrivalMethod: "Other", other: " " })).toEqual({
+      code: 400,
+      error: "Describe the Family's location or transport in Other",
+    });
+    expect(
+      newCardFrom(frontDesk, { ...WALK_IN, arrivalMethod: "Other", other: "Taxi" }),
+    ).toMatchObject({ status: "entered", other: "Taxi" });
+  });
+
+  it("treats Other as a walk-in Family, entered at the front desk", () => {
+    expect(
+      newCardFrom(distribution, { ...WALK_IN, arrivalMethod: "Other", other: "Taxi" }),
+    ).toMatchObject({ code: 403 });
+  });
+
   it("refuses Cheese without a Senior Box before it looks at anything else", () => {
     expect(newCardFrom(distribution, { ...WALK_IN, cheese: true })).toMatchObject({
       code: 400,

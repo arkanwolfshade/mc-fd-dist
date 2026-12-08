@@ -29,7 +29,9 @@ import {
   fitsCarts,
   INITIALS_RULE,
   isPartnerMethod,
+  missesOtherText,
   normalizeInitials,
+  OTHER_TEXT_RULE,
   stillOpenRule,
   unweighedCarts,
   weighRule,
@@ -186,6 +188,9 @@ export function newCardFrom(account: Account, body: NewCard): NewCard | Refusal 
   if (breaksDoorDashRule(body)) {
     return { code: 400, error: DOOR_DASH_RULE };
   }
+  if (missesOtherText(body)) {
+    return { code: 400, error: OTHER_TEXT_RULE };
+  }
   const input = allowedFields(body);
   const refusal = isPartnerMethod(input.arrivalMethod)
     ? settlePartner(account, input)
@@ -213,6 +218,13 @@ function refuseByRules(current: Card, changes: CardChanges): Refusal | null {
   };
   if (breaksCheeseRule(extras)) {
     return { code: 400, error: CHEESE_RULE };
+  }
+  const described = {
+    arrivalMethod: changes.arrivalMethod ?? current.arrivalMethod,
+    other: changes.other ?? current.other,
+  };
+  if (missesOtherText(described)) {
+    return { code: 400, error: OTHER_TEXT_RULE };
   }
   if (
     changes.arrivalMethod &&
