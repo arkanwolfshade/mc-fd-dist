@@ -1,5 +1,5 @@
 # Distribution guide
-**Version 1.7.0** · Food bank shift tracker · 2026-12-07 · For distribution volunteers
+**Version 1.8.0** · Food bank shift tracker · 2026-12-08 · For distribution volunteers
 
 ---
 
@@ -111,7 +111,7 @@ Only distribution and staff can record this. A card entered by mistake, such as 
   1. Tap **Door Dash** or **Helping Hands**.
   2. **Card #**: leave it blank to use the next card number, shown on the button. Type a number only to use a different one. Partner Families use the same card stack as the front desk.
   3. **# in Family**: how many people. TEFAP bags are worked out for you.
-  4. Tap **Senior Box**, and **Cheese**, if they apply.
+  4. Tap **Senior Box**, and **Cheese**, if they apply. A Door Dash Family gets neither, so the **Senior Box** button is off while **Door Dash** is chosen.
   5. Enter the weight of each cart shown.
   6. Tap **Add partner Family**. The button shows the card number it will use.
 - Each Family is saved as distributed and listed below the form. They never go into the queue.

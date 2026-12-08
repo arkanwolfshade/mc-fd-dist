@@ -1,6 +1,8 @@
 import {
   arrivalLabel,
+  breaksDoorDashRule,
   cartCount,
+  DOOR_DASH_RULE,
   isPartnerMethod,
   normalizeInitials,
   tefapBags,
@@ -135,6 +137,11 @@ export const EMPTY_PARTNER_FORM: PartnerForm = {
   loads: ["", "", ""],
 };
 
+// A Door Dash Family gets no Senior Box, and so no Cheese. See the amendment to ADR 0023.
+export function choosePartner(partner: PartnerMethod): Partial<PartnerForm> {
+  return partner === "DD" ? { partner, seniorBox: false, cheese: false } : { partner };
+}
+
 // What a family size means for the form: how many bags and carts.
 function partnerSizing(familySize: string) {
   const size = Number(familySize);
@@ -171,6 +178,9 @@ export function preparePartnerCard(
   const { partner, seniorBox, cheese } = form;
   if (!partner) {
     return { ok: false, error: "Choose a partner." };
+  }
+  if (breaksDoorDashRule({ arrivalMethod: partner, seniorBox })) {
+    return { ok: false, error: DOOR_DASH_RULE };
   }
   const { size, carts } = partnerSizing(form.familySize);
   // Saved as distributed, so every cart is weighed first, as the server requires (ADR 0039).

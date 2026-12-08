@@ -37,18 +37,21 @@ export function ChoiceButton(props: {
 }
 
 // Cheese comes only with a Senior Box, so its button stays off until the box is ticked.
+// `noSeniorBox` keeps both off, for a Door Dash Family (ADR 0023).
 export function SeniorBoxAndCheese(props: {
   seniorBox: boolean;
   cheese: boolean;
+  noSeniorBox?: boolean;
   onChange: (changes: { seniorBox?: boolean; cheese?: boolean }) => void;
 }) {
-  const { seniorBox, cheese, onChange } = props;
+  const { seniorBox, cheese, noSeniorBox, onChange } = props;
   return (
     <div class="choices extras">
       <button
         type="button"
         class={seniorBox ? "selected" : ""}
         aria-pressed={seniorBox}
+        disabled={noSeniorBox}
         onClick={() => onChange(toggleSeniorBox({ seniorBox, cheese }))}
       >
         Senior Box

@@ -197,6 +197,30 @@ test("a Door Dash Family entered at the end of the shift counts in the totals", 
   }
 });
 
+test("a Door Dash Family gets no Senior Box, while Helping Hands can", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  const distribution = await signIn("distribution");
+  await openShift(frontDesk);
+  const panel = partnerPanel(distribution);
+  const seniorBox = panel.getByRole("button", { name: "Senior Box" });
+  const cheese = panel.getByRole("button", { name: "Cheese" });
+
+  await panel.getByRole("button", { name: "Helping Hands", exact: true }).click();
+  await seniorBox.click();
+  await cheese.click();
+  await expect(cheese).toHaveAttribute("aria-pressed", "true");
+
+  // Choosing Door Dash takes the Senior Box and its Cheese away, and keeps them off.
+  await panel.getByRole("button", { name: "Door Dash", exact: true }).click();
+  await expect(seniorBox).toBeDisabled();
+  await expect(seniorBox).toHaveAttribute("aria-pressed", "false");
+  await expect(cheese).toBeDisabled();
+  await expect(cheese).toHaveAttribute("aria-pressed", "false");
+
+  await panel.getByRole("button", { name: "Helping Hands", exact: true }).click();
+  await expect(seniorBox).toBeEnabled();
+});
+
 test("a partner Family with no number typed takes the next card number", async ({ signIn }) => {
   const frontDesk = await signIn("front-desk");
   const distribution = await signIn("distribution");

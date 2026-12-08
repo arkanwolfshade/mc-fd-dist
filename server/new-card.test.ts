@@ -59,6 +59,24 @@ describe("newCardFrom", () => {
     });
   });
 
+  it("refuses a Senior Box for a Door Dash Family, but not for Helping Hands", () => {
+    const body = {
+      ...WALK_IN,
+      arrivalMethod: "DD",
+      intakeInitials: undefined,
+      seniorBox: true,
+      loads: [10, null, null],
+    } as NewCard;
+    expect(newCardFrom(distribution, body)).toEqual({
+      code: 400,
+      error: "Door Dash Families don't get a Senior Box",
+    });
+    expect(newCardFrom(distribution, { ...body, arrivalMethod: "HH" })).toMatchObject({
+      status: "distributed",
+      seniorBox: true,
+    });
+  });
+
   it("refuses Cheese without a Senior Box before it looks at anything else", () => {
     expect(newCardFrom(distribution, { ...WALK_IN, cheese: true })).toMatchObject({
       code: 400,

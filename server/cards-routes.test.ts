@@ -448,6 +448,41 @@ describe("shift and card routes", () => {
       });
       expect(response.statusCode).toBe(400);
     });
+
+    it("refuses a Senior Box for a Door Dash Family, but not for Helping Hands", async () => {
+      const shiftId = await openShift();
+      const doorDash = await addPartnerCard(shiftId, distribution, { seniorBox: true });
+      expect(doorDash.statusCode).toBe(400);
+      expect(doorDash.json().error).toBe("Door Dash Families don't get a Senior Box");
+      const helpingHands = await addPartnerCard(shiftId, distribution, {
+        arrivalMethod: "HH",
+        seniorBox: true,
+        cheese: true,
+      });
+      expect(helpingHands.statusCode).toBe(201);
+    });
+
+    it("refuses a correction that gives a Door Dash Family a Senior Box", async () => {
+      const shiftId = await openShift();
+      const doorDash = (await addPartnerCard(shiftId, distribution)).json();
+      const boxed = await patchCard(doorDash.id, distribution, { revision: 1, seniorBox: true });
+      expect(boxed.statusCode).toBe(400);
+      expect(boxed.json().error).toBe("Door Dash Families don't get a Senior Box");
+
+      const helpingHands = (
+        await addPartnerCard(shiftId, distribution, {
+          number: 51,
+          arrivalMethod: "HH",
+          seniorBox: true,
+        })
+      ).json();
+      const switched = await patchCard(helpingHands.id, distribution, {
+        revision: 1,
+        arrivalMethod: "DD",
+      });
+      expect(switched.statusCode).toBe(400);
+      expect(switched.json().error).toBe("Door Dash Families don't get a Senior Box");
+    });
   });
 
   describe("updating a card", () => {

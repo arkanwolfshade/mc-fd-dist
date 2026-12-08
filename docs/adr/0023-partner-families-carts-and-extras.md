@@ -50,7 +50,7 @@ The decisions were settled with the developer on 2026-11-11.
 
 The exception in **Required weights, with a warned exception** is withdrawn: every cart now needs a weight above 0 before a Family is distributed, with no **Mark distributed anyway**, and a zero no longer counts. See ADR 0039. The extras check is unchanged.
 
-## Amendment, 2026-12-07
+## Amendment, 2026-12-07: extras become a reminder
 
 The **Extras check** is withdrawn (issue #106). Testers found Distribution no longer needs to record extras, but still wants a reminder of which Families get them.
 
@@ -62,3 +62,7 @@ The **Extras check** is withdrawn (issue #106). Testers found Distribution no lo
 ## Amendment, 2026-12-07: carts by family size
 
 **Carts** no longer match the TEFAP bags (issue #109). A Family of 1 to 7 people gets 1 cart, 8 to 11 get 2, and 12 or more get 3, and the TEFAP override no longer sets the carts. See ADR 0045.
+
+## Amendment, 2026-12-07: no Senior Box for Door Dash
+
+The food bank asked that a Door Dash Family never get a Senior Box, and so never Cheese, which comes only with a Senior Box (ADR 0020). Helping Hands Families are unchanged. The server refuses a Door Dash card with a Senior Box with "Door Dash Families don't get a Senior Box", both when the card is entered and when a change would leave it so, including a Helping Hands card with a Senior Box switched to Door Dash. In the end-of-shift panel, choosing Door Dash clears the Senior Box and Cheese and turns the **Senior Box** button off, and the form refuses the same card before sending it.

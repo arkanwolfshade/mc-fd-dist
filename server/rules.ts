@@ -175,6 +175,14 @@ export function breaksCheeseRule(card: { seniorBox: boolean; cheese: boolean }):
   return card.cheese && !card.seniorBox;
 }
 
+// A Door Dash Family gets no Senior Box, and so no Cheese. Helping Hands is unchanged. See the
+// amendment to ADR 0023.
+export const DOOR_DASH_RULE = "Door Dash Families don't get a Senior Box";
+
+export function breaksDoorDashRule(card: { arrivalMethod: string; seniorBox: boolean }): boolean {
+  return card.arrivalMethod === "DD" && card.seniorBox;
+}
+
 // The statuses each role may move a card between on the path. See ADR 0010.
 const STATUSES_BY_ROLE: Record<Role, readonly CardStatus[]> = {
   front_desk: ["entered", "called"],
