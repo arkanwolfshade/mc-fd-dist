@@ -1,6 +1,6 @@
 # Food bank shift tracker: replacing the MC-FD and MC-Dist sheets
 
-This is the plan the project started from, corrected on 2026-11-13 where the built system differs. `docs/developer/architecture.md` and the decision records in `docs/adr/` are the current description.
+This is the plan the project started from, corrected on 2026-12-08 where the built system differs. `docs/developer/architecture.md` and the decision records in `docs/adr/` are the current description.
 
 ## Context
 
@@ -37,7 +37,7 @@ These choices were not discussed in the interview and are open to change.
 ## Data model
 
 - **shift:** date (one shift per date), status (open or closed), reopened flag.
-- **card:** shift, card number (unique per shift), family size, arrival method (one of East, West, AC, Bus, Walk, or DD and HH for Door Dash and Helping Hands Families), senior box (yes/no), cheese (yes/no), TEFAP bags, TEFAP override flag, other (text), status (entered, called, confirmed, distributed, or left), up to three cart weights, extras added and a note, intake initials, revision, client ID.
+- **card:** shift, card number (unique per shift), family size, arrival method (one of East, West, AC, Bus, Walk, Other, or DD and HH for Door Dash and Helping Hands Families; Other is described in the other text, ADR 0046), senior box (yes/no), cheese (yes/no), TEFAP bags, TEFAP override flag, other (text), status (entered, called, confirmed, distributed, or left), up to three cart weights, extras added and a note (no longer used, ADR 0023), intake initials, revision, client ID.
 - **partner_batch:** retired. Door Dash and Helping Hands Families are cards, entered in a dedicated end-of-shift step (ADR 0023). Migration 6 dropped the table.
 - **returned_batch:** shift, weight, client ID. A running log that is not tied to any card.
 - **account:** role login or named admin, with password hash.
@@ -46,6 +46,8 @@ These choices were not discussed in the interview and are open to change.
 ## Business rules
 
 - TEFAP bags are calculated from family size: 1-4 = 1, 5-8 = 2, 9+ = 3. Staff can override.
+- Carts are calculated from family size too: 1-7 = 1, 8-11 = 2, 12+ = 3 (ADR 0045). Families of 6, 7, 9-11 and 13+ also get extra meat, deli or bakery, shown to distribution as a reminder and not recorded (ADR 0023).
+- A Door Dash Family gets no Senior Box, and so no Cheese (ADR 0023).
 - Card weight is the sum of its cart weights.
 - Shift net weight is the weight of all cards, including Door Dash and Helping Hands cards, minus returned batches (see ADR 0012 and ADR 0023).
 - The "on this page" footer totals go away. Their purpose moves to the live shift summary.
@@ -53,7 +55,7 @@ These choices were not discussed in the interview and are open to change.
 
 ## Screens
 
-1. **Front desk:** fast card entry and a live list of the shift's cards.
+1. **Front desk:** fast card entry, correcting a card until it is called back (ADR 0024), and a live list of the shift's cards.
 2. **Distribution:** live queue, confirm or correct, enter weights, mark distributed; returned-batch log; end-of-shift Door Dash and Helping Hands step.
 3. **Shift summary:** matches the MC-Dist Totals table and updates live.
 4. **Admin:** close and reopen shifts, date-range totals, CSV export, change role passwords, manage admin accounts, recent activity. Distribution can also close a shift, and old shifts close automatically overnight (see ADR 0013).

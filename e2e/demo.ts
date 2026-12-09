@@ -191,7 +191,7 @@ function startingTheShift(scene: Scene): Step[] {
 
 // The front desk enters Families.
 function frontDeskEntersFamilies(scene: Scene): Step[] {
-  const { frontDesk, fd, type, infoFrom } = scene;
+  const { frontDesk, fd, type, infoFrom, fdCard } = scene;
   return [
     {
       station: frontDesk,
@@ -254,22 +254,49 @@ function frontDeskEntersFamilies(scene: Scene): Step[] {
     },
     {
       station: frontDesk,
-      say: "A Family of 6 parked around the corner. A second intake operator, CD, typed their details.",
+      say: "A Family of 7 came by taxi, which is not one of the choices, so the front desk taps Other. The Other box must then say how they came.",
+      target: () => fd.getByRole("button", { name: "Other", exact: true }),
+      act: async () => {
+        await type(fd.getByLabel("# in Family"), "7");
+        await fd.getByRole("button", { name: "Other", exact: true }).click();
+        await type(fd.getByLabel("Other (describe location or transport)"), "Came by taxi");
+      },
+    },
+    {
+      station: frontDesk,
+      say: "A second intake operator, CD, typed their details, so their initials are typed in.",
       target: () => fd.getByLabel("New initials"),
       act: async () => {
-        await type(fd.getByLabel("# in Family"), "6");
-        await fd.getByRole("button", { name: "Around corner", exact: true }).click();
         await type(fd.getByLabel("New initials"), "CD");
         await fd.getByRole("button", { name: "Save card 3" }).click();
       },
     },
     {
       station: frontDesk,
-      say: "By mistake, the same Family is entered a second time, as card 4. An admin will remove it later.",
+      say: "The radio person hears there are really 6 of them. Card 3 has not been called back yet, so the front desk can correct it itself.",
+      target: () => fdCard(3).getByRole("button", { name: "Correct details" }),
+      act: async () => {
+        await fdCard(3).getByRole("button", { name: "Correct details" }).click();
+        await fdCard(3).locator(".correct").getByLabel("# in Family").fill("6");
+      },
+    },
+    {
+      station: frontDesk,
+      say: "Saving the correction updates the card at both stations. Once a card is called back, only distribution can correct it.",
+      target: () => fdCard(3).getByRole("button", { name: "Save correction" }),
+      act: async () => {
+        await fdCard(3).getByRole("button", { name: "Save correction" }).click();
+        await expect(fdCard(3)).toContainText("Family of 6");
+      },
+    },
+    {
+      station: frontDesk,
+      say: "By mistake, the same Family is entered a second time, as card 4. CD's initials stay chosen. An admin will remove the card later.",
       target: () => infoFrom,
       act: async () => {
         await type(fd.getByLabel("# in Family"), "6");
-        await fd.getByRole("button", { name: "Around corner", exact: true }).click();
+        await fd.getByRole("button", { name: "Other", exact: true }).click();
+        await type(fd.getByLabel("Other (describe location or transport)"), "Came by taxi");
         await fd.getByRole("button", { name: "Save card 4" }).click();
         await expect(fd.getByRole("heading", { name: "Cards (4)" })).toBeVisible();
       },
@@ -354,7 +381,7 @@ function correctionAndStop(scene: Scene): Step[] {
     },
     {
       station: distribution,
-      say: "Card 2's Family says there are really 8 of them, not 9. Distribution can correct the card.",
+      say: "Card 2's Family says there are really 8 of them, not 9. Distribution can correct the card, including its location or transport and the note in Other.",
       target: () => queueCard(2).getByRole("button", { name: "Correct details" }),
       act: async () => {
         await queueCard(2).getByRole("button", { name: "Correct details" }).click();
@@ -530,10 +557,15 @@ function partnerFamilies(scene: Scene): Step[] {
   return [
     {
       station: distribution,
-      say: "At the end of the shift, distribution enters each Door Dash and Helping Hands Family as a card, from the same card stack. This Door Dash Family of 4 has card 50 and one cart.",
+      say: "At the end of the shift, distribution enters each Door Dash and Helping Hands Family as a card, from the same card stack. This one came through Door Dash.",
       target: () => partners,
+      act: () => partners.getByRole("button", { name: "Door Dash", exact: true }).click(),
+    },
+    {
+      station: distribution,
+      say: "Door Dash Families get no Senior Box, so choosing Door Dash turns that button off. This Family of 4 has card 50 and one cart.",
+      target: () => partners.getByRole("button", { name: "Senior Box" }),
       act: async () => {
-        await partners.getByRole("button", { name: "Door Dash", exact: true }).click();
         await type(partners.getByLabel("Card #"), "50");
         await type(partners.getByLabel("# in Family"), "4");
         await type(partners.getByLabel("Cart 1 (lb)"), "40");
