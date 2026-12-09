@@ -13,7 +13,10 @@ COPY package.json package-lock.json ./
 # allowScripts in package.json denies better-sqlite3's compile.
 RUN npm ci
 COPY . .
-RUN npm run build && npm prune --omit=dev
+# CI gives the commit, which the screens show in About. A release does not rebuild, so the
+# release's own number arrives when it is deployed instead (ADR 0029).
+ARG APP_COMMIT=""
+RUN VITE_APP_COMMIT="$APP_COMMIT" npm run build && npm prune --omit=dev
 # The data folder is made here and copied with its owner. Named volumes copy this ownership
 # when they are first created.
 RUN mkdir -p /data/backups && chown -R 1000:1000 /data
@@ -28,7 +31,9 @@ LABEL org.opencontainers.image.source=https://github.com/arkanwolfshade/mc-fd-di
 USER 0
 RUN rm -rf /usr/lib/node_modules/npm /usr/lib/node_modules/node-gyp \
     /usr/bin/npm /usr/bin/npx /usr/bin/node-gyp
-ENV NODE_ENV=production \
+ARG APP_COMMIT=""
+ENV APP_COMMIT=$APP_COMMIT \
+    NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3000 \
     DATABASE_PATH=/data/mc-fd-dist.db \

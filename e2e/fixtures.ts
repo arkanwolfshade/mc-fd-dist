@@ -16,6 +16,8 @@ interface Fixtures {
   // Whether the server also has an account for the wall display, named wall. Off for most tests,
   // because every account costs a password hash.
   withDisplay: boolean;
+  // The release the server says it is running. Empty, as on a copy that was never released.
+  release: string;
   serverUrl: string;
   signIn: (
     username: string,
@@ -26,9 +28,10 @@ interface Fixtures {
 
 export const test = base.extend<Fixtures>({
   withDisplay: [false, { option: true }],
+  release: ["", { option: true }],
 
   // Own server and database per test, because each date allows only one shift.
-  serverUrl: async ({ withDisplay }, use) => {
+  serverUrl: async ({ withDisplay, release }, use) => {
     const db = openDatabase(":memory:");
     await createAccount(db, { username: "front-desk", password: PASSWORD, role: "front_desk" });
     await createAccount(db, { username: "distribution", password: PASSWORD, role: "distribution" });
@@ -40,6 +43,7 @@ export const test = base.extend<Fixtures>({
       db,
       cookieSecure: false,
       clientDir: resolve("dist/client"),
+      build: { version: release, commit: "" },
     });
     await app.listen({ port: 0, host: "127.0.0.1" });
     const { port } = app.server.address() as AddressInfo;

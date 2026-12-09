@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import type { DisplayCard, DisplayMessage } from "../../server/display.js";
 import { cartCount } from "../../server/rules.js";
+import { loadServerBuild } from "./About.js";
+import { SCREEN_COMMIT, wallVersion, type ServerBuild } from "./version.js";
 import { api, ApiError, connectLive } from "./api.js";
 import {
   applyDisplayMessage,
@@ -71,6 +73,7 @@ export function Display(props: { onSignedOut: () => void }) {
   const [lastHeard, setLastHeard] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
   const [capacity, setCapacity] = useState(1);
+  const [server, setServer] = useState<ServerBuild | null>(null);
 
   const date = useRef(today);
   const latestShift = useRef(shift);
@@ -141,7 +144,11 @@ export function Display(props: { onSignedOut: () => void }) {
 
   useEffect(() => {
     return connectLive({
-      onOpen: () => void loadShift(),
+      onOpen: () => {
+        void loadShift();
+        // Asked on every reconnection, which is what follows a deploy.
+        void loadServerBuild().then((build) => build && setServer(build));
+      },
       onClose: () => {
         markConnected(false);
         // The socket also closes when the session ends, such as a changed password.
@@ -205,6 +212,7 @@ export function Display(props: { onSignedOut: () => void }) {
         <h1>Distribution queue</h1>
         <span class="wall-date">{dayInWords(today)}</span>
       </header>
+      <p class="wall-version">{wallVersion(SCREEN_COMMIT, server)}</p>
       {screen === "queue" && (
         <div class="wall-groups" ref={groups}>
           <Group title="Confirmed" hint="Being packed" group={view.confirmed} />

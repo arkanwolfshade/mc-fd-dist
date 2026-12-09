@@ -184,7 +184,7 @@ jobs:
           done
           exit "$status"
       - run: pipx run checkov==3.4.3 --compact --quiet -f Dockerfile --framework dockerfile
-      - run: docker build -t mc-fd-dist:ci .
+      - run: docker build --build-arg APP_COMMIT="$GITHUB_SHA" -t mc-fd-dist:ci .
       # An image digest bump can move Node to a new major, and nobody reads Dependabot's pull
       # request before it merges (ADR 0044).
       - run: |
@@ -255,7 +255,7 @@ jobs:
       - id: push
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
-          docker build -t "$image:$GITHUB_SHA" -t "$image:latest" .
+          docker build --build-arg APP_COMMIT="$GITHUB_SHA" -t "$image:$GITHUB_SHA" -t "$image:latest" .
           # The digest is the one the registry reports for the pushed image.
           digest="$(docker push "$image:$GITHUB_SHA" | tee /dev/stderr | grep -Eo 'digest: sha256:[0-9a-f]{64}' | tail -1 | cut -d' ' -f2)"
           docker push "$image:latest"

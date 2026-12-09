@@ -124,3 +124,45 @@ test("help works during an outage, and its pictures fall back to their descripti
   const failures = pageErrors.filter((message) => FAILED_PICTURE.test(message));
   for (const message of failures) pageErrors.splice(pageErrors.indexOf(message), 1);
 });
+
+test("Help ends with About, even before signing in", async ({ page, serverUrl }) => {
+  await page.goto(serverUrl);
+  await page.getByRole("button", { name: "Help", exact: true }).click();
+  const about = page.getByRole("region", { name: "About" });
+  await expect(about).toContainText("Release: development");
+  await expect(about).toContainText("This screen's build: development");
+  for (const name of [
+    "Source code",
+    "Release notes",
+    "License",
+    "Third-party notices",
+    "Report a problem",
+    "Security policy",
+    "Accessibility",
+  ]) {
+    await expect(about.getByRole("link", { name })).toHaveAttribute("target", "_blank");
+  }
+});
+
+test.describe("on a released server", () => {
+  test.use({ release: "v9.9.9" });
+
+  test("About names the release and links to its notes", async ({ signIn }) => {
+    const frontDesk = await signIn("front-desk");
+    await openHelp(frontDesk);
+    const about = frontDesk.getByRole("region", { name: "About" });
+    await expect(about).toContainText("Release: v9.9.9");
+    await expect(about.getByRole("link", { name: "Release notes" })).toHaveAttribute(
+      "href",
+      /\/releases\/tag\/v9\.9\.9$/,
+    );
+  });
+});
+
+// The service worker answers page loads with the app itself, which must not swallow this one.
+test("the third-party notices open on an installed station", async ({ page, serverUrl }) => {
+  await page.goto(serverUrl);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await page.goto(`${serverUrl}third-party-notices.txt`);
+  await expect(page.locator("body")).toContainText("Third-party notices");
+});

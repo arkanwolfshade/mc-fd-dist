@@ -1,5 +1,5 @@
 # Getting started
-**Version 1.6.0** · Food bank shift tracker · 2026-11-30 · For volunteers and staff
+**Version 1.7.0** · Food bank shift tracker · 2026-12-08 · For volunteers and staff
 
 ---
 
@@ -104,4 +104,6 @@ Fix: Tell staff. If they say so, switch to the paper sheets for the rest of the 
 - Tap a round **?** button on a screen for a short note about what is beside it. Tap **Close** to go back. Nothing you have typed is lost.
 - The guides work without a connection.
 - **Help** is also where you choose light or dark colors, under **Colors on this device**. **Same as this device** follows the device's own setting. Turn on **Color-blind friendly colors** to see blue instead of green and orange instead of red. Both choices are kept on that device only.
+- At the bottom of **Help**, **About** shows which release is running and links to the project's pages. If it says **This screen is older than the server**, reload the page.
+- **Report a problem** in **About** opens a public page. Never write anything about a Family there.
 - For anything the guides don't cover, ask the staff member on duty.
