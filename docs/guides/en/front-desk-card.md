@@ -1,5 +1,5 @@
 # Front desk quick card
-**Version 1.2.0** · Food bank shift tracker · 2026-11-26 · Print one per front desk
+**Version 1.3.0** · Food bank shift tracker · 2026-12-07 · Print one per front desk
 
 ---
 
@@ -14,7 +14,7 @@ Read `[SPEC]` blocks for the steps. This card is a summary of the front desk gui
 **[SPEC]**
 1. **Intake operator**: tap the initials of the volunteer at the intake computer, or type new ones. Required.
 2. **# in Family**: how many people. TEFAP bags are worked out for you: 1–4 people get 1, 5–8 get 2, 9 or more get 3.
-3. **Location or transport**: East, West, Around corner, Bus or Walk.
+3. **Location or transport**: East, West, Around corner, Bus, Walk or Other. Other? Describe it in the **Other** box.
 4. **Senior Box** if it applies, then **Cheese** if it applies. Cheese comes only with a Senior Box.
 5. **Save card**. The form clears for the next Family.
 6. When it is their turn: **Call back**.
@@ -24,6 +24,7 @@ Read `[SPEC]` blocks for the steps. This card is a summary of the front desk gui
 **[SPEC]**
 - **Choose the intake operator's initials**: tap or type them, then Save card.
 - **Choose the Family's location or transport**: tap one, then Save card.
+- **Describe the Family's location or transport in Other**: type it in the Other box, then Save card.
 - **Number already in use**: check the Family's card number, type it in Card #, Save card.
 - **Red: yesterday's shift is still open**: ask distribution to finish and close it, then **Open today's shift**.
 - **Connection lost**: keep going. Cards wait on the device and send themselves later.

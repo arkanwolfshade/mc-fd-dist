@@ -230,11 +230,14 @@ export function FrontDesk(props: {
           </div>
         </div>
 
+        {/* Not `required`, which would show the browser's own message rather than the
+            form's. See ADR 0046. */}
         <label>
-          Other
+          {method === "Other" ? "Other (describe location or transport)" : "Other"}
           <input
             value={other}
             maxLength={500}
+            aria-required={method === "Other"}
             onInput={(e) => change({ other: e.currentTarget.value })}
           />
         </label>

@@ -7,6 +7,7 @@ import {
   cartCount,
   getsExtras,
   isPartnerMethod,
+  missesOtherText,
   normalizeInitials,
   overrideAfter,
   tefapBags,
@@ -102,6 +103,20 @@ describe("partner methods", () => {
     expect(breaksDoorDashRule({ arrivalMethod: "DD", seniorBox: false })).toBe(false);
     expect(breaksDoorDashRule({ arrivalMethod: "HH", seniorBox: true })).toBe(false);
     expect(breaksDoorDashRule({ arrivalMethod: "Walk", seniorBox: true })).toBe(false);
+  });
+});
+
+describe("Other as a location or transport", () => {
+  it("is a walk-in method, shown as Other", () => {
+    expect(isPartnerMethod("Other")).toBe(false);
+    expect(arrivalLabel("Other")).toBe("Other");
+  });
+
+  it("needs the Other box filled in", () => {
+    expect(missesOtherText({ arrivalMethod: "Other", other: "" })).toBe(true);
+    expect(missesOtherText({ arrivalMethod: "Other", other: "   " })).toBe(true);
+    expect(missesOtherText({ arrivalMethod: "Other", other: "Taxi" })).toBe(false);
+    expect(missesOtherText({ arrivalMethod: "Walk", other: "" })).toBe(false);
   });
 });
 

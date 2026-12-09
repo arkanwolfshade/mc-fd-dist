@@ -175,6 +175,44 @@ export const MIGRATIONS: readonly Migration[] = [
   INSERT INTO session SELECT * FROM session_kept;
   DROP TABLE session_kept;
   `,
+  // Other as a location or transport, described in the card's Other box. A CHECK cannot be
+  // changed, so the card table is rebuilt with the same columns in the same order. See ADR 0046.
+  `
+  CREATE TABLE card_new (
+    id INTEGER PRIMARY KEY,
+    shift_id INTEGER NOT NULL REFERENCES shift (id),
+    client_id TEXT NOT NULL UNIQUE,
+    number INTEGER NOT NULL CHECK (number > 0),
+    family_size INTEGER NOT NULL CHECK (family_size > 0),
+    arrival_method TEXT NOT NULL
+      CHECK (arrival_method IN ('East', 'West', 'AC', 'Bus', 'Walk', 'DD', 'HH', 'Other')),
+    senior_box INTEGER NOT NULL DEFAULT 0,
+    cheese INTEGER NOT NULL DEFAULT 0,
+    other TEXT NOT NULL DEFAULT '',
+    tefap_bags INTEGER NOT NULL CHECK (tefap_bags >= 0),
+    tefap_override INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'entered'
+      CHECK (status IN ('entered', 'called', 'confirmed', 'distributed', 'left')),
+    load_1 REAL CHECK (load_1 >= 0),
+    load_2 REAL CHECK (load_2 >= 0),
+    load_3 REAL CHECK (load_3 >= 0),
+    revision INTEGER NOT NULL DEFAULT 1,
+    extras_added INTEGER NOT NULL DEFAULT 0,
+    extras_note TEXT NOT NULL DEFAULT '',
+    intake_initials TEXT,
+    called_order INTEGER,
+    UNIQUE (shift_id, number)
+  );
+  INSERT INTO card_new (id, shift_id, client_id, number, family_size, arrival_method,
+    senior_box, cheese, other, tefap_bags, tefap_override, status, load_1, load_2, load_3,
+    revision, extras_added, extras_note, intake_initials, called_order)
+  SELECT id, shift_id, client_id, number, family_size, arrival_method, senior_box, cheese,
+    other, tefap_bags, tefap_override, status, load_1, load_2, load_3, revision, extras_added,
+    extras_note, intake_initials, called_order
+  FROM card;
+  DROP TABLE card;
+  ALTER TABLE card_new RENAME TO card;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

@@ -1,5 +1,5 @@
 # Front desk guide
-**Version 1.3.0** · Food bank shift tracker · 2026-11-26 · For front desk volunteers
+**Version 1.4.0** · Food bank shift tracker · 2026-12-07 · For front desk volunteers
 
 ---
 
@@ -27,9 +27,9 @@ Read `[NOTE]` only if the reason behind a step is needed.
 1. **Intake operator**: the initials of the volunteer who typed the Family's details in at the intake computer, not the Family's initials. Tap them if they are already shown, or type new ones (2 to 4 letters) in the box. <!-- help:info-from -->
 2. **Card #**: the yellow ticket shows the number the card will get. Leave **Card #** blank to use it, or type the number on the Family's card. <!-- help:card-number -->
 3. **# in Family**: type how many people are in the Family.
-4. **Location or transport**: tap one: East, West, Around corner, Bus or Walk.
+4. **Location or transport**: tap one: East, West, Around corner, Bus, Walk or Other. Tap **Other** when none of the others fits, and describe it in the **Other** box.
 5. Tap **Senior Box** if it applies. **Cheese** comes only with a Senior Box, so it can be tapped once **Senior Box** is ticked. Tap again to undo. <!-- help:boxes -->
-6. **Other**: anything else distribution should know. Optional. It appears on distribution's card as a note from the front desk.
+6. **Other**: anything else distribution should know. Optional, unless **Other** is the location or transport: then the box reads **Other (describe location or transport)** and must be filled in. It appears on distribution's card as a note from the front desk.
 7. Tap **Save card**, which shows the card number, for example **Save card 18**. A green line below confirms what was saved, for example **Saved: Family of 4**.
 
 ![A card being entered](../images/front-desk-new-card.png)
@@ -57,7 +57,12 @@ Fix: Tap the intake operator's initials, or type them, then **Save card** again.
 **[BUG] The card is not saved and asks for the location or transport**
 Symptom: A message says **Choose the Family's location or transport.**
 Cause: Nothing was chosen under **Location or transport**.
-Fix: Tap East, West, Around corner, Bus or Walk, then **Save card** again.
+Fix: Tap East, West, Around corner, Bus, Walk or Other, then **Save card** again.
+
+**[BUG] The card is not saved and asks you to describe the location or transport**
+Symptom: A message says **Describe the Family's location or transport in Other**.
+Cause: **Other** was chosen under **Location or transport**, but the **Other** box is empty.
+Fix: Type where the Family is or how they came in the **Other** box, then **Save card** again.
 
 **[BUG] A red message shows instead of the New card form**
 Symptom: A red message says yesterday's shift is still open.

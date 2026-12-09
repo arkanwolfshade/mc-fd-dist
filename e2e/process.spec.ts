@@ -66,3 +66,24 @@ test("the front desk's note stands out on the distribution card", async ({ signI
     "Note from the front desk: Needs help to the car",
   );
 });
+
+test("Other as the location or transport is described in the Other box", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  const distribution = await signIn("distribution");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 3, method: "Other" });
+  await expect(frontDesk.locator(".error")).toHaveText(
+    "Describe the Family's location or transport in Other",
+  );
+  await expect(frontDesk.getByRole("heading", { name: "Cards (0)" })).toBeVisible();
+
+  const other = frontDesk.getByLabel("Other (describe location or transport)");
+  await expect(other).toHaveAttribute("aria-required", "true");
+  await other.fill("Dropped off by a neighbor");
+  await frontDesk.getByRole("button", { name: "Save card" }).click();
+  await expect(cardRow(frontDesk, 1)).toContainText("Other");
+  await callBack(frontDesk);
+  await expect(queueCard(distribution, 1).locator(".note-from-desk")).toHaveText(
+    "Note from the front desk: Dropped off by a neighbor",
+  );
+});
