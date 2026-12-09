@@ -20,7 +20,7 @@ test("a card moves between stations live, with no reload", async ({ signIn }) =>
   const distribution = await signIn("distribution");
 
   await openShift(frontDesk);
-  await addCard(frontDesk, { familySize: 5, method: "East", seniorBox: true });
+  await addCard(frontDesk, { familySize: 8, method: "East", seniorBox: true });
   await expect(frontDesk.getByRole("heading", { name: "Cards (1)" })).toBeVisible();
 
   // Distribution learns of the shift from the first update, and an uncalled card is not queued.
@@ -29,7 +29,7 @@ test("a card moves between stations live, with no reload", async ({ signIn }) =>
   await callBack(frontDesk);
   await expect(distribution.getByRole("heading", { name: "Queue (1)" })).toBeVisible();
   const card = queueCard(distribution, 1);
-  await expect(card).toContainText("Family of 5");
+  await expect(card).toContainText("Family of 8");
   await expect(card).toContainText("Senior Box");
   await expect(card).toContainText("2 TEFAP bags");
   await expect(card).toContainText("Intake: AB");
@@ -259,7 +259,7 @@ test("totals combine cards, partner Families and returned items at every station
   const frontDesk = await signIn("front-desk");
   const distribution = await signIn("distribution");
   await openShift(frontDesk);
-  await addCard(frontDesk, { familySize: 9, method: "Walk", seniorBox: true });
+  await addCard(frontDesk, { familySize: 12, method: "Walk", seniorBox: true });
   await expect(frontDesk.getByRole("heading", { name: "Cards (1)" })).toBeVisible();
   await callBack(frontDesk);
 

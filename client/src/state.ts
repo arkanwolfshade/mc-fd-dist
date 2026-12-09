@@ -169,7 +169,7 @@ export function distributionLists(cards: Card[]) {
 // What stops a Family being marked distributed, as the server would: a cart without a weight.
 // Null when nothing does. See ADR 0039.
 export function checkBeforeDistribution(
-  card: { tefapBags: number },
+  card: { familySize: number },
   loads: readonly (number | null)[],
 ): string | null {
   const unweighed = unweighedCarts(loads, cartCount(card));

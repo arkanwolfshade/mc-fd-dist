@@ -28,7 +28,7 @@ test("the wall lists the queue in the order families were called, confirmed apar
   for (const number of [1, 2, 3]) {
     await addCard(frontDesk, {
       number,
-      familySize: 5,
+      familySize: 8,
       method: "East",
       seniorBox: number === 1,
       other: "allergic to peanuts",
@@ -51,7 +51,7 @@ test("the wall lists the queue in the order families were called, confirmed apar
   const first = wall
     .locator(".wall-row")
     .filter({ has: wall.locator(".ticket", { hasText: /^1$/ }) });
-  await expect(first).toContainText("5 people");
+  await expect(first).toContainText("8 people");
   await expect(first).toContainText("2 carts");
   await expect(first).toContainText("Senior Box");
   await expect(wall.getByRole("main")).not.toContainText("peanuts");

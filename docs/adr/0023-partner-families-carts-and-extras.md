@@ -58,3 +58,7 @@ The **Extras check** is withdrawn (issue #106). Testers found Distribution no lo
 - The **Extras added** checkbox, the **What was added** note and the warning when the box is unticked are gone, from the queue card and the partner form alike. Extras are no longer shown on the distributed row, sent by the API, or exported: the cards CSV loses its `extras_added` and `extras_note` columns.
 - The `extras_added` and `extras_note` database columns stay, unused, so no migration rebuilds the `card` table. Values recorded before this change stay in the database but are no longer read.
 - A write queued on a device running an older version may still carry `extrasAdded` or `extrasNote`. The API drops fields it does not list, so such a write is saved without them and is not refused.
+
+## Amendment, 2026-12-07: carts by family size
+
+**Carts** no longer match the TEFAP bags (issue #109). A Family of 1 to 7 people gets 1 cart, 8 to 11 get 2, and 12 or more get 3, and the TEFAP override no longer sets the carts. See ADR 0045.

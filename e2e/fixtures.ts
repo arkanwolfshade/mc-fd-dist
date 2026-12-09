@@ -157,7 +157,7 @@ export function cardRow(page: Page, number: number) {
   return page.locator(".cards > li").filter({ has: ticket(page, number) });
 }
 
-// The cart inputs shown on a queue card or the partner form, one per TEFAP bag.
+// The cart inputs shown on a queue card or the partner form, one per cart the Family gets.
 export function cartInputs(scope: Locator): Locator {
   return scope.getByLabel(/^Cart \d \(lb\)$/);
 }

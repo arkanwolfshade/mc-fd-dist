@@ -7,9 +7,10 @@ import { openDatabase } from "./db.js";
 import { messageText, PASSWORD, signIn } from "./test-support.js";
 
 const DATE = "2026-11-07";
+// A Family of 8: two TEFAP bags and two carts.
 const DETAILS = {
   number: 1,
-  familySize: 5,
+  familySize: 8,
   arrivalMethod: "East",
   seniorBox: true,
   cheese: false,
@@ -20,7 +21,7 @@ const DETAILS = {
 // A Door Dash Family, entered by Distribution at the end of a shift. See ADR 0023.
 const PARTNER_DETAILS = {
   number: 50,
-  familySize: 6,
+  familySize: 8,
   arrivalMethod: "DD",
   seniorBox: false,
   cheese: false,
@@ -236,7 +237,7 @@ describe("shift and card routes", () => {
         id: shiftId,
         date: DATE,
         status: "open",
-        cards: [{ number: 1, familySize: 5 }],
+        cards: [{ number: 1, familySize: 8 }],
       });
     });
 
@@ -251,7 +252,7 @@ describe("shift and card routes", () => {
       const card = await addCard(await openShift());
       expect(card).toMatchObject({
         number: 1,
-        familySize: 5,
+        familySize: 8,
         arrivalMethod: "East",
         seniorBox: true,
         cheese: false,
@@ -539,7 +540,7 @@ describe("shift and card routes", () => {
       });
 
       it("names every cart still to weigh", async () => {
-        const card = await confirmedCard({ familySize: 9 });
+        const card = await confirmedCard({ familySize: 12 });
         const response = await patchCard(card.id, distribution, {
           revision: 3,
           status: "distributed",
@@ -608,8 +609,63 @@ describe("shift and card routes", () => {
       expect(response.statusCode).toBe(400);
     });
 
+    // Carts follow the Family's size, not its TEFAP bags. See ADR 0045.
+    describe("carts by family size", () => {
+      it.each([
+        [6, [9, null, null]],
+        [8, [9, 8, null]],
+        [12, [9, 8, 7]],
+      ])("takes a weight for each cart of a Family of %i", async (familySize, loads) => {
+        const card = await addCard(await openShift(), { familySize });
+        const response = await patchCard(card.id, distribution, { revision: 1, loads });
+        expect(response.statusCode).toBe(200);
+      });
+
+      it.each([
+        [6, [9, 8, null], "This Family gets 1 cart, so only one weight can be recorded"],
+        [8, [9, 8, 7], "This Family gets 2 carts, so only 2 weights can be recorded"],
+      ])("refuses one weight more for a Family of %i", async (familySize, loads, error) => {
+        const card = await addCard(await openShift(), { familySize });
+        const response = await patchCard(card.id, distribution, { revision: 1, loads });
+        expect(response.statusCode).toBe(400);
+        expect(response.json().error).toBe(error);
+      });
+
+      it("ignores TEFAP bags set by hand when counting carts", async () => {
+        const card = await addCard(await openShift(), { familySize: 4, tefapBags: 3 });
+        const response = await patchCard(card.id, distribution, {
+          revision: 1,
+          loads: [9, 8, null],
+        });
+        expect(response.statusCode).toBe(400);
+        expect(response.json().error).toBe(
+          "This Family gets 1 cart, so only one weight can be recorded",
+        );
+      });
+
+      it("counts carts by the size a correction gives", async () => {
+        const card = await addCard(await openShift(), { familySize: 7 });
+        const response = await patchCard(card.id, distribution, {
+          revision: 1,
+          familySize: 8,
+          loads: [9, 8, null],
+        });
+        expect(response.statusCode).toBe(200);
+      });
+
+      it("refuses a partner Family of 6 with a second cart weight", async () => {
+        const response = await request("POST", `/api/shifts/${await openShift()}/cards`, admin, {
+          clientId: crypto.randomUUID(),
+          ...PARTNER_DETAILS,
+          familySize: 6,
+          loads: [10, 8, null],
+        });
+        expect(response.statusCode).toBe(400);
+      });
+    });
+
     it("refuses a smaller Family while its weights fill more carts", async () => {
-      const card = await addCard(await openShift(), { familySize: 6 });
+      const card = await addCard(await openShift(), { familySize: 8 });
       const weighed = await patchCard(card.id, distribution, { revision: 1, loads: [9, 8, null] });
       expect(weighed.statusCode).toBe(200);
       const response = await patchCard(card.id, distribution, { revision: 2, familySize: 3 });

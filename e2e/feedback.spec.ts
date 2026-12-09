@@ -57,17 +57,20 @@ test("The intake operator is required, and initials used this shift become quick
   await expect(queueCard(distribution, 3).locator(".queue-head")).toContainText("Intake: ZY");
 });
 
+// Carts follow the Family's size, not its TEFAP bags. See ADR 0045.
 test("cart weights follow the Family's size", async ({ signIn }) => {
   const frontDesk = await signIn("front-desk");
   const distribution = await signIn("distribution");
   await openShift(frontDesk);
-  await addCard(frontDesk, { familySize: 3, method: "East" });
-  await addCard(frontDesk, { familySize: 6, method: "West" });
-  await addCard(frontDesk, { familySize: 10, method: "Walk" });
+  await addCard(frontDesk, { familySize: 7, method: "East" });
+  await addCard(frontDesk, { familySize: 8, method: "West" });
+  await addCard(frontDesk, { familySize: 12, method: "Walk" });
   await expect(frontDesk.getByRole("heading", { name: "Cards (3)" })).toBeVisible();
   for (const number of [1, 2, 3]) {
     await callBackCard(frontDesk, number);
   }
+  // A Family of 7 has two TEFAP bags but still one cart.
+  await expect(queueCard(distribution, 1)).toContainText("2 TEFAP bags");
 
   for (const [number, carts] of [
     [1, ["Cart 1 (lb)"]],
@@ -85,7 +88,7 @@ test("cart weights follow the Family's size", async ({ signIn }) => {
   // A correction to the size changes the carts with the TEFAP bags.
   const card = queueCard(distribution, 1);
   await card.getByRole("button", { name: "Correct details" }).click();
-  await card.locator(".correct").getByLabel("# in Family").fill("9");
+  await card.locator(".correct").getByLabel("# in Family").fill("12");
   await card.getByRole("button", { name: "Save correction" }).click();
   await expect(card).toContainText("3 TEFAP bags");
   await expect(cartInputs(card)).toHaveCount(3);
@@ -105,7 +108,7 @@ test("a Family of 6 is reminded of extras, and a Family of 8 is not", async ({ s
   const six = queueCard(distribution, 1);
   await expect(six.locator(".give")).toContainText("Extra meat, deli or bakery");
   await six.getByRole("button", { name: "Confirm card 1" }).click();
-  await expect(cartInputs(six).first()).toBeVisible();
+  await expect(cartInputs(six)).toHaveCount(1);
   await expect(six.getByLabel("Extras added")).toHaveCount(0);
 
   const eight = queueCard(distribution, 2);

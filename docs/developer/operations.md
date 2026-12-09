@@ -1,5 +1,5 @@
 # Operations runbook
-**Version 1.14.0** · mc-fd-dist · 2026-11-26 · For the maintainer and the staff owner
+**Version 1.15.0** · mc-fd-dist · 2026-12-07 · For the maintainer and the staff owner
 
 ---
 
@@ -91,8 +91,8 @@ A release is cut, then deployed (ADRs 0022 and 0029):
 After a release, check it on the live site outside shift hours (about 10 minutes). `/api/health` answering `{"status":"ok"}` only shows that the app started. A browser keeps one login per site, so use three different browsers or devices for the front desk, distribution and wall display. Card numbers 901 to 903 stand out from real cards, and `ZZ` as the initials marks the test.
 1. On the wall display's device, sign in as the display login (section 7). It says **Distribution queue**, today's date and **No shift is open today**, or **No families are waiting** if a shift is open.
 2. On the front desk, sign in and choose **Open today's shift** if none is open. The wall says **No families are waiting** within a few seconds.
-3. On the front desk, add card 901 (5 people, East, Senior Box, note `SMOKE TEST`), card 902 (2 people, Walk) and card 903 (4 people, Bus), each with initials `ZZ`. The wall still says nobody is waiting, because nobody has been called.
-4. Press **Call back** on card 903, then 901, then 902. The wall's **Called (3)** lists 903, 901, 902: the order called, not the order of the numbers. Card 901 shows `5 people · 2 carts` and a Senior Box badge. Neither `SMOKE TEST` nor `ZZ` appears anywhere on the wall.
+3. On the front desk, add card 901 (8 people, East, Senior Box, note `SMOKE TEST`), card 902 (2 people, Walk) and card 903 (4 people, Bus), each with initials `ZZ`. The wall still says nobody is waiting, because nobody has been called.
+4. Press **Call back** on card 903, then 901, then 902. The wall's **Called (3)** lists 903, 901, 902: the order called, not the order of the numbers. Card 901 shows `8 people · 2 carts` and a Senior Box badge. Neither `SMOKE TEST` nor `ZZ` appears anywhere on the wall.
 5. On the distribution tablet, the queue lists the same order: 903, 901, 902.
 6. On distribution, choose **Confirm** on card 903. The wall shows **Confirmed (1)** with 903, and **Called (2)** with 901 and 902.
 7. On the front desk, press **Undo call back** on card 901. It leaves the wall. Call it again, and it returns below 902.

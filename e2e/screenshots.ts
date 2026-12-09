@@ -130,10 +130,9 @@ async function run(browser: Browser, url: string, password: string): Promise<voi
   await queue(2).locator(".correct").getByLabel("# in Family").fill("8");
   await shot(queue(2), "distribution-correct");
   await queue(2).getByRole("button", { name: "Save correction" }).click();
-  // A Family of 5 has two carts.
+  // A Family of 5 has one cart.
   await queue(1).getByRole("button", { name: "Confirm card 1" }).click();
-  await queue(1).getByLabel("Cart 1 (lb)").fill("12.5");
-  await queue(1).getByLabel("Cart 2 (lb)").fill("8");
+  await queue(1).getByLabel("Cart 1 (lb)").fill("20.5");
   await shot(queue(1), "distribution-weights");
   await queue(1).getByRole("button", { name: "Mark distributed" }).click();
   // Card 2, corrected to a Family of 8, has two carts.
@@ -169,8 +168,7 @@ async function run(browser: Browser, url: string, password: string): Promise<voi
   await partners.getByRole("button", { name: "Helping Hands", exact: true }).click();
   await partners.getByLabel("Card #").fill("41");
   await partners.getByLabel("# in Family").fill("6");
-  await partners.getByLabel("Cart 1 (lb)").fill("15");
-  await partners.getByLabel("Cart 2 (lb)").fill("10");
+  await partners.getByLabel("Cart 1 (lb)").fill("25");
   await shot(partners, "distribution-last-cards");
   await partners.getByRole("button", { name: "Add partner Family" }).click();
   await expect(
