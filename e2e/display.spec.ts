@@ -183,3 +183,12 @@ test("a reload answered late does not wipe a change the wall heard while it was 
   await frontDesk.getByRole("button", { name: "Call back card 3", exact: true }).click();
   await expect(numbers(wall, "Called")).toHaveText(["1", "2", "3"]);
 });
+
+test.describe("on a released server", () => {
+  test.use({ release: "v9.9.9" });
+
+  test("the wall names the release it is running in a corner", async ({ signIn }) => {
+    const wall = await signIn("wall");
+    await expect(wall.locator(".wall-version")).toHaveText("v9.9.9 · development");
+  });
+});

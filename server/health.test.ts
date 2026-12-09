@@ -24,6 +24,24 @@ describe("health check", () => {
     expect(response.json()).toEqual({ status: "ok" });
   });
 
+  it("names the release and the build when the server was given them", async () => {
+    const released = await buildApp({
+      db,
+      cookieSecure: true,
+      build: { version: "v0.13.0", commit: "a".repeat(40) },
+    });
+    const response = await released.inject({ method: "GET", url: "/api/health" });
+    expect(response.json()).toEqual({ status: "ok", version: "v0.13.0", commit: "a".repeat(40) });
+    await released.close();
+  });
+
+  it("leaves out whichever of the two it was not given", async () => {
+    const built = await buildApp({ db, cookieSecure: true, build: { version: "", commit: "abc" } });
+    const response = await built.inject({ method: "GET", url: "/api/health" });
+    expect(response.json()).toEqual({ status: "ok", commit: "abc" });
+    await built.close();
+  });
+
   it("reports a failure when the database cannot be read", async () => {
     db.close();
     const response = await app.inject({ method: "GET", url: "/api/health" });

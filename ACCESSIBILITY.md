@@ -2,7 +2,7 @@
 
 The people who use this app are food bank volunteers and staff, of all ages and abilities, on shared tablets and a screen on the wall. The app should work for all of them. This file says what the project is aiming for, what has been checked, what has not, and how to tell us when something gets in the way.
 
-Last reviewed: 2026-11-27.
+Last reviewed: 2026-12-08.
 
 ## What we aim for
 
@@ -35,6 +35,7 @@ Automated browser tests check these on every change. They check the page's marku
 - The PDF guides have not been checked for tags or reading order. The same guides in the Help tab are ordinary web pages.
 - The app and guides are in English only.
 - A few details on the admin screen, in the activity log, use text as small as 13 pixels.
+- The version in the corner of the wall display is small, faint text, meant for someone standing at the screen, not for reading across the room.
 
 ## Tell us about a barrier
 

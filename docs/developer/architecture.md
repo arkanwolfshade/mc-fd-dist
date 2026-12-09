@@ -1,5 +1,5 @@
 # Architecture
-**Version 1.11.0** · mc-fd-dist · 2026-12-07 · For developers
+**Version 1.12.0** · mc-fd-dist · 2026-12-08 · For developers
 
 ---
 
@@ -40,7 +40,7 @@ Each server module and what it is responsible for:
 | Module | Responsibility |
 |---|---|
 | `main.ts`, `config.ts` | Start the server. `config.ts` reads the settings from environment variables, which the README lists |
-| `app.ts` | Builds the Fastify app: security headers, the live socket, the health check, serving the built client, route registration |
+| `app.ts` | Builds the Fastify app: security headers, the live socket, the health check (which also names the release and commit, ADR 0029), serving the built client, route registration |
 | `accounts.ts`, `sessions.ts` | Accounts with Argon2 password hashes; session tokens stored as hashes |
 | `auth-routes.ts` | Signing in and out, and who is signed in |
 | `cards.ts`, `card-routes.ts` | Cards, their status path, revisions and live broadcasts |
@@ -71,6 +71,7 @@ Decision logic lives in plain `.ts` files, because there is no DOM test environm
 | `Display.tsx`, `display-state.ts` | The wall display's screen (ADR 0034) and its logic: merging live messages, the two groups, how many rows fit, when the queue can no longer be trusted, and which screen to show |
 | `FrontDesk.tsx`, `Distribution.tsx`, `Batches.tsx`, `CardActions.tsx` | The two stations' screens, partner Families and returned items, and the status buttons |
 | `Summary.tsx`, `Admin.tsx`, `Login.tsx`, `Help.tsx`, `HelpPopout.tsx` | Shift totals, the admin screen, sign-in, the guides in the Help tab, and the help popouts |
+| `About.tsx`, `version.ts` | About at the foot of Help: the release and build, when a screen is older than the server, and the links. The wall display shows the same version in a corner |
 
 **[SPEC]**
 The tools in `tools/` run in CI, in the Deploy workflow or at build time:

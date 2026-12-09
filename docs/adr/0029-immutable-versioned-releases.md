@@ -36,6 +36,12 @@ GitHub's immutable releases are switched on for the repository. Once a release i
 - **Every attestation check names its source:** naming `ci.yml` as the signer is not enough, because a run of it on another branch could attest something else. Release's two checks (build and SBOM) and Deploy's check each also require the ref `refs/heads/main` and the commit the image was built from (Release's commit, or the one the release's tag names). Checked on 2026-11-25 against every release from `v0.1.0` to `v0.5.1`: all pass, so a rollback is not affected. `tools/build-attestation.test.ts` keeps this.
 - **Not decided:** adding CycloneDX (nobody has asked for it), and checking the SBOM against a policy at deploy (Grype already scans the image in CI).
 
+*Amended 2026-12-08:* the app says which release it is.
+
+- **Two numbers, because a release does not rebuild:** the version is chosen after CI has built the image, so it cannot be baked in. CI passes the commit to every image build (`APP_COMMIT`), and `release.sh` writes the version to the server's `.env` (`APP_VERSION`), putting the old one back if it goes back to the old image.
+- **Where it shows:** `/api/health` reports both, with no sign-in. The screens' code carries the commit it was built from, and says so when the server's differs. The repository is public and the commit is in the public screen code, so hiding the version behind sign-in would protect little.
+- **`package.json` is still not read.** The tag remains the source of truth.
+
 ## Alternatives considered
 
 - **A release bot (release-please):** more automatic, but it adds a third-party action and picks the version from Conventional Commit titles, and not every title here has a prefix.

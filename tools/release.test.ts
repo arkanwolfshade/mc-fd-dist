@@ -49,18 +49,26 @@ function put(path: string, text: string) {
 interface Run {
   failing: string;
   previous?: string;
+  previousVersion?: string;
   version?: string;
   digest?: string;
 }
 
-function release({ failing, previous = PREVIOUS, version = VERSION, digest = RELEASED }: Run) {
+function release({
+  failing,
+  previous = PREVIOUS,
+  previousVersion,
+  version = VERSION,
+  digest = RELEASED,
+}: Run) {
   const dir = mkdtempSync(join(tmpdir(), "release-")).replaceAll("\\", "/");
   const bin = `${dir}/bin`;
   mkdirSync(bin);
   put(`${bin}/docker`, DOCKER);
   chmodSync(`${bin}/docker`, 0o755);
   copyFileSync("deploy/release.sh", `${dir}/release.sh`);
-  put(`${dir}/.env`, `APP_IMAGE=${previous}\n`);
+  const versionLine = previousVersion ? `APP_VERSION=${previousVersion}\n` : "";
+  put(`${dir}/.env`, `APP_IMAGE=${previous}\n${versionLine}`);
   // Left by a release made before versions.
   put(`${dir}/release-commit`, `${"c".repeat(40)}\n`);
 
@@ -90,7 +98,7 @@ describe.skipIf(WINDOWS && !existsSync(BASH))("release.sh", { timeout: 30_000 },
     expect(result.status).toBe(0);
     expect(result.stdout).toContain(`Released ${VERSION}`);
     expect(result.releaseVersion).toBe(`${VERSION} ${RELEASED}`);
-    expect(result.env).toBe(`APP_IMAGE=${IMAGE}@${RELEASED}`);
+    expect(result.env).toBe(`APP_IMAGE=${IMAGE}@${RELEASED}\nAPP_VERSION=${VERSION}`);
   });
 
   it("runs the image by its digest and drops the record of the old commit-based release", () => {
@@ -103,14 +111,19 @@ describe.skipIf(WINDOWS && !existsSync(BASH))("release.sh", { timeout: 30_000 },
     const result = release({ failing: RELEASED });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("Going back to");
-    expect(result.env).toBe(`APP_IMAGE=${PREVIOUS}`);
+    expect(result.env).toBe(`APP_IMAGE=${PREVIOUS}\nAPP_VERSION=`);
     expect(result.releaseVersion).toBeUndefined();
+  });
+
+  it("names the previous release again when it goes back to it", () => {
+    const result = release({ failing: RELEASED, previousVersion: "v0.1.9" });
+    expect(result.env).toBe(`APP_IMAGE=${PREVIOUS}\nAPP_VERSION=v0.1.9`);
   });
 
   it("goes back to an image named by a commit tag, which is what runs before the first release", () => {
     const result = release({ failing: RELEASED, previous: BEFORE_RELEASES });
     expect(result.status).toBe(1);
-    expect(result.env).toBe(`APP_IMAGE=${BEFORE_RELEASES}`);
+    expect(result.env).toBe(`APP_IMAGE=${BEFORE_RELEASES}\nAPP_VERSION=`);
   });
 
   it("says so when the previous image cannot start either", () => {

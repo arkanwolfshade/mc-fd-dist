@@ -28,6 +28,8 @@ export interface AppOptions {
   now?: () => number;
   clientDir?: string;
   autoCloseTimeZone?: string;
+  // The release this server runs and the commit it was built from, when it knows them.
+  build?: { version: string; commit: string };
 }
 
 // Browsers have differed on whether 'self' covers the live socket's ws: or wss:
@@ -120,7 +122,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   app.get("/api/health", async (_request, reply) => {
     try {
       db.prepare("SELECT 1").get();
-      return { status: "ok" };
+      const { version, commit } = options.build ?? {};
+      return { status: "ok", ...(version ? { version } : {}), ...(commit ? { commit } : {}) };
     } catch {
       return reply.code(503).send({ status: "unavailable" });
     }

@@ -11,6 +11,7 @@ const app = await buildApp({
   trustProxy: config.trustProxy,
   logger: true,
   autoCloseTimeZone: config.timeZone,
+  build: config.build,
   ...(existsSync(config.clientDir) ? { clientDir: config.clientDir } : {}),
 });
 

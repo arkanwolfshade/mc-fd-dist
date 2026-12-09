@@ -36,11 +36,12 @@ if [ -n "$(docker compose ps --status running --quiet app)" ]; then
 fi
 
 previous="$(grep '^APP_IMAGE=' .env || true)"
-set_image() {
-  if grep -q '^APP_IMAGE=' .env; then
-    sed -i "s|^APP_IMAGE=.*|APP_IMAGE=$1|" .env
+previous_version="$(grep '^APP_VERSION=' .env || true)"
+set_env() {
+  if grep -q "^$1=" .env; then
+    sed -i "s|^$1=.*|$1=$2|" .env
   else
-    echo "APP_IMAGE=$1" >> .env
+    echo "$1=$2" >> .env
   fi
 }
 
@@ -61,7 +62,9 @@ start() {
   timeout 180 docker compose up -d --remove-orphans && healthy
 }
 
-set_image "$image"
+set_env APP_IMAGE "$image"
+# The app shows this in About, so it must follow the image, including back.
+set_env APP_VERSION "$version"
 docker compose pull --quiet
 if start; then
   echo "$version $digest" > release-version
@@ -74,7 +77,8 @@ echo "The app did not become healthy on $image" >&2
 docker compose logs --tail=50 app >&2
 if [ -n "$previous" ]; then
   echo "Going back to ${previous#APP_IMAGE=}" >&2
-  set_image "${previous#APP_IMAGE=}"
+  set_env APP_IMAGE "${previous#APP_IMAGE=}"
+  set_env APP_VERSION "${previous_version#APP_VERSION=}"
   start || echo "The previous image is not healthy either" >&2
 fi
 exit 1
