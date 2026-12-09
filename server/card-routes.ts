@@ -69,8 +69,6 @@ const CARD_DETAIL_PROPERTIES = {
   seniorBox: { type: "boolean" },
   cheese: { type: "boolean" },
   other: { type: "string", maxLength: 500 },
-  extrasAdded: { type: "boolean" },
-  extrasNote: { type: "string", maxLength: 200 },
 } as const;
 
 const LOADS = {
@@ -82,7 +80,8 @@ const LOADS = {
 const NEW_CARD_BODY = {
   type: "object",
   required: ["clientId", "number", "familySize", "arrivalMethod"],
-  // Fields not listed here, such as status, are dropped before the handler sees them.
+  // Fields not listed here, such as status, are dropped before the handler sees them. So are the
+  // extras an older version may still send from its queue of writes (ADR 0023).
   additionalProperties: false,
   properties: {
     clientId: { type: "string", minLength: 1, maxLength: 100 },
@@ -147,8 +146,6 @@ function allowedFields(body: NewCard): NewCard {
     ...(body.tefapBags !== undefined ? { tefapBags: body.tefapBags } : {}),
     ...(body.intakeInitials !== undefined ? { intakeInitials: body.intakeInitials } : {}),
     ...(body.loads !== undefined ? { loads: body.loads } : {}),
-    ...(body.extrasAdded !== undefined ? { extrasAdded: body.extrasAdded } : {}),
-    ...(body.extrasNote !== undefined ? { extrasNote: body.extrasNote } : {}),
     status: "entered",
   };
 }
@@ -170,8 +167,8 @@ function settleWalkIn(account: Account, input: NewCard): Refusal | null {
   if (account.role === "distribution") {
     return { code: 403, error: "Walk-in Families are entered at the front desk" };
   }
-  if (input.loads || input.extrasAdded !== undefined || input.extrasNote !== undefined) {
-    return { code: 403, error: "Only distribution can record weights and extras" };
+  if (input.loads) {
+    return { code: 403, error: "Only distribution can record weights" };
   }
   const initials = normalizeInitials(input.intakeInitials ?? "");
   if (!initials) {
@@ -236,10 +233,8 @@ function refuseByRules(current: Card, changes: CardChanges): Refusal | null {
 
 // The rules about who may make which change.
 function refuseByRole(account: Account, current: Card, changes: CardChanges): Refusal | null {
-  const recordsDistribution =
-    changes.loads || changes.extrasAdded !== undefined || changes.extrasNote !== undefined;
-  if (recordsDistribution && account.role === "front_desk") {
-    return { code: 403, error: "Only distribution can record weights and extras" };
+  if (changes.loads && account.role === "front_desk") {
+    return { code: 403, error: "Only distribution can record weights" };
   }
   if (
     changes.status &&

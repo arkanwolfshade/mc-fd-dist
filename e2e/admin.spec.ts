@@ -195,9 +195,10 @@ test("an admin sees date-range totals and downloads CSV reports", async ({ signI
   const cardsCsv = readFileSync(await cardsDownload.path(), "utf8");
   expect(cardsCsv).toContain("distributed");
   const cardsHeader = cardsCsv.split("\r\n")[0];
-  for (const column of ["cart_1", "extras_added", "extras_note", "intake_initials"]) {
+  for (const column of ["cart_1", "intake_initials"]) {
     expect(cardsHeader).toContain(column);
   }
+  expect(cardsHeader).not.toContain("extras");
   expect(cardsCsv).toContain("AB");
 
   const [recapDownload] = await Promise.all([

@@ -119,10 +119,11 @@ export function weighRule(
   return `Weigh ${missing.length === 1 ? "cart" : "carts"} ${listInWords(missing)}, then ${then}`;
 }
 
-// Families just past each four people have room on their last cart for extras, such as meat,
-// deli or bakery, so Distribution checks that something was added. See ADR 0023.
-export function needsExtrasCheck(familySize: number): boolean {
-  return familySize >= 13 || (familySize >= 5 && familySize % 4 !== 0);
+// Families of 6, 7, 9 to 11, and 13 or more get extras, such as meat, deli or bakery; a Family of
+// 5 gets only the extra TEFAP bag. Distribution's queue card reminds; nothing is recorded.
+// See ADR 0023.
+export function getsExtras(familySize: number): boolean {
+  return familySize >= 6 && familySize !== 8 && familySize !== 12;
 }
 
 // The intake operator: the volunteer who typed the Family's details in at an intake computer.

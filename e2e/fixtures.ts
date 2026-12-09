@@ -168,25 +168,15 @@ export async function fillCarts(scope: Locator, weights: (number | string)[]): P
   }
 }
 
-export async function tickExtras(scope: Locator, note?: string): Promise<void> {
-  await scope.getByLabel("Extras added").check();
-  if (note) {
-    await scope.getByLabel("What was added").fill(note);
-  }
-}
-
-// Confirms a called-back card, then records its carts and extras and marks it distributed.
+// Confirms a called-back card, then records its carts and marks it distributed.
 export async function distribute(
   distribution: Page,
   number: number,
-  options: { carts: (number | string)[]; extras?: string },
+  options: { carts: (number | string)[] },
 ): Promise<void> {
   const card = queueCard(distribution, number);
   await card.getByRole("button", { name: `Confirm card ${number}` }).click();
   await fillCarts(card, options.carts);
-  if (options.extras) {
-    await tickExtras(card, options.extras);
-  }
   await card.getByRole("button", { name: "Mark distributed" }).click();
 }
 
@@ -211,7 +201,6 @@ export async function addPartnerFamily(
     carts: (number | string)[];
     seniorBox?: boolean;
     cheese?: boolean;
-    extras?: string;
   },
 ): Promise<void> {
   const panel = partnerPanel(distribution);
@@ -225,9 +214,6 @@ export async function addPartnerFamily(
   }
   if (family.cheese) {
     await panel.getByRole("button", { name: "Cheese" }).click();
-  }
-  if (family.extras) {
-    await tickExtras(panel, family.extras);
   }
   await fillCarts(panel, family.carts);
   await panel.getByRole("button", { name: "Add partner Family" }).click();

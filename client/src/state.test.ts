@@ -37,8 +37,6 @@ function card(overrides: Partial<Card>): Card {
     loads: [null, null, null],
     totalWeight: 0,
     revision: 1,
-    extrasAdded: false,
-    extrasNote: "",
     intakeInitials: "AB",
     calledOrder: null,
     ...overrides,
@@ -141,44 +139,34 @@ describe("distributionQueue", () => {
   });
 });
 
-// A cart without a weight stops the Family being distributed; extras not ticked only asks.
-// See ADR 0039.
+// A cart without a weight stops the Family being distributed. See ADR 0039.
 describe("checkBeforeDistribution", () => {
   it("stops for each shown cart without a weight", () => {
-    const check = checkBeforeDistribution(card({ tefapBags: 3 }), [12, null, null], false);
-    expect(check).toEqual({
-      stop: "Weigh carts 2 and 3, then mark the Family distributed",
-      warnings: [],
-    });
+    expect(checkBeforeDistribution(card({ tefapBags: 3 }), [12, null, null])).toBe(
+      "Weigh carts 2 and 3, then mark the Family distributed",
+    );
   });
 
   it("ignores carts the Family does not get", () => {
-    expect(checkBeforeDistribution(card({ tefapBags: 1 }), [8, null, null], false)).toEqual({
-      stop: null,
-      warnings: [],
-    });
+    expect(checkBeforeDistribution(card({ tefapBags: 1 }), [8, null, null])).toBeNull();
   });
 
   it("does not count a typed zero as a weight", () => {
-    expect(checkBeforeDistribution(card({ tefapBags: 1 }), [0, null, null], false).stop).toBe(
+    expect(checkBeforeDistribution(card({ tefapBags: 1 }), [0, null, null])).toBe(
       "Weigh cart 1, then mark the Family distributed",
     );
   });
 
-  it("asks about extras only for sizes that need the check", () => {
-    const five = card({ familySize: 5, tefapBags: 2 });
-    expect(checkBeforeDistribution(five, [5, 6, null], false)).toEqual({
-      stop: null,
-      warnings: ["Extras added is not ticked."],
-    });
-    expect(checkBeforeDistribution(five, [5, 6, null], true).warnings).toEqual([]);
-    const eight = card({ familySize: 8, tefapBags: 2 });
-    expect(checkBeforeDistribution(eight, [5, 6, null], false).warnings).toEqual([]);
+  // Extras are a reminder on the Give list now, not something to tick. See ADR 0023.
+  it("asks nothing about extras once every cart is weighed", () => {
+    const six = card({ familySize: 6, tefapBags: 2 });
+    expect(checkBeforeDistribution(six, [5, 6, null])).toBeNull();
   });
 
   it("follows an override of the bags", () => {
-    const check = checkBeforeDistribution(card({ tefapBags: 2 }), [4, null, null], false);
-    expect(check.stop).toBe("Weigh cart 2, then mark the Family distributed");
+    expect(checkBeforeDistribution(card({ tefapBags: 2 }), [4, null, null])).toBe(
+      "Weigh cart 2, then mark the Family distributed",
+    );
   });
 });
 

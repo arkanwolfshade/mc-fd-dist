@@ -27,8 +27,6 @@ function card(overrides: Partial<Card>): Card {
     loads: [null, null, null],
     totalWeight: 0,
     revision: 1,
-    extrasAdded: false,
-    extrasNote: "",
     intakeInitials: "AB",
     calledOrder: null,
     ...overrides,
@@ -180,33 +178,20 @@ describe("partnerFormView", () => {
   const shift = shiftView([card({})]);
 
   it("expects nothing until a family size is typed", () => {
-    expect(partnerFormView(sized(""), shift)).toMatchObject({
-      size: 0,
-      bags: 0,
-      carts: 0,
-      checkExtras: false,
-    });
+    expect(partnerFormView(sized(""), shift)).toMatchObject({ size: 0, bags: 0, carts: 0 });
   });
 
-  it("gives a family of four one bag, one cart and no extras check", () => {
-    expect(partnerFormView(sized("4"), shift)).toMatchObject({
-      size: 4,
-      bags: 1,
-      carts: 1,
-      checkExtras: false,
-    });
+  it("gives a family of four one bag and one cart", () => {
+    expect(partnerFormView(sized("4"), shift)).toMatchObject({ size: 4, bags: 1, carts: 1 });
   });
 
-  it("gives a family just past four people a second cart and an extras check", () => {
-    expect(partnerFormView(sized("6"), shift)).toMatchObject({
-      bags: 2,
-      carts: 2,
-      checkExtras: true,
-    });
+  it("gives a family just past four people a second cart", () => {
+    expect(partnerFormView(sized("6"), shift)).toMatchObject({ bags: 2, carts: 2 });
   });
 
-  it("asks for no extras check at a full cart", () => {
-    expect(partnerFormView(sized("8"), shift).checkExtras).toBe(false);
+  // Extras are no longer recorded. See ADR 0023.
+  it("asks for no extras check", () => {
+    expect(partnerFormView(sized("6"), shift)).not.toHaveProperty("checkExtras");
   });
 
   it("suggests the number after every card, including those waiting to send", () => {
@@ -281,13 +266,11 @@ describe("preparePartnerCard", () => {
     });
   });
 
-  it("sends the extras check only for a family that has one", () => {
-    const extras = { extrasAdded: true, extrasNote: "deli meat" };
-    const withCheck = preparePartnerCard({ ...filled, familySize: "6", ...extras }, 3, 12);
-    expect(withCheck.ok && withCheck.write.body).toMatchObject(extras);
-
-    const withoutCheck = preparePartnerCard({ ...filled, ...extras }, 3, 12);
-    expect(withoutCheck.ok && withoutCheck.write.body).not.toHaveProperty("extrasAdded");
+  it("sends no extras, even for a family that gets them", () => {
+    const six = preparePartnerCard({ ...filled, familySize: "6", loads: ["30", "12", ""] }, 3, 12);
+    expect(six.ok).toBe(true);
+    expect(six.ok && six.write.body).not.toHaveProperty("extrasAdded");
+    expect(six.ok && six.write.body).not.toHaveProperty("extrasNote");
   });
 
   it("uses the next card number when none is typed", () => {

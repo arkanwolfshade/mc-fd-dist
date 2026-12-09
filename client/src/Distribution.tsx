@@ -3,12 +3,12 @@ import {
   ARRIVAL_METHODS,
   arrivalLabel,
   cartCount,
+  getsExtras,
   isPartnerMethod,
-  needsExtrasCheck,
   waitingCardsRule,
 } from "../../server/rules.js";
 import type { ArrivalMethod } from "../../server/rules.js";
-import { CartFields, ExtrasFields, PartnerCards, ReturnedBatches } from "./Batches.js";
+import { CartFields, PartnerCards, ReturnedBatches } from "./Batches.js";
 import {
   DeleteCardButton,
   Family,
@@ -32,9 +32,7 @@ import {
 import type { Card, Submit, UpdateCard } from "./types.js";
 
 function distributedDetails(card: Card): string {
-  const weight = hasWeight(card.loads) ? `${card.totalWeight} lb` : "no weight";
-  if (!card.extrasAdded) return weight;
-  return `${weight} · ${card.extrasNote ? `Extras: ${card.extrasNote}` : "Extras added"}`;
+  return hasWeight(card.loads) ? `${card.totalWeight} lb` : "no weight";
 }
 
 export function Distribution(props: {
@@ -165,30 +163,17 @@ function QueueCard(props: { card: Card; onUpdate: UpdateCard }) {
   const { card, onUpdate } = props;
   // Always three, as stored; only the carts this Family gets are shown. See ADR 0023.
   const [loads, setLoads] = useState(card.loads.map((load) => (load === null ? "" : String(load))));
-  const [extrasAdded, setExtrasAdded] = useState(card.extrasAdded);
-  const [extrasNote, setExtrasNote] = useState(card.extrasNote);
   const [correcting, setCorrecting] = useState(false);
-  // A cart without a weight stops the Family being distributed (ADR 0039). A warning, such as
-  // extras not ticked, asks first and can be gone past.
+  // A cart without a weight stops the Family being distributed. See ADR 0039.
   const [stop, setStop] = useState<string | null>(null);
-  const [warnings, setWarnings] = useState<string[]>([]);
   const carts = cartCount(card);
 
-  function clearChecks() {
-    setStop(null);
-    setWarnings([]);
-  }
-
-  function distribute() {
-    const parsed = loadsForCarts(loads, carts);
-    void onUpdate(card, { loads: parsed, extrasAdded, extrasNote, status: "distributed" });
-  }
-
   function markDistributed() {
-    const check = checkBeforeDistribution(card, parseLoads(loads), extrasAdded);
-    setStop(check.stop);
-    setWarnings(check.stop ? [] : check.warnings);
-    if (!check.stop && check.warnings.length === 0) distribute();
+    const check = checkBeforeDistribution(card, parseLoads(loads));
+    setStop(check);
+    if (!check) {
+      void onUpdate(card, { loads: loadsForCarts(loads, carts), status: "distributed" });
+    }
   }
 
   return (
@@ -208,6 +193,9 @@ function QueueCard(props: { card: Card; onUpdate: UpdateCard }) {
           </li>
           {card.seniorBox && <li>Senior Box</li>}
           {card.cheese && <li>Cheese</li>}
+          {/* A reminder only: nothing is recorded. Wording to be confirmed with the food bank.
+            See ADR 0023. */}
+          {getsExtras(card.familySize) && <li>Extra meat, deli or bakery</li>}
         </ul>
       </div>
       {card.other && (
@@ -228,29 +216,19 @@ function QueueCard(props: { card: Card; onUpdate: UpdateCard }) {
         </div>
       )}
 
-      {/* The weights and extras live here, not in ConfirmedCard, so that undoing the
-          confirmation does not lose what was typed. */}
+      {/* The weights live here, not in ConfirmedCard, so that undoing the confirmation does
+          not lose what was typed. */}
       {card.status === "confirmed" && (
         <ConfirmedCard
           card={card}
           carts={carts}
           loads={loads}
-          extrasAdded={extrasAdded}
-          extrasNote={extrasNote}
           stop={stop}
-          warnings={warnings}
           onLoads={(next) => {
             setLoads(next);
-            clearChecks();
-          }}
-          onExtras={(added, note) => {
-            setExtrasAdded(added);
-            setExtrasNote(note);
-            clearChecks();
+            setStop(null);
           }}
           onMarkDistributed={markDistributed}
-          onDistributeAnyway={distribute}
-          onGoBack={clearChecks}
           onUndoConfirm={() => onUpdate(card, { status: "called" })}
           correcting={correcting}
           onCorrect={() => setCorrecting(!correcting)}
@@ -268,42 +246,23 @@ interface ConfirmedCardProps {
   card: Card;
   carts: number;
   loads: string[];
-  extrasAdded: boolean;
-  extrasNote: string;
   stop: string | null;
-  warnings: string[];
   onLoads: (loads: string[]) => void;
-  onExtras: (added: boolean, note: string) => void;
   onMarkDistributed: () => void;
-  onDistributeAnyway: () => void;
-  onGoBack: () => void;
   onUndoConfirm: () => void;
   correcting: boolean;
   onCorrect: () => void;
 }
 
-// What Distribution fills in once a card is confirmed: the weight of each cart and the extras.
+// What Distribution fills in once a card is confirmed: the weight of each cart.
 function ConfirmedCard(props: ConfirmedCardProps) {
-  const { card, stop, warnings } = props;
-  // Asking about a warning moves focus to "Go back", and going back returns it.
-  const markButton = useRef<HTMLButtonElement>(null);
-  const goBack = useRef<HTMLButtonElement>(null);
+  const { card, stop } = props;
   const cardNumber = <ScreenReaderText>, card {card.number}</ScreenReaderText>;
   return (
     <>
       <CartFields loads={props.loads} carts={props.carts} onChange={props.onLoads} />
-      {needsExtrasCheck(card.familySize) && (
-        <ExtrasFields added={props.extrasAdded} note={props.extrasNote} onChange={props.onExtras} />
-      )}
       <div class="choices">
-        <button
-          ref={markButton}
-          class="primary"
-          onClick={() => {
-            props.onMarkDistributed();
-            afterRender(() => goBack.current?.focus());
-          }}
-        >
+        <button class="primary" onClick={props.onMarkDistributed}>
           Mark distributed{cardNumber}
         </button>
         <button onClick={props.onUndoConfirm}>Undo confirm{cardNumber}</button>
@@ -311,30 +270,10 @@ function ConfirmedCard(props: ConfirmedCardProps) {
           Correct details{cardNumber}
         </button>
       </div>
-      {/* Red stops, and says what to do; yellow asks. Read out as it appears. */}
+      {/* Red stops, and says what to do. Read out as it appears. */}
       <div class="live" role="alert">
         {stop && <p class="stop">{stop}</p>}
       </div>
-      {warnings.length > 0 && (
-        <div class="confirm">
-          {warnings.map((message) => (
-            <p key={message}>{message}</p>
-          ))}
-          <div class="choices">
-            <button onClick={props.onDistributeAnyway}>Mark distributed anyway{cardNumber}</button>
-            <button
-              ref={goBack}
-              class="primary"
-              onClick={() => {
-                props.onGoBack();
-                afterRender(() => markButton.current?.focus());
-              }}
-            >
-              Go back
-            </button>
-          </div>
-        </div>
-      )}
     </>
   );
 }

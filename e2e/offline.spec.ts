@@ -71,7 +71,7 @@ test("several changes to one card during an outage all arrive", async ({ signIn 
   const frontDesk = await signIn("front-desk");
   const distribution = await signIn("distribution");
   await openShift(frontDesk);
-  // A Family of 8 has two carts and no extras check.
+  // A Family of 8 has two carts.
   await addCard(frontDesk, { familySize: 8, method: "East" });
   await expect(frontDesk.getByRole("heading", { name: "Cards (1)" })).toBeVisible();
   await callBack(frontDesk);

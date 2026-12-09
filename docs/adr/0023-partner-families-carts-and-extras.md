@@ -49,3 +49,12 @@ The decisions were settled with the developer on 2026-11-11.
 ## Amendment, 2026-11-26
 
 The exception in **Required weights, with a warned exception** is withdrawn: every cart now needs a weight above 0 before a Family is distributed, with no **Mark distributed anyway**, and a zero no longer counts. See ADR 0039. The extras check is unchanged.
+
+## Amendment, 2026-12-07
+
+The **Extras check** is withdrawn (issue #106). Testers found Distribution no longer needs to record extras, but still wants a reminder of which Families get them.
+
+- Distribution's queue card adds **Extra meat, deli or bakery** to its **Give** line for a Family of 6, 7, 9 to 11, or 13 or more. A Family of 5 gets only the extra TEFAP bag. The rule is `getsExtras` in `server/rules.ts`. *Assumed:* the wording is a placeholder until the food bank confirms it.
+- The **Extras added** checkbox, the **What was added** note and the warning when the box is unticked are gone, from the queue card and the partner form alike. Extras are no longer shown on the distributed row, sent by the API, or exported: the cards CSV loses its `extras_added` and `extras_note` columns.
+- The `extras_added` and `extras_note` database columns stay, unused, so no migration rebuilds the `card` table. Values recorded before this change stay in the database but are no longer read.
+- A write queued on a device running an older version may still carry `extrasAdded` or `extrasNote`. The API drops fields it does not list, so such a write is saved without them and is not refused.

@@ -91,9 +91,8 @@ test("cart weights follow the Family's size", async ({ signIn }) => {
   await expect(cartInputs(card)).toHaveCount(3);
 });
 
-test("the extras check is asked for a Family of 6, and not for a Family of 8", async ({
-  signIn,
-}) => {
+// Extras are a reminder on the Give list, not something Distribution records. See ADR 0023.
+test("a Family of 6 is reminded of extras, and a Family of 8 is not", async ({ signIn }) => {
   const frontDesk = await signIn("front-desk");
   const distribution = await signIn("distribution");
   await openShift(frontDesk);
@@ -104,48 +103,36 @@ test("the extras check is asked for a Family of 6, and not for a Family of 8", a
   await callBackCard(frontDesk, 2);
 
   const six = queueCard(distribution, 1);
+  await expect(six.locator(".give")).toContainText("Extra meat, deli or bakery");
   await six.getByRole("button", { name: "Confirm card 1" }).click();
-  await expect(six.getByLabel("Extras added")).toBeVisible();
-  await expect(six.getByLabel("Extras added")).not.toBeChecked();
-  await expect(six.getByLabel("What was added")).toBeVisible();
+  await expect(cartInputs(six).first()).toBeVisible();
+  await expect(six.getByLabel("Extras added")).toHaveCount(0);
 
   const eight = queueCard(distribution, 2);
-  await eight.getByRole("button", { name: "Confirm card 2" }).click();
-  await expect(cartInputs(eight)).toHaveCount(2);
-  await expect(eight.getByLabel("Extras added")).toHaveCount(0);
-  await expect(eight.getByLabel("What was added")).toHaveCount(0);
+  await expect(eight.locator(".give")).toContainText("2 TEFAP bags");
+  await expect(eight.locator(".give")).not.toContainText("Extra meat");
 });
 
-test("a missing weight stops a Family being distributed; extras not ticked only asks", async ({
-  signIn,
-}) => {
+test("a missing weight stops a Family being distributed", async ({ signIn }) => {
   const frontDesk = await signIn("front-desk");
   const distribution = await signIn("distribution");
   await openShift(frontDesk);
-  await addCard(frontDesk, { familySize: 6, method: "Bus" });
+  await addCard(frontDesk, { familySize: 8, method: "Bus" });
   await expect(frontDesk.getByRole("heading", { name: "Cards (1)" })).toBeVisible();
   await callBackCard(frontDesk, 1);
 
   const card = queueCard(distribution, 1);
-  const warning = card.locator(".confirm");
   const stop = card.locator(".stop");
   await card.getByRole("button", { name: "Confirm card 1" }).click();
   await fillCarts(card, ["10"]);
   await card.getByRole("button", { name: "Mark distributed" }).click();
-  // The stop comes first, and alone: the extras question waits until the carts are weighed.
   await expect(stop).toHaveText("Weigh cart 2, then mark the Family distributed");
-  await expect(warning).toHaveCount(0);
+  await expect(distribution.getByRole("heading", { name: "Queue (1)" })).toBeVisible();
 
+  // Once every cart is weighed there is nothing more to answer.
   await fillCarts(card, ["10", "8"]);
   await expect(stop).toHaveCount(0);
   await card.getByRole("button", { name: "Mark distributed" }).click();
-  await expect(warning.locator("p")).toHaveText(["Extras added is not ticked."]);
-  await warning.getByRole("button", { name: "Go back" }).click();
-  await expect(warning).toHaveCount(0);
-  await expect(distribution.getByRole("heading", { name: "Queue (1)" })).toBeVisible();
-
-  await card.getByRole("button", { name: "Mark distributed" }).click();
-  await warning.getByRole("button", { name: "Mark distributed anyway" }).click();
   await expect(distribution.getByRole("heading", { name: "Distributed (1)" })).toBeVisible();
   await expect(cardRow(distribution, 1)).toContainText("18 lb");
 });

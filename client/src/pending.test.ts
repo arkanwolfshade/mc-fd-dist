@@ -19,8 +19,6 @@ function card(overrides: Partial<Card> = {}): Card {
     loads: [null, null, null],
     totalWeight: 0,
     revision: 2,
-    extrasAdded: false,
-    extrasNote: "",
     intakeInitials: "AB",
     calledOrder: null,
     ...overrides,

@@ -1,5 +1,5 @@
 # Admin guide
-**Version 1.5.0** · Food bank shift tracker · 2026-11-30 · For food bank staff
+**Version 1.6.0** · Food bank shift tracker · 2026-12-07 · For food bank staff
 
 ---
 
@@ -43,11 +43,10 @@ Station sign-ins are shared, so the app records changes by station, not by perso
 - **Download shift totals (CSV)**: one row per shift, for a spreadsheet.
 - **Download cards (CSV)**: one row per card, including Door Dash and Helping Hands Families. Among its columns:
   - `cart_1`, `cart_2`, `cart_3`: the weight of each cart, in pounds;
-  - `extras_added` and `extras_note`: whether extras were ticked, and what was added;
   - `intake_initials`: the initials of the intake operator who typed in the details. Door Dash and Helping Hands cards have none.
 
 **[NOTE]**
-The cart columns were called `load_1` to `load_3` before 2026-11-11. A spreadsheet built on the old names needs updating.
+The cart columns were called `load_1` to `load_3` before 2026-11-11. A spreadsheet built on the old names needs updating. The `extras_added` and `extras_note` columns were removed on 2026-12-07, when extras stopped being recorded.
 
 **[NOTE]**
 A reopened shift does not close by itself overnight. Remember to close it once the correction is made. <!-- help:reports -->
