@@ -3,7 +3,7 @@ name: Deploy
 # Deploys a published release to one target, once a reviewer approves the target's job in its
 # environment. "aws" is the Lightsail server in production; "gcp" is a trial server on Google
 # Cloud that holds test data only. The Release workflow starts this
-# after publishing, and its deploy goes to aws; it can also be run by hand with a version, which
+# after publishing, and its deploy goes to the default, gcp; it can also be run by hand with a version, which
 # is how to go back to an earlier release. The release is checked before anyone is asked to
 # approve. An AWS approval during shift hours waits for the shift to end (or fails at once if
 # that is too far off); "force" deploys without waiting. See ADRs 0022, 0029 and 0037.
