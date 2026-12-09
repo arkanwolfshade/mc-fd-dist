@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   arrivalLabel,
   bagsAfter,
+  breaksDoorDashRule,
   canChangeStatus,
   cartCount,
   getsExtras,
@@ -94,6 +95,13 @@ describe("partner methods", () => {
   it("names partners in full", () => {
     expect(arrivalLabel("DD")).toBe("Door Dash");
     expect(arrivalLabel("HH")).toBe("Helping Hands");
+  });
+
+  it("gives a Door Dash Family no Senior Box, and leaves Helping Hands alone", () => {
+    expect(breaksDoorDashRule({ arrivalMethod: "DD", seniorBox: true })).toBe(true);
+    expect(breaksDoorDashRule({ arrivalMethod: "DD", seniorBox: false })).toBe(false);
+    expect(breaksDoorDashRule({ arrivalMethod: "HH", seniorBox: true })).toBe(false);
+    expect(breaksDoorDashRule({ arrivalMethod: "Walk", seniorBox: true })).toBe(false);
   });
 });
 

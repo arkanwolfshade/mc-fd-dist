@@ -20,10 +20,12 @@ import {
   ALL_ARRIVAL_METHODS,
   ALL_CARD_STATUSES,
   breaksCheeseRule,
+  breaksDoorDashRule,
   canChangeStatus,
   cartCount,
   cartRule,
   CHEESE_RULE,
+  DOOR_DASH_RULE,
   fitsCarts,
   INITIALS_RULE,
   isPartnerMethod,
@@ -181,6 +183,9 @@ export function newCardFrom(account: Account, body: NewCard): NewCard | Refusal 
   if (breaksCheeseRule({ seniorBox: body.seniorBox, cheese: body.cheese })) {
     return { code: 400, error: CHEESE_RULE };
   }
+  if (breaksDoorDashRule(body)) {
+    return { code: 400, error: DOOR_DASH_RULE };
+  }
   const input = allowedFields(body);
   const refusal = isPartnerMethod(input.arrivalMethod)
     ? settlePartner(account, input)
@@ -214,6 +219,10 @@ function refuseByRules(current: Card, changes: CardChanges): Refusal | null {
     isPartnerMethod(changes.arrivalMethod) !== isPartnerMethod(current.arrivalMethod)
   ) {
     return { code: 400, error: "A walk-in Family and a partner Family cannot be swapped" };
+  }
+  const arrivalMethod = changes.arrivalMethod ?? current.arrivalMethod;
+  if (breaksDoorDashRule({ arrivalMethod, seniorBox: extras.seniorBox })) {
+    return { code: 400, error: DOOR_DASH_RULE };
   }
   const carts = cartCount({ familySize: changes.familySize ?? current.familySize });
   const loads = changes.loads ?? current.loads;

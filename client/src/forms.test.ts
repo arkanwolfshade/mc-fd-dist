@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Card } from "../../server/cards.js";
 import {
+  choosePartner,
   EMPTY_FORM,
   EMPTY_PARTNER_FORM,
   frontDeskView,
@@ -222,15 +223,36 @@ describe("partnerFormView", () => {
   });
 });
 
+describe("choosePartner", () => {
+  it("clears the Senior Box and Cheese when Door Dash is chosen", () => {
+    expect(choosePartner("DD")).toEqual({ partner: "DD", seniorBox: false, cheese: false });
+  });
+
+  it("leaves the Senior Box and Cheese alone for Helping Hands", () => {
+    expect(choosePartner("HH")).toEqual({ partner: "HH" });
+  });
+});
+
 describe("preparePartnerCard", () => {
   const filled = {
     ...EMPTY_PARTNER_FORM,
     partner: "DD" as const,
     number: "9",
     familySize: "4",
-    seniorBox: true,
     loads: ["30", "12", ""],
   };
+
+  it("refuses a Senior Box for Door Dash, but not for Helping Hands", () => {
+    expect(preparePartnerCard({ ...filled, seniorBox: true }, 3, 12)).toEqual({
+      ok: false,
+      error: "Door Dash Families don't get a Senior Box",
+    });
+    const helpingHands = { ...filled, partner: "HH" as const, seniorBox: true, cheese: true };
+    expect(preparePartnerCard(helpingHands, 3, 12)).toMatchObject({
+      ok: true,
+      write: { body: { seniorBox: true, cheese: true } },
+    });
+  });
 
   it("asks for every cart's weight, each above 0 lb", () => {
     const eightPeople = { ...filled, familySize: "8" };
@@ -263,7 +285,7 @@ describe("preparePartnerCard", () => {
           number: 9,
           familySize: 4,
           arrivalMethod: "DD",
-          seniorBox: true,
+          seniorBox: false,
           cheese: false,
           other: "",
           loads: [30, null, null],

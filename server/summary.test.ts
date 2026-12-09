@@ -104,7 +104,7 @@ describe("shiftSummary", () => {
       [
         card({ tefapBags: 2, seniorBox: true, cheese: true }),
         card({ tefapBags: 3, seniorBox: true }),
-        partnerCard({ tefapBags: 1, seniorBox: true }),
+        partnerCard({ arrivalMethod: "HH", tefapBags: 1, seniorBox: true }),
       ],
       [],
     );

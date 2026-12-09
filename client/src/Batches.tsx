@@ -4,7 +4,7 @@ import { totalWeight } from "../../server/summary.js";
 import { api, errorText } from "./api.js";
 import { ErrorMessage, ScreenReaderText } from "./Controls.js";
 import { familyLabel, SeniorBoxAndCheese, Ticket } from "./CardActions.js";
-import { EMPTY_PARTNER_FORM, partnerFormView, preparePartnerCard } from "./forms.js";
+import { choosePartner, EMPTY_PARTNER_FORM, partnerFormView, preparePartnerCard } from "./forms.js";
 import type { PartnerForm } from "./forms.js";
 import type { ShiftView } from "./pending.js";
 import type { Card, Submit } from "./types.js";
@@ -153,7 +153,7 @@ export function PartnerCards(props: {
               key={option}
               class={partner === option ? "selected" : ""}
               aria-pressed={partner === option}
-              onClick={() => change({ partner: option })}
+              onClick={() => change(choosePartner(option))}
             >
               {arrivalLabel(option)}
             </button>
@@ -188,7 +188,12 @@ export function PartnerCards(props: {
             <strong>{size > 0 ? bags : "–"}</strong>
           </div>
         </div>
-        <SeniorBoxAndCheese seniorBox={seniorBox} cheese={cheese} onChange={change} />
+        <SeniorBoxAndCheese
+          seniorBox={seniorBox}
+          cheese={cheese}
+          noSeniorBox={partner === "DD"}
+          onChange={change}
+        />
         {carts > 0 && (
           <CartFields loads={loads} carts={carts} onChange={(next) => change({ loads: next })} />
         )}
