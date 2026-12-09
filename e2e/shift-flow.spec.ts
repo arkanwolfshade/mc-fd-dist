@@ -5,6 +5,7 @@ import {
   cardRow,
   expect,
   fillCarts,
+  infoFrom,
   openShift,
   partnerPanel,
   partnerRow,
@@ -146,6 +147,67 @@ test("the front desk previews TEFAP bags and requires a location or transport", 
   await expect(
     frontDesk.getByRole("group", { name: "Location or transport" }).getByRole("button"),
   ).toHaveText(["East", "West", "Around corner", "Bus", "Walk", "Other"]);
+});
+
+// The radio person usually takes several Families from one intake operator. See ADR 0024.
+test("the intake operator's initials stay chosen for the next card", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  const distribution = await signIn("distribution");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 2, method: "Walk", initials: "CD" });
+  await expect(frontDesk.getByRole("heading", { name: "Cards (1)" })).toBeVisible();
+
+  const operator = infoFrom(frontDesk);
+  await expect(operator.getByRole("button", { name: "CD", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(operator).toContainText("CD chosen. Tap other initials to switch.");
+  await expect(frontDesk.getByLabel("New initials")).toHaveValue("");
+
+  // A look at the totals between Families keeps them chosen too.
+  await frontDesk.getByRole("button", { name: "Totals", exact: true }).click();
+  await frontDesk.getByRole("button", { name: "Front desk", exact: true }).click();
+  await expect(operator.getByRole("button", { name: "CD", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
+  await addCard(frontDesk, { familySize: 3, method: "East", initials: null });
+  await expect(frontDesk.getByRole("heading", { name: "Cards (2)" })).toBeVisible();
+  await callBack(frontDesk);
+  await expect(queueCard(distribution, 2)).toContainText("Intake: CD");
+});
+
+test("a new shift starts with no initials chosen", async ({ browser, serverUrl, signIn }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.clock.install({ time: new Date(2026, 10, 7, 20, 0) });
+  await page.goto(serverUrl);
+  await page.getByLabel("Username").fill("front-desk");
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await openShift(page);
+  await addCard(page, { familySize: 2, method: "Walk", initials: "CD" });
+  await expect(infoFrom(page)).toContainText("CD chosen");
+
+  const distribution = await signIn("distribution");
+  await distribution.getByRole("button", { name: "Close shift" }).click();
+  const confirm = distribution.locator(".confirm");
+  await confirm.getByRole("button", { name: "Left without food" }).click();
+  await confirm.getByRole("button", { name: "Yes, left without food" }).click();
+  await confirm.getByRole("button", { name: "Yes, close the shift" }).click();
+  await expect(page.getByText("This shift is closed")).toBeVisible();
+
+  await page.clock.fastForward("03:59:45");
+  await page.clock.fastForward("00:01:00");
+  await openShift(page);
+  await expect(infoFrom(page)).not.toContainText("chosen");
+  await page.getByLabel("# in Family").fill("2");
+  await page.getByRole("button", { name: "Walk", exact: true }).click();
+  await page.getByRole("button", { name: "Save card" }).click();
+  await expect(page.locator(".error")).toHaveText("Choose the intake operator's initials.");
+  await context.close();
 });
 
 test("a duplicate card number is refused", async ({ signIn }) => {

@@ -47,3 +47,12 @@ The front desk can now correct a card it entered, while the card is still **Wait
 - **Recorded:** The activity log keeps each change, as it does for every card change.
 
 Correcting the initials does not add personal data: it replaces one set of initials with another.
+
+## Amendment, 2026-12-07: initials kept for the next card
+
+Testers asked for the intake operator's initials to stay chosen from one card to the next (issue #103). The alternative rejected above, **Keep the last initials for the next card**, is now taken.
+
+- **What changes:** After **Save card** the form clears for the next Family but keeps the initials, and says so beside the quick buttons, for example "AB chosen. Tap other initials to switch."
+- **How long:** For this station and this shift only. Nothing is saved on the device, so a reload, another station or a new shift starts with none chosen. A visit to another tab, such as Totals or Help, keeps them.
+- **Why now:** The radio person usually takes several Families in a row from one intake operator, and choosing the same initials for every card slowed entry. Since the amendment above, a wrong choice can be corrected on the card while it is waiting.
+- **The risk remains:** A radio person who forgets to switch still records the wrong operator, and nothing flags it. The correction catches it only if someone notices before the call back; after that it takes **Undo call back**, or an admin.

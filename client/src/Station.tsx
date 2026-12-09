@@ -74,6 +74,9 @@ export function Station(props: { identity: StationIdentity; onSignedOut: () => v
   );
   // Dedicated devices stay signed in for weeks, so "today" must keep moving.
   const [today, setToday] = useState(() => isoDate(new Date()));
+  // The intake operator's initials last used at this station, kept here so that a look at
+  // another tab doesn't lose them, and tied to their shift so they never carry into the next.
+  const [keptInitials, setKeptInitials] = useState({ shiftId: 0, initials: "" });
 
   // The warning goes away silently when the connection returns, so its return is said aloud.
   const [reconnected, setReconnected] = useState(false);
@@ -419,6 +422,8 @@ export function Station(props: { identity: StationIdentity; onSignedOut: () => v
             onOpenShift={openShift}
             onCloseShift={closeShift}
             onReopenShift={identity.role === "admin" ? reopenShift : undefined}
+            keptInitials={keptInitials}
+            onKeepInitials={setKeptInitials}
           />
         )}
       </main>
@@ -439,6 +444,8 @@ interface ShiftScreenProps {
   onCloseShift: (shiftId: number) => void;
   // Only an admin can reopen a shift (ADR 0013).
   onReopenShift: ((shiftId: number) => void) | undefined;
+  keptInitials: { shiftId: number; initials: string };
+  onKeepInitials: (kept: { shiftId: number; initials: string }) => void;
 }
 
 // What the tabs that depend on today's shift show: still loading, not opened yet, closed,
@@ -511,12 +518,16 @@ function ShiftTab(props: ShiftScreenProps & { shift: ShiftView }) {
   const { view, shift } = props;
   if (view === "front_desk") {
     return (
+      // Keyed by shift, so the initials kept between cards never carry into another shift.
       <FrontDesk
+        key={shift.id}
         shift={shift}
         submit={props.submit}
         onSaved={props.onSaved}
         onUpdate={props.onUpdate}
         onDelete={props.onDelete}
+        keptInitials={props.keptInitials.shiftId === shift.id ? props.keptInitials.initials : ""}
+        onKeepInitials={(initials) => props.onKeepInitials({ shiftId: shift.id, initials })}
       />
     );
   }

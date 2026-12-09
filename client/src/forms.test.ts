@@ -4,12 +4,14 @@ import {
   choosePartner,
   EMPTY_FORM,
   EMPTY_PARTNER_FORM,
+  formAfterSave,
   frontDeskView,
-  isEmpty,
   partnerFormView,
   prepareCard,
   preparePartnerCard,
+  untouchedSince,
 } from "./forms.js";
+import type { CardForm } from "./forms.js";
 import type { PendingCard, ShiftView } from "./pending.js";
 
 function card(overrides: Partial<Card>): Card {
@@ -60,15 +62,35 @@ function shiftView(cards: Card[], pendingCards: PendingCard[] = []): ShiftView {
   };
 }
 
-describe("isEmpty", () => {
-  it("is true for a form nothing has been typed into", () => {
-    expect(isEmpty(EMPTY_FORM)).toBe(true);
+// A card as typed, initials included, just before Save card.
+const ENTRY: CardForm = {
+  number: "12",
+  familySize: "4",
+  method: "Walk",
+  initials: "AB",
+  typedInitials: "ab",
+  seniorBox: true,
+  cheese: true,
+  other: "stroller",
+};
+
+describe("formAfterSave", () => {
+  it("clears the form for the next Family but keeps the intake operator's initials", () => {
+    expect(formAfterSave(ENTRY)).toEqual({ ...EMPTY_FORM, initials: "AB" });
+  });
+});
+
+describe("untouchedSince", () => {
+  it("is true while nothing has been entered for the next Family", () => {
+    expect(untouchedSince(formAfterSave(ENTRY), ENTRY)).toBe(true);
   });
 
-  it("is false once any field has something in it", () => {
-    expect(isEmpty({ ...EMPTY_FORM, other: "stroller" })).toBe(false);
-    expect(isEmpty({ ...EMPTY_FORM, method: "Walk" })).toBe(false);
-    expect(isEmpty({ ...EMPTY_FORM, seniorBox: true })).toBe(false);
+  it("is false once anything has been entered or chosen for the next Family", () => {
+    const next = formAfterSave(ENTRY);
+    expect(untouchedSince({ ...next, other: "stroller" }, ENTRY)).toBe(false);
+    expect(untouchedSince({ ...next, method: "Walk" }, ENTRY)).toBe(false);
+    expect(untouchedSince({ ...next, seniorBox: true }, ENTRY)).toBe(false);
+    expect(untouchedSince({ ...next, initials: "CD" }, ENTRY)).toBe(false);
   });
 });
 

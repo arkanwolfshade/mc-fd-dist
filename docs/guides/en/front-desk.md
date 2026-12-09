@@ -1,5 +1,5 @@
 # Front desk guide
-**Version 1.5.0** · Food bank shift tracker · 2026-12-08 · For front desk volunteers
+**Version 1.6.0** · Food bank shift tracker · 2026-12-08 · For front desk volunteers
 
 ---
 
@@ -24,7 +24,7 @@ Read `[NOTE]` only if the reason behind a step is needed.
 ## 2. Entering a Family
 
 **[SPEC]**
-1. **Intake operator**: the initials of the volunteer who typed the Family's details in at the intake computer, not the Family's initials. Tap them if they are already shown, or type new ones (2 to 4 letters) in the box. <!-- help:info-from -->
+1. **Intake operator**: the initials of the volunteer who typed the Family's details in at the intake computer, not the Family's initials. Tap them if they are already shown, or type new ones (2 to 4 letters) in the box. They stay chosen for the next card, shown as, for example, **AB chosen. Tap other initials to switch.** When the next Family's details come from another intake operator, tap or type theirs. <!-- help:info-from -->
 2. **Card #**: the yellow ticket shows the number the card will get. Leave **Card #** blank to use it, or type the number on the Family's card. <!-- help:card-number -->
 3. **# in Family**: type how many people are in the Family.
 4. **Location or transport**: tap one: East, West, Around corner, Bus, Walk or Other. Tap **Other** when none of the others fits, and describe it in the **Other** box.
@@ -44,7 +44,7 @@ Read `[NOTE]` only if the reason behind a step is needed.
 | 9 or more | 3 |
 
 **[NOTE]**
-The form clears as soon as you tap **Save card**, so you can start the next Family straight away, even before the last card has finished saving. Initials used earlier in the shift stay as buttons, so you rarely need to type them twice.
+The form clears as soon as you tap **Save card**, so you can start the next Family straight away, even before the last card has finished saving. Only the intake operator's initials stay, until you switch them, reload the page or a new shift starts. Initials used earlier in the shift stay as buttons, so you rarely need to type them twice.
 
 **[NOTE]**
 Only the initials are recorded, never a volunteer's name. Distribution sees them on the card as **Intake:** and the initials.

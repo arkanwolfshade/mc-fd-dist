@@ -12,7 +12,7 @@ import {
   StatusLabel,
   Ticket,
 } from "./CardActions.js";
-import { EMPTY_FORM, frontDeskView, isEmpty, prepareCard } from "./forms.js";
+import { EMPTY_FORM, formAfterSave, frontDeskView, prepareCard, untouchedSince } from "./forms.js";
 import { ErrorMessage, ScreenReaderText } from "./Controls.js";
 import { HelpPopout } from "./HelpPopout.js";
 import type { CardForm, SavedCard } from "./forms.js";
@@ -38,9 +38,15 @@ export function FrontDesk(props: {
   onUpdate: UpdateCard;
   // Given only to admins.
   onDelete: ((card: Card) => void) | undefined;
+  // The initials to start with, and where to keep them after each save. See ADR 0024.
+  keptInitials: string;
+  onKeepInitials: (initials: string) => void;
 }) {
   const { shift, submit: submitWrite, onSaved, onUpdate, onDelete } = props;
-  const [form, setForm] = useState<CardForm>(EMPTY_FORM);
+  const [form, setForm] = useState<CardForm>(() => ({
+    ...EMPTY_FORM,
+    initials: props.keptInitials,
+  }));
   // Numbers still being saved, so that the next card is not offered one of them.
   const [saving, setSaving] = useState<number[]>([]);
   const [error, setError] = useState("");
@@ -70,7 +76,8 @@ export function FrontDesk(props: {
     const entry = form;
     const { cardNumber, label } = prepared;
     // Cleared at once, so that the next family can be typed while this card saves.
-    setForm(EMPTY_FORM);
+    setForm(formAfterSave(entry));
+    props.onKeepInitials(entry.initials);
     setSaving((current) => [...current, cardNumber]);
     try {
       const result = await submitWrite(prepared.write);
@@ -83,7 +90,7 @@ export function FrontDesk(props: {
       const reason = errorText(failure, "please try again");
       setError(`${label} was not saved: ${reason}`);
       // The details come back for correction, unless the next family is already being typed.
-      setForm((current) => (isEmpty(current) ? entry : current));
+      setForm((current) => (untouchedSince(current, entry) ? entry : current));
     } finally {
       setSaving((current) => {
         const index = current.indexOf(cardNumber);
