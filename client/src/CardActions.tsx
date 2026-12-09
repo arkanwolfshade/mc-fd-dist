@@ -49,7 +49,8 @@ interface InitialsFieldProps {
   onChange: (changes: Initials) => void;
 }
 
-// Chosen afresh for each card, since volunteers take turns at intake. See ADR 0024.
+// Kept from one card to the next (ADR 0024). Volunteers take turns at intake, so the hint says
+// what is chosen and how to switch.
 export function InitialsField(props: InitialsFieldProps) {
   const { nameId, known, initials, typed, onChange } = props;
   return (
@@ -66,6 +67,10 @@ export function InitialsField(props: InitialsFieldProps) {
             </ChoiceButton>
           ))}
         </div>
+        {/* Named here too, since a card still waiting to send has no button for its initials. */}
+        {initials && !typed && (
+          <span class="hint">{initials} chosen. Tap other initials to switch.</span>
+        )}
         <label>
           New initials
           <input

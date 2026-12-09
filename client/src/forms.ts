@@ -40,10 +40,17 @@ export const EMPTY_FORM: CardForm = {
   other: "",
 };
 
-export function isEmpty(form: CardForm): boolean {
-  return Object.entries(form).every(
-    ([field, value]) => value === EMPTY_FORM[field as keyof CardForm],
-  );
+// The form for the next Family: blank, but the intake operator stays chosen, since the radio
+// person often takes several Families from one operator in a row. See ADR 0024.
+export function formAfterSave(form: CardForm): CardForm {
+  return { ...EMPTY_FORM, initials: form.initials };
+}
+
+// Whether nothing has been entered since `entry` was saved, so that a failed save can bring
+// its details back without overwriting the next Family's.
+export function untouchedSince(form: CardForm, entry: CardForm): boolean {
+  const after = formAfterSave(entry);
+  return Object.entries(form).every(([field, value]) => value === after[field as keyof CardForm]);
 }
 
 // What the front desk shows of the shift. `saving` holds the numbers of cards still being

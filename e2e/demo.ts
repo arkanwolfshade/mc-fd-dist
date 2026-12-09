@@ -243,13 +243,12 @@ function frontDeskEntersFamilies(scene: Scene): Step[] {
     },
     {
       station: frontDesk,
-      say: "A Family of 9 walks in with a Senior Box: 3 TEFAP bags. AB's initials now have a quick button, so one tap fills them in.",
+      say: "A Family of 9 walks in with a Senior Box: 3 TEFAP bags. AB's initials stay chosen from the last card, so nothing needs tapping.",
       target: () => infoFrom,
       act: async () => {
         await type(fd.getByLabel("# in Family"), "9");
         await fd.getByRole("button", { name: "Walk", exact: true }).click();
         await fd.getByRole("button", { name: "Senior Box" }).click();
-        await infoFrom.getByRole("button", { name: "AB", exact: true }).click();
         await fd.getByRole("button", { name: "Save card 2" }).click();
       },
     },
@@ -271,7 +270,6 @@ function frontDeskEntersFamilies(scene: Scene): Step[] {
       act: async () => {
         await type(fd.getByLabel("# in Family"), "6");
         await fd.getByRole("button", { name: "Around corner", exact: true }).click();
-        await infoFrom.getByRole("button", { name: "CD", exact: true }).click();
         await fd.getByRole("button", { name: "Save card 4" }).click();
         await expect(fd.getByRole("heading", { name: "Cards (4)" })).toBeVisible();
       },
