@@ -169,7 +169,8 @@ jobs:
           gh release verify "$TAG"
           echo "Published $TAG: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
 
-      # The deploy still waits for a reviewer's approval in the production environment.
+      # The deploy goes to Deploy's default target (gcp) and still waits for a reviewer's approval
+      # in that target's environment.
       - name: Ask for approval to deploy
         if: ${{ !inputs.dry_run }}
         env:
