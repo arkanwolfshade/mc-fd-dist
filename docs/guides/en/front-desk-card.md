@@ -1,5 +1,5 @@
 # Front desk quick card
-**Version 1.3.0** · Food bank shift tracker · 2026-12-07 · Print one per front desk
+**Version 1.4.0** · Food bank shift tracker · 2026-12-08 · Print one per front desk
 
 ---
 
@@ -26,6 +26,7 @@ Read `[SPEC]` blocks for the steps. This card is a summary of the front desk gui
 - **Choose the Family's location or transport**: tap one, then Save card.
 - **Describe the Family's location or transport in Other**: type it in the Other box, then Save card.
 - **Number already in use**: check the Family's card number, type it in Card #, Save card.
+- **A saved card is wrong**: before Call back, tap **Correct details** on it, change it, **Save correction**. After Call back, distribution corrects it.
 - **Red: yesterday's shift is still open**: ask distribution to finish and close it, then **Open today's shift**.
 - **Connection lost**: keep going. Cards wait on the device and send themselves later.
 - **Down for more than a few minutes**: tell staff. Use paper if they say so.

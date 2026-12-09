@@ -1,5 +1,5 @@
 # Distribution guide
-**Version 1.8.0** · Food bank shift tracker · 2026-12-08 · For distribution volunteers
+**Version 1.9.0** · Food bank shift tracker · 2026-12-08 · For distribution volunteers
 
 ---
 
@@ -71,8 +71,9 @@ Fix: Weigh the cart, enter its weight, then tap **Mark distributed** again. Ther
 ## 3. Correcting a card
 
 **[SPEC]**
-- If the Family size, location or transport, Senior Box or Cheese is wrong, tap **Correct details**.
+- If the Family size, location or transport, Senior Box, Cheese or the note in **Other** is wrong, tap **Correct details**.
 - Make the change, then tap **Save correction**.
+- The card number and the intake operator's initials can be corrected only at the front desk, before they call the Family back.
 - TEFAP bags and carts are worked out again. The front desk sees the change straight away.
 
 ![Correcting a card](../images/distribution-correct.png)

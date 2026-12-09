@@ -167,7 +167,7 @@ describe("shift and card routes", () => {
       const shiftId = await openShift();
       const called = await move(await addCard(shiftId), frontDesk, "called");
 
-      const edited = await patchCard(called.id, frontDesk, {
+      const edited = await patchCard(called.id, distribution, {
         revision: called.revision,
         familySize: 3,
       });
@@ -571,7 +571,7 @@ describe("shift and card routes", () => {
       const response = await patchCard(card.id, distribution, {
         revision: 1,
         familySize: 2,
-        intakeInitials: "ZZ",
+        calledOrder: 9,
       });
       expect(response.statusCode).toBe(200);
       const { detail } = db
@@ -811,6 +811,94 @@ describe("shift and card routes", () => {
       const second = await addCard(shiftId, { number: 2 });
       const response = await patchCard(second.id, frontDesk, { revision: 1, number: 1 });
       expect(response.statusCode).toBe(409);
+    });
+
+    // The front desk corrects its own mistakes before the Family is called back. See ADR 0024.
+    describe("correcting at the front desk", () => {
+      it("lets the front desk correct a waiting card's details and initials", async () => {
+        const card = await addCard(await openShift());
+        const response = await patchCard(card.id, frontDesk, {
+          revision: 1,
+          number: 7,
+          familySize: 3,
+          other: "Needs a hand to the car",
+          intakeInitials: "cd ",
+        });
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toMatchObject({
+          number: 7,
+          familySize: 3,
+          other: "Needs a hand to the car",
+          intakeInitials: "CD",
+        });
+      });
+
+      it("refuses the front desk's correction once the card is called back", async () => {
+        const card = await addCard(await openShift());
+        await patchCard(card.id, frontDesk, { revision: 1, status: "called" });
+        const response = await patchCard(card.id, frontDesk, { revision: 2, familySize: 3 });
+        expect(response.statusCode).toBe(403);
+        expect(response.json().error).toBe(
+          "The front desk can correct a card only while it is waiting",
+        );
+      });
+
+      it("still lets the front desk undo a call back", async () => {
+        const card = await addCard(await openShift());
+        await patchCard(card.id, frontDesk, { revision: 1, status: "called" });
+        const response = await patchCard(card.id, frontDesk, { revision: 2, status: "entered" });
+        expect(response.statusCode).toBe(200);
+      });
+
+      it.each([
+        ["one letter", "A"],
+        ["a digit", "A1"],
+        ["nothing", ""],
+      ])("refuses initials of %s", async (_name, intakeInitials) => {
+        const card = await addCard(await openShift());
+        const response = await patchCard(card.id, frontDesk, { revision: 1, intakeInitials });
+        expect(response.statusCode).toBe(400);
+        expect(response.json().error).toBe("The intake operator's initials must be 2 to 4 letters");
+      });
+
+      it("stops distribution changing the initials", async () => {
+        const card = await addCard(await openShift());
+        const response = await patchCard(card.id, distribution, {
+          revision: 1,
+          intakeInitials: "CD",
+        });
+        expect(response.statusCode).toBe(403);
+      });
+
+      it("lets an admin correct the initials after the call back", async () => {
+        const card = await addCard(await openShift());
+        await patchCard(card.id, frontDesk, { revision: 1, status: "called" });
+        const response = await patchCard(card.id, admin, { revision: 2, intakeInitials: "CD" });
+        expect(response.statusCode).toBe(200);
+        expect(response.json().intakeInitials).toBe("CD");
+      });
+
+      it("refuses initials on a partner card, which has none", async () => {
+        const created = await request("POST", `/api/shifts/${await openShift()}/cards`, admin, {
+          clientId: crypto.randomUUID(),
+          ...PARTNER_DETAILS,
+        });
+        const response = await patchCard(created.json().id, admin, {
+          revision: 1,
+          intakeInitials: "CD",
+        });
+        expect(response.statusCode).toBe(400);
+        expect(response.json().error).toBe("Partner Families have no intake initials");
+      });
+
+      it("records the corrected initials in the activity log", async () => {
+        const card = await addCard(await openShift());
+        await patchCard(card.id, frontDesk, { revision: 1, intakeInitials: "cd" });
+        const { detail } = db
+          .prepare("SELECT detail FROM audit_log WHERE action = 'card.update'")
+          .get() as { detail: string };
+        expect(JSON.parse(detail).changes).toEqual({ intakeInitials: "CD" });
+      });
     });
   });
 

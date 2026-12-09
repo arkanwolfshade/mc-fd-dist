@@ -1,7 +1,9 @@
 import type { ComponentChildren } from "preact";
-import { arrivalLabel } from "../../server/rules.js";
+import { useId, useState } from "preact/hooks";
+import { ARRIVAL_METHODS, arrivalLabel, isPartnerMethod } from "../../server/rules.js";
 import type { ArrivalMethod, CardStatus } from "../../server/rules.js";
 import { ConfirmButton, ScreenReaderText } from "./Controls.js";
+import type { CardForm } from "./forms.js";
 import { toggleSeniorBox } from "./state.js";
 import type { Card, UpdateCard } from "./types.js";
 
@@ -33,6 +35,52 @@ export function ChoiceButton(props: {
     >
       {props.children}
     </button>
+  );
+}
+
+type Initials = Pick<CardForm, "initials" | "typedInitials">;
+
+interface InitialsFieldProps {
+  // The id of the name line that names the group.
+  nameId: string;
+  known: string[];
+  initials: string;
+  typed: string;
+  onChange: (changes: Initials) => void;
+}
+
+// Chosen afresh for each card, since volunteers take turns at intake. See ADR 0024.
+export function InitialsField(props: InitialsFieldProps) {
+  const { nameId, known, initials, typed, onChange } = props;
+  return (
+    <fieldset aria-labelledby={nameId}>
+      <div class="info-from">
+        <div class="choices">
+          {known.map((option) => (
+            <ChoiceButton
+              key={option}
+              selected={initials === option}
+              onClick={() => onChange({ initials: option, typedInitials: "" })}
+            >
+              {option}
+            </ChoiceButton>
+          ))}
+        </div>
+        <label>
+          New initials
+          <input
+            value={typed}
+            maxLength={4}
+            autocapitalize="characters"
+            autocomplete="off"
+            onInput={(e) => {
+              const value = e.currentTarget.value;
+              onChange({ typedInitials: value, initials: value.trim().toUpperCase() });
+            }}
+          />
+        </label>
+      </div>
+    </fieldset>
   );
 }
 
@@ -120,6 +168,128 @@ export function LeftWithoutFoodButton(props: { card: Card; onUpdate: UpdateCard 
       yes="Yes, left without food"
       onYes={() => void onUpdate(card, { status: "left" })}
     />
+  );
+}
+
+export function CorrectDetails(props: {
+  card: Card;
+  onUpdate: UpdateCard;
+  onDone: () => void;
+  // Given only at the front desk, which also corrects the card number and who took the details.
+  // See ADR 0024.
+  knownInitials?: string[];
+}) {
+  const { card, onUpdate, onDone, knownInitials } = props;
+  const [number, setNumber] = useState(String(card.number));
+  const [familySize, setFamilySize] = useState(String(card.familySize));
+  const [method, setMethod] = useState<ArrivalMethod>(card.arrivalMethod);
+  const [seniorBox, setSeniorBox] = useState(card.seniorBox);
+  const [cheese, setCheese] = useState(card.cheese);
+  const [other, setOther] = useState(card.other);
+  const [who, setWho] = useState<Initials>({
+    initials: card.intakeInitials ?? "",
+    typedInitials: "",
+  });
+  const operatorId = useId();
+  // A partner card stays with its partner: the front desk's choices don't apply to it.
+  const isPartner = isPartnerMethod(card.arrivalMethod);
+
+  return (
+    <div class="correct">
+      {knownInitials && (
+        <>
+          <label>
+            Card #
+            <input
+              type="number"
+              inputmode="numeric"
+              min="1"
+              value={number}
+              onInput={(e) => setNumber(e.currentTarget.value)}
+            />
+          </label>
+          <div>
+            <span id={operatorId}>Intake operator</span>
+            <InitialsField
+              nameId={operatorId}
+              known={knownInitials}
+              initials={who.initials}
+              typed={who.typedInitials}
+              onChange={setWho}
+            />
+          </div>
+        </>
+      )}
+      <label>
+        # in Family
+        <input
+          type="number"
+          inputmode="numeric"
+          min="1"
+          value={familySize}
+          onInput={(e) => setFamilySize(e.currentTarget.value)}
+        />
+      </label>
+      {!isPartner && (
+        <fieldset>
+          <legend>Location or transport</legend>
+          <div class="choices">
+            {ARRIVAL_METHODS.map((option) => (
+              <button
+                key={option}
+                class={method === option ? "selected" : ""}
+                aria-pressed={method === option}
+                onClick={() => setMethod(option)}
+              >
+                {arrivalLabel(option)}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      <div class="choices">
+        <button
+          class={seniorBox ? "selected" : ""}
+          aria-pressed={seniorBox}
+          onClick={() => {
+            const next = toggleSeniorBox({ seniorBox, cheese });
+            setSeniorBox(next.seniorBox);
+            setCheese(next.cheese);
+          }}
+        >
+          Senior Box
+        </button>
+        <button
+          class={cheese ? "selected" : ""}
+          aria-pressed={cheese}
+          disabled={!seniorBox}
+          onClick={() => setCheese(!cheese)}
+        >
+          Cheese
+        </button>
+      </div>
+      <label>
+        Other
+        <input value={other} maxLength={500} onInput={(e) => setOther(e.currentTarget.value)} />
+      </label>
+      <button
+        class="primary"
+        onClick={async () => {
+          await onUpdate(card, {
+            familySize: Number(familySize),
+            arrivalMethod: method,
+            seniorBox,
+            cheese,
+            other,
+            // Distribution may not change these, so its form leaves them out.
+            ...(knownInitials ? { number: Number(number), intakeInitials: who.initials } : {}),
+          });
+          onDone();
+        }}
+      >
+        Save correction
+      </button>
+    </div>
   );
 }
 
