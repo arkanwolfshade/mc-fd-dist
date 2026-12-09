@@ -68,6 +68,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
+  // A page of its own, not the app, and its name does not change with a build.
+  if (url.pathname === "/third-party-notices.txt") return;
 
   event.respondWith(
     request.mode === "navigate" ? pageFirstFromNetwork() : fileFromCacheFirst(request),

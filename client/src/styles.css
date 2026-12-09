@@ -741,6 +741,21 @@ fieldset .info-from > label {
   padding: 20px;
 }
 
+.about {
+  max-width: 900px;
+}
+
+.about p,
+.about ul {
+  margin: 0;
+}
+
+.about a {
+  display: inline-block;
+  min-height: 48px;
+  padding: 12px 0;
+}
+
 .guide {
   max-width: 900px;
   line-height: 1.55;
@@ -987,6 +1002,16 @@ fieldset .info-from > label {
   height: 100vh;
   padding: 2vh 2vw;
   overflow: hidden;
+}
+
+/* In the wall's bottom padding, so that it takes no room from the queue. */
+.wall-version {
+  position: fixed;
+  right: 1vw;
+  bottom: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.5vh;
 }
 
 .wall-bar {

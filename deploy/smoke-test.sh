@@ -8,6 +8,7 @@ cd "$(dirname "$0")"
 image="${1:?Usage: ./smoke-test.sh <image>}"
 cat > .env <<EOF
 APP_IMAGE=$image
+APP_VERSION=v0.0.0
 SITE_ADDRESS=:80
 ACME_EMAIL=ci@example.test
 TIME_ZONE=America/Phoenix
@@ -34,7 +35,10 @@ docker compose up -d
 wait_healthy
 
 echo "--- Health and headers through the proxy"
-grep -q '"status":"ok"' <<<"$(curl -fsS http://localhost/api/health)"
+health="$(curl -fsS http://localhost/api/health)"
+grep -q '"status":"ok"' <<<"$health"
+grep -q '"version":"v0.0.0"' <<<"$health"
+grep -Eq '"commit":"[0-9a-f]{40}"' <<<"$health"
 headers="$(curl -fsS -D - -o page.html http://localhost/)"
 grep -qi '^content-security-policy:' <<<"$headers"
 grep -q 'Food bank shift tracker' page.html

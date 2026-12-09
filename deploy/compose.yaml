@@ -6,6 +6,7 @@ services:
     restart: unless-stopped
     environment:
       TIME_ZONE: ${TIME_ZONE:-America/Phoenix}
+      APP_VERSION: ${APP_VERSION:-}
     volumes:
       - app-data:/data
       - backups:/data/backups

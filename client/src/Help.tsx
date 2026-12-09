@@ -5,6 +5,7 @@ import admin from "../../docs/guides/en/admin.md?guide";
 import distribution from "../../docs/guides/en/distribution.md?guide";
 import frontDesk from "../../docs/guides/en/front-desk.md?guide";
 import gettingStarted from "../../docs/guides/en/getting-started.md?guide";
+import { About } from "./About.js";
 import {
   SCHEMES,
   type Scheme,
@@ -99,6 +100,7 @@ export function Help(props: { role?: WorkingRole; children?: ComponentChildren }
       {/* oxlint-disable-next-line react/no-danger */}
       {/* nosemgrep: javascript_react_rule-dangerouslysetinnerhtml, react-dangerouslysetinnerhtml -- the HTML is converted from this repository's guides at build time */}
       <article class="guide panel" dangerouslySetInnerHTML={{ __html: shown.html }} />
+      <About />
     </div>
   );
 }

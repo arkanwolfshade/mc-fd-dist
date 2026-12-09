@@ -1,5 +1,5 @@
 # Operations runbook
-**Version 1.16.0** · mc-fd-dist · 2026-12-08 · For the maintainer and the staff owner
+**Version 1.17.0** · mc-fd-dist · 2026-12-08 · For the maintainer and the staff owner
 
 ---
 
@@ -88,7 +88,7 @@ A release is cut, then deployed (ADRs 0022 and 0029):
 - `/opt/mc-fd-dist/release-version` holds the version and image digest now running.
 
 **[SPEC]**
-After a release, check it on the live site outside shift hours (about 10 minutes). `/api/health` answering `{"status":"ok"}` only shows that the app started. A browser keeps one login per site, so use three different browsers or devices for the front desk, distribution and wall display. Card numbers 901 to 903 stand out from real cards, and `ZZ` as the initials marks the test.
+After a release, check it on the live site outside shift hours (about 10 minutes). `/api/health` answers `{"status":"ok"}` with the release and commit it runs. That shows the app started and which one it is, not that it works. A browser keeps one login per site, so use three different browsers or devices for the front desk, distribution and wall display. Card numbers 901 to 903 stand out from real cards, and `ZZ` as the initials marks the test.
 1. On the wall display's device, sign in as the display login (section 7). It says **Distribution queue**, today's date and **No shift is open today**, or **No families are waiting** if a shift is open.
 2. On the front desk, sign in and choose **Open today's shift** if none is open. The wall says **No families are waiting** within a few seconds.
 3. On the front desk, add card 901 (8 people, East, Senior Box, note `SMOKE TEST`), card 902 (2 people, Walk) and card 903 (4 people, Bus), each with initials `ZZ`. The wall still says nobody is waiting, because nobody has been called.
