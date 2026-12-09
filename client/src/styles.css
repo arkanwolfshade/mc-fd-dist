@@ -461,6 +461,11 @@ a.button {
   grid-template-columns: auto minmax(0, 1fr) auto auto;
 }
 
+/* A correction opens under its row, across the full width. */
+.card-row > .correct {
+  grid-column: 1 / -1;
+}
+
 .row-actions {
   display: flex;
   flex-wrap: wrap;

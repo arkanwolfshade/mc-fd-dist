@@ -4,9 +4,10 @@ import { ARRIVAL_METHODS, arrivalLabel, tefapBags } from "../../server/rules.js"
 import { errorText } from "./api.js";
 import {
   cardDetails,
-  ChoiceButton,
+  CorrectDetails,
   DeleteCardButton,
   Family,
+  InitialsField,
   SeniorBoxAndCheese,
   StatusLabel,
   Ticket,
@@ -18,50 +19,6 @@ import type { CardForm, SavedCard } from "./forms.js";
 import type { HelpTopic } from "./help-topics.js";
 import type { ShiftView } from "./pending.js";
 import type { Card, Submit, UpdateCard } from "./types.js";
-
-interface InitialsFieldProps {
-  // The id of the name line that names the group.
-  nameId: string;
-  known: string[];
-  initials: string;
-  typed: string;
-  onChange: (changes: Partial<CardForm>) => void;
-}
-
-// Chosen afresh for each card, since volunteers take turns at intake. See ADR 0024.
-function InitialsField(props: InitialsFieldProps) {
-  const { nameId, known, initials, typed, onChange } = props;
-  return (
-    <fieldset aria-labelledby={nameId}>
-      <div class="info-from">
-        <div class="choices">
-          {known.map((option) => (
-            <ChoiceButton
-              key={option}
-              selected={initials === option}
-              onClick={() => onChange({ initials: option, typedInitials: "" })}
-            >
-              {option}
-            </ChoiceButton>
-          ))}
-        </div>
-        <label>
-          New initials
-          <input
-            value={typed}
-            maxLength={4}
-            autocapitalize="characters"
-            autocomplete="off"
-            onInput={(e) => {
-              const value = e.currentTarget.value;
-              onChange({ typedInitials: value, initials: value.trim().toUpperCase() });
-            }}
-          />
-        </label>
-      </div>
-    </fieldset>
-  );
-}
 
 // A field's name with its ? right after it, so the ? clearly belongs to that field. The ? sits
 // outside the name, which keeps the field's accessible name as it is. See ADR 0038.
@@ -89,6 +46,8 @@ export function FrontDesk(props: {
   const [error, setError] = useState("");
   // The last card saved, confirmed under the form.
   const [saved, setSaved] = useState<SavedCard | null>(null);
+  // The card whose details are open for correction, if any.
+  const [correcting, setCorrecting] = useState<number | null>(null);
   const id = useId();
   const ids = { number: `${id}-number`, operator: `${id}-operator`, boxes: `${id}-boxes` };
 
@@ -279,6 +238,15 @@ export function FrontDesk(props: {
                     Call back<ScreenReaderText> card {card.number}</ScreenReaderText>
                   </button>
                 )}
+                {/* Once called back the card is Distribution's to correct. See ADR 0024. */}
+                {card.status === "entered" && (
+                  <button
+                    aria-expanded={correcting === card.id}
+                    onClick={() => setCorrecting(correcting === card.id ? null : card.id)}
+                  >
+                    Correct details<ScreenReaderText>, card {card.number}</ScreenReaderText>
+                  </button>
+                )}
                 {card.status === "called" && (
                   <button onClick={() => onUpdate(card, { status: "entered" })}>
                     Undo call back<ScreenReaderText> card {card.number}</ScreenReaderText>
@@ -286,6 +254,14 @@ export function FrontDesk(props: {
                 )}
                 {onDelete && <DeleteCardButton card={card} onDelete={onDelete} />}
               </span>
+              {correcting === card.id && card.status === "entered" && (
+                <CorrectDetails
+                  card={card}
+                  onUpdate={onUpdate}
+                  onDone={() => setCorrecting(null)}
+                  knownInitials={knownInitials}
+                />
+              )}
             </li>
           ))}
         </ul>

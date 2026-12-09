@@ -106,6 +106,7 @@ const CARD_CHANGES_BODY = {
     revision: { type: "integer", minimum: 1 },
     ...CARD_DETAIL_PROPERTIES,
     tefapBags: { type: ["integer", "null"], minimum: 0, maximum: 20 },
+    intakeInitials: { type: "string", maxLength: 10 },
     status: { type: "string", enum: ALL_CARD_STATUSES },
     loads: LOADS,
   },
@@ -236,6 +237,16 @@ function refuseByRules(current: Card, changes: CardChanges): Refusal | null {
   if (breaksDoorDashRule({ arrivalMethod, seniorBox: extras.seniorBox })) {
     return { code: 400, error: DOOR_DASH_RULE };
   }
+  if (changes.intakeInitials !== undefined) {
+    if (isPartnerMethod(current.arrivalMethod)) {
+      return { code: 400, error: "Partner Families have no intake initials" };
+    }
+    const initials = normalizeInitials(changes.intakeInitials);
+    if (!initials) {
+      return { code: 400, error: INITIALS_RULE };
+    }
+    changes.intakeInitials = initials;
+  }
   const carts = cartCount({ familySize: changes.familySize ?? current.familySize });
   const loads = changes.loads ?? current.loads;
   if (!fitsCarts(loads, carts)) {
@@ -254,6 +265,15 @@ function refuseByRules(current: Card, changes: CardChanges): Refusal | null {
 function refuseByRole(account: Account, current: Card, changes: CardChanges): Refusal | null {
   if (changes.loads && account.role === "front_desk") {
     return { code: 403, error: "Only distribution can record weights" };
+  }
+  // Initials name who took the Family's details, so only the front desk and admins change them.
+  if (changes.intakeInitials !== undefined && account.role === "distribution") {
+    return { code: 403, error: "Only the front desk can change the intake initials" };
+  }
+  // Once the Family is called back, Distribution holds the card. See ADR 0024.
+  const changesDetails = Object.keys(changes).some((field) => field !== "status");
+  if (account.role === "front_desk" && changesDetails && current.status !== "entered") {
+    return { code: 403, error: "The front desk can correct a card only while it is waiting" };
   }
   if (
     changes.status &&

@@ -9,6 +9,65 @@ import {
   totalsRow,
 } from "./fixtures.js";
 
+test("the front desk corrects a waiting card, and Distribution gets it corrected", async ({
+  signIn,
+}) => {
+  const frontDesk = await signIn("front-desk");
+  const distribution = await signIn("distribution");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 5, method: "East", initials: "AB" });
+
+  const row = cardRow(frontDesk, 1);
+  await row.getByRole("button", { name: "Correct details" }).click();
+  const correct = row.locator(".correct");
+  await expect(correct.getByLabel("Card #")).toHaveValue("1");
+  await expect(correct.getByRole("button", { name: "AB", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await correct.getByLabel("Card #").fill("12");
+  await correct.getByLabel("# in Family").fill("3");
+  await correct.getByLabel("New initials").fill("cd");
+  await correct.getByRole("button", { name: "Save correction" }).click();
+
+  const corrected = cardRow(frontDesk, 12);
+  await expect(corrected.locator(".family")).toHaveText("Family of 3");
+  await expect(cardRow(frontDesk, 1)).toHaveCount(0);
+
+  // Once called back the card is Distribution's, so the front desk can no longer change it.
+  await callBack(frontDesk);
+  await expect(corrected.locator(".status")).toHaveText("Called back");
+  await expect(corrected.getByRole("button", { name: "Correct details" })).toHaveCount(0);
+
+  const card = queueCard(distribution, 12);
+  await expect(card).toContainText("Family of 3");
+  await expect(card).toContainText("1 TEFAP bag");
+  await expect(card).toContainText("Intake: CD");
+});
+
+test("distribution corrects the front desk's note, but not the number or initials", async ({
+  signIn,
+}) => {
+  const frontDesk = await signIn("front-desk");
+  const distribution = await signIn("distribution");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 2, method: "Walk", other: "Wheelchair" });
+  await callBack(frontDesk);
+
+  const card = queueCard(distribution, 1);
+  await card.getByRole("button", { name: "Correct details" }).click();
+  const correct = card.locator(".correct");
+  await expect(correct.getByLabel("Card #")).toHaveCount(0);
+  await expect(correct.getByLabel("New initials")).toHaveCount(0);
+  await expect(correct.getByLabel("Other")).toHaveValue("Wheelchair");
+  await correct.getByLabel("Other").fill("Walker, not a wheelchair");
+  await correct.getByRole("button", { name: "Save correction" }).click();
+
+  await expect(card.locator(".note-from-desk")).toHaveText(
+    "Note from the front desk: Walker, not a wheelchair",
+  );
+});
+
 test("distribution records a family who left without food, and can undo it", async ({ signIn }) => {
   const frontDesk = await signIn("front-desk");
   const distribution = await signIn("distribution");

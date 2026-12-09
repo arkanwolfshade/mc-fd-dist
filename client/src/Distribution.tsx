@@ -1,15 +1,8 @@
 import { useRef, useState } from "preact/hooks";
-import {
-  ARRIVAL_METHODS,
-  arrivalLabel,
-  cartCount,
-  getsExtras,
-  isPartnerMethod,
-  waitingCardsRule,
-} from "../../server/rules.js";
-import type { ArrivalMethod } from "../../server/rules.js";
+import { cartCount, getsExtras, waitingCardsRule } from "../../server/rules.js";
 import { CartFields, PartnerCards, ReturnedBatches } from "./Batches.js";
 import {
+  CorrectDetails,
   DeleteCardButton,
   Family,
   familyLabel,
@@ -27,7 +20,6 @@ import {
   loadsForCarts,
   checkBeforeDistribution,
   parseLoads,
-  toggleSeniorBox,
 } from "./state.js";
 import type { Card, Submit, UpdateCard } from "./types.js";
 
@@ -275,82 +267,5 @@ function ConfirmedCard(props: ConfirmedCardProps) {
         {stop && <p class="stop">{stop}</p>}
       </div>
     </>
-  );
-}
-
-function CorrectDetails(props: { card: Card; onUpdate: UpdateCard; onDone: () => void }) {
-  const { card, onUpdate, onDone } = props;
-  const [familySize, setFamilySize] = useState(String(card.familySize));
-  const [method, setMethod] = useState<ArrivalMethod>(card.arrivalMethod);
-  const [seniorBox, setSeniorBox] = useState(card.seniorBox);
-  const [cheese, setCheese] = useState(card.cheese);
-  // A partner card stays with its partner: the front desk's choices don't apply to it.
-  const isPartner = isPartnerMethod(card.arrivalMethod);
-
-  return (
-    <div class="correct">
-      <label>
-        # in Family
-        <input
-          type="number"
-          inputmode="numeric"
-          min="1"
-          value={familySize}
-          onInput={(e) => setFamilySize(e.currentTarget.value)}
-        />
-      </label>
-      {!isPartner && (
-        <fieldset>
-          <legend>Location or transport</legend>
-          <div class="choices">
-            {ARRIVAL_METHODS.map((option) => (
-              <button
-                key={option}
-                class={method === option ? "selected" : ""}
-                aria-pressed={method === option}
-                onClick={() => setMethod(option)}
-              >
-                {arrivalLabel(option)}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-      )}
-      <div class="choices">
-        <button
-          class={seniorBox ? "selected" : ""}
-          aria-pressed={seniorBox}
-          onClick={() => {
-            const next = toggleSeniorBox({ seniorBox, cheese });
-            setSeniorBox(next.seniorBox);
-            setCheese(next.cheese);
-          }}
-        >
-          Senior Box
-        </button>
-        <button
-          class={cheese ? "selected" : ""}
-          aria-pressed={cheese}
-          disabled={!seniorBox}
-          onClick={() => setCheese(!cheese)}
-        >
-          Cheese
-        </button>
-      </div>
-      <button
-        class="primary"
-        onClick={async () => {
-          await onUpdate(card, {
-            familySize: Number(familySize),
-            arrivalMethod: method,
-            seniorBox,
-            cheese,
-          });
-          onDone();
-        }}
-      >
-        Save correction
-      </button>
-    </div>
   );
 }

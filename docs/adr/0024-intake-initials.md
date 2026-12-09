@@ -37,3 +37,13 @@ The project's standing rule is that no personal data is added without a decision
 ## Amendment, 2026-11-26
 
 The field is now called **Intake operator** on the front desk, Distribution's queue card shows "Intake: AB", and the errors ask for "the intake operator's initials". The earlier label, **Info from**, could be read as asking for the Family's initials. The data is the same: one set of initials per walk-in card, for the volunteer who typed the Family's details in at an intake computer.
+
+## Amendment, 2026-12-07
+
+The front desk can now correct a card it entered, while the card is still **Waiting** (issues #102 and #105). **Correct details** on a card in its list opens the form Distribution uses, with the card number and the intake operator's initials added. Once the Family is called back, the card is Distribution's to correct: the button goes, and the server refuses the front desk's changes to anything but the card's status.
+
+- **Who can change the initials:** The front desk, on a waiting card. An admin, on any card; the server accepts it, though no screen offers it after the call back. Distribution can't: its form leaves them out, and the server refuses them from a Distribution account.
+- **Checked as when entered:** 2 to 4 letters, stored in capitals. Partner cards still carry none, so initials sent for one are refused.
+- **Recorded:** The activity log keeps each change, as it does for every card change.
+
+Correcting the initials does not add personal data: it replaces one set of initials with another.

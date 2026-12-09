@@ -54,6 +54,7 @@ export interface CardChanges {
   cheese?: boolean;
   other?: string;
   tefapBags?: number | null;
+  intakeInitials?: string;
   status?: CardStatus;
   loads?: (number | null)[];
 }
@@ -243,7 +244,7 @@ export function updateCard(
       .prepare(
         `UPDATE card SET number = ?, family_size = ?, arrival_method = ?, senior_box = ?,
            cheese = ?, other = ?, tefap_bags = ?, tefap_override = ?, status = ?,
-           load_1 = ?, load_2 = ?, load_3 = ?,
+           load_1 = ?, load_2 = ?, load_3 = ?, intake_initials = ?,
            called_order = CASE
              WHEN ? IN ('entered', 'left') THEN NULL
              WHEN called_order IS NULL AND ? IN ('called', 'confirmed')
@@ -264,6 +265,7 @@ export function updateCard(
         flag(overrideAfter(current, changes)),
         next.status,
         ...loadColumns(next.loads),
+        next.intakeInitials,
         next.status,
         next.status,
         current.shiftId,

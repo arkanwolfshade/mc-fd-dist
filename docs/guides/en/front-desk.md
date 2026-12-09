@@ -1,5 +1,5 @@
 # Front desk guide
-**Version 1.4.0** · Food bank shift tracker · 2026-12-07 · For front desk volunteers
+**Version 1.5.0** · Food bank shift tracker · 2026-12-08 · For front desk volunteers
 
 ---
 
@@ -84,6 +84,10 @@ Fix: Check the number on the Family's card. Type the right number in **Card #**,
 - Tapped it by mistake? Tap **Undo call back**.
 
 ![Cards called back](../images/front-desk-cards.png)
+
+**[SPEC]**
+- Something wrong on a card you have not called back yet? Tap **Correct details** on it. You can change the card number, the intake operator's initials, the Family size, the location or transport, Senior Box, Cheese and **Other**. Then tap **Save correction**.
+- Once you call a card back, **Correct details** goes from it, and distribution corrects it instead. Distribution can't change the card number or the initials. To fix either, tap **Undo call back**, correct the card, then call it back again.
 
 **[SPEC]**
 Each card shows where it is:
