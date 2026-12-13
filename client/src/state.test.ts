@@ -220,6 +220,11 @@ describe("applyToShift", () => {
 });
 
 describe("applyLiveMessage", () => {
+  it("leaves the shift alone when told how many front desks are open", () => {
+    const shift = shiftWith([card({ id: 1 })]);
+    expect(applyLiveMessage(shift, { type: "front-desks", count: 2 })).toBe(shift);
+  });
+
   it("merges a card, keeping the newer revision", () => {
     const shift = shiftWith([card({ id: 1, revision: 2, familySize: 5 })]);
     const stale = applyLiveMessage(shift, {

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createAccount } from "./accounts.js";
 import { buildApp } from "./app.js";
 import { openDatabase } from "./db.js";
-import { messageText, PASSWORD, signIn } from "./test-support.js";
+import { messageText, PASSWORD, signIn, stationSocket } from "./test-support.js";
 
 const NEW_PASSWORD = "a-new-password-here";
 
@@ -61,7 +61,7 @@ describe("admin and closing routes", () => {
 
   describe("opening a shift", () => {
     it("tells connected stations that a shift opened", async () => {
-      const socket = await app.injectWS("/api/live", { headers: { cookie: distribution } });
+      const socket = await stationSocket(app, distribution);
       const message = new Promise<string>((resolve) => {
         socket.once("message", (data) => resolve(messageText(data)));
       });
@@ -160,7 +160,7 @@ describe("admin and closing routes", () => {
 
     it("tells connected stations that a shift closed", async () => {
       const shiftId = await openShift("2026-11-07");
-      const socket = await app.injectWS("/api/live", { headers: { cookie: frontDesk } });
+      const socket = await stationSocket(app, frontDesk);
       const message = new Promise<string>((resolve) => {
         socket.once("message", (data) => resolve(messageText(data)));
       });
@@ -375,7 +375,7 @@ describe("admin and closing routes", () => {
 
     it("stops sending live updates to a station whose password changed", async () => {
       const shiftId = await openShift("2026-11-07");
-      const socket = await app.injectWS("/api/live", { headers: { cookie: frontDesk } });
+      const socket = await stationSocket(app, frontDesk);
       const messages: string[] = [];
       socket.on("message", (data) => messages.push(messageText(data)));
       const closed = new Promise<void>((resolve) => socket.once("close", () => resolve()));
@@ -390,7 +390,7 @@ describe("admin and closing routes", () => {
     });
 
     it("disconnects a station straight away when its password changes", async () => {
-      const socket = await app.injectWS("/api/live", { headers: { cookie: frontDesk } });
+      const socket = await stationSocket(app, frontDesk);
       const closed = new Promise<number>((resolve) => socket.once("close", resolve));
 
       await request("PUT", "/api/admin/accounts/front-desk/password", admin, {

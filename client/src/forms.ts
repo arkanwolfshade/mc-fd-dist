@@ -91,8 +91,13 @@ export type PreparedCard =
       saved: SavedCard;
     };
 
-// Checks what the volunteer entered and builds the write that saves it.
-export function prepareCard(form: CardForm, shiftId: number, suggested: number): PreparedCard {
+// Checks what the volunteer entered and builds the write that saves it. With no `suggested`
+// number, because another front desk is open, the volunteer must type one. See ADR 0047.
+export function prepareCard(
+  form: CardForm,
+  shiftId: number,
+  suggested: number | null,
+): PreparedCard {
   const { method, familySize, seniorBox, cheese, other } = form;
   if (!method) {
     return { ok: false, error: "Choose the Family's location or transport." };
@@ -104,8 +109,11 @@ export function prepareCard(form: CardForm, shiftId: number, suggested: number):
   if (!intakeInitials) {
     return { ok: false, error: "Choose the intake operator's initials." };
   }
-  const size = Number(familySize);
   const cardNumber = Number(form.number) || suggested;
+  if (!cardNumber) {
+    return { ok: false, error: "Type the card number: another front desk is open." };
+  }
+  const size = Number(familySize);
   const label = `Card ${cardNumber} (Family of ${size}, ${method})`;
   return {
     ok: true,

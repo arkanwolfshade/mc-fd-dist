@@ -200,6 +200,19 @@ describe("the queue display", () => {
       socket.terminate();
     });
 
+    it("is not told how many front desks are open", async () => {
+      const socket = await app.injectWS("/api/live", { headers: { cookie: wall } });
+      const heard: string[] = [];
+      socket.on("message", (data) => heard.push(messageText(data)));
+
+      const desk = await app.injectWS("/api/live", { headers: { cookie: frontDesk } });
+      desk.terminate();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect(heard).toEqual([]);
+      socket.terminate();
+    });
+
     it("is never sent initials, notes or weights, whatever the change", async () => {
       const shiftId = await openShift();
       const card = await addCard(shiftId, 7);

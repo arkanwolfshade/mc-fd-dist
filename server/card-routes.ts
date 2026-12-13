@@ -127,7 +127,10 @@ export type LiveMessage =
   | { type: "card"; card: Card }
   | { type: "card-deleted"; shiftId: number; cardId: number }
   | { type: "shift"; shift: Shift }
-  | { type: "batches"; shiftId: number; returnedBatches: ReturnedBatch[] };
+  | { type: "batches"; shiftId: number; returnedBatches: ReturnedBatch[] }
+  // How many front-desk devices are open, so that they stop suggesting card numbers when
+  // more than one could suggest the same. See ADR 0047.
+  | { type: "front-desks"; count: number };
 
 // A request the rules refuse, with the status code to answer it with.
 interface Refusal {
