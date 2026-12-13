@@ -1,10 +1,10 @@
 import type { Database } from "better-sqlite3";
 import type { FastifyInstance } from "fastify";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAccount } from "./accounts.js";
 import { buildApp } from "./app.js";
 import { openDatabase } from "./db.js";
-import { messageText, PASSWORD, signIn } from "./test-support.js";
+import { messageText, PASSWORD, signIn, stationSocket } from "./test-support.js";
 
 const DATE = "2026-11-07";
 // A Family of 8: two TEFAP bags and two carts.
@@ -961,7 +961,7 @@ describe("shift and card routes", () => {
     it("tells every station the card is gone", async () => {
       const shiftId = await openShift();
       const card = await addCard(shiftId);
-      const socket = await app.injectWS("/api/live", { headers: { cookie: frontDesk } });
+      const socket = await stationSocket(app, frontDesk);
       const message = new Promise<string>((resolve) => {
         socket.once("message", (data) => resolve(messageText(data)));
       });
@@ -1002,7 +1002,7 @@ describe("shift and card routes", () => {
 
     it("sends a new card to a connected station straight away", async () => {
       const shiftId = await openShift();
-      const socket = await app.injectWS("/api/live", { headers: { cookie: distribution } });
+      const socket = await stationSocket(app, distribution);
       const message = new Promise<string>((resolve) => {
         socket.once("message", (data) => resolve(messageText(data)));
       });
@@ -1015,7 +1015,7 @@ describe("shift and card routes", () => {
 
     it("sends a card update to a connected station", async () => {
       const card = await addCard(await openShift());
-      const socket = await app.injectWS("/api/live", { headers: { cookie: frontDesk } });
+      const socket = await stationSocket(app, frontDesk);
       const message = new Promise<string>((resolve) => {
         socket.once("message", (data) => resolve(messageText(data)));
       });
@@ -1029,12 +1029,55 @@ describe("shift and card routes", () => {
       socket.terminate();
     });
 
+    describe("front desks open", () => {
+      // Everything the socket hears, from the moment it connects.
+      async function listen(cookie: string) {
+        const heard: unknown[] = [];
+        const socket = await app.injectWS(
+          "/api/live",
+          { headers: { cookie } },
+          { onInit: (ws) => ws.on("message", (data) => heard.push(JSON.parse(messageText(data)))) },
+        );
+        return { socket, heard };
+      }
+      const counts = (heard: unknown[]) =>
+        heard.filter((m) => (m as { type: string }).type === "front-desks");
+
+      it("counts each open front-desk connection and tells every station", async () => {
+        const first = await listen(frontDesk);
+        await vi.waitFor(() =>
+          expect(counts(first.heard)).toEqual([{ type: "front-desks", count: 1 }]),
+        );
+
+        const second = await listen(frontDesk);
+        await vi.waitFor(() =>
+          expect(counts(first.heard).at(-1)).toEqual({ type: "front-desks", count: 2 }),
+        );
+        expect(counts(second.heard)).toEqual([{ type: "front-desks", count: 2 }]);
+
+        second.socket.terminate();
+        await vi.waitFor(() =>
+          expect(counts(first.heard).at(-1)).toEqual({ type: "front-desks", count: 1 }),
+        );
+        first.socket.terminate();
+      });
+
+      it("does not count distribution or admin connections", async () => {
+        const desk = await listen(frontDesk);
+        const others = [await listen(distribution), await listen(admin)];
+        await vi.waitFor(() => expect(counts(others[1]?.heard ?? [])).toHaveLength(1));
+        expect(counts(desk.heard).every((m) => (m as { count: number }).count === 1)).toBe(true);
+        expect(counts(others[1]?.heard ?? [])).toEqual([{ type: "front-desks", count: 1 }]);
+        for (const { socket } of [desk, ...others]) socket.terminate();
+      });
+    });
+
     it("does not broadcast a safe retry again", async () => {
       const shiftId = await openShift();
       const payload = { clientId: crypto.randomUUID(), ...DETAILS };
       await request("POST", `/api/shifts/${shiftId}/cards`, frontDesk, payload);
 
-      const socket = await app.injectWS("/api/live", { headers: { cookie: distribution } });
+      const socket = await stationSocket(app, distribution);
       const messages: string[] = [];
       socket.on("message", (data) => messages.push(messageText(data)));
 

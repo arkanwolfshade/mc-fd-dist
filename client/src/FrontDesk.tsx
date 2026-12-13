@@ -41,6 +41,8 @@ export function FrontDesk(props: {
   // The initials to start with, and where to keep them after each save. See ADR 0024.
   keptInitials: string;
   onKeepInitials: (initials: string) => void;
+  // False while another front desk is open, so that the number is typed. See ADR 0047.
+  suggestNumbers: boolean;
 }) {
   const { shift, submit: submitWrite, onSaved, onUpdate, onDelete } = props;
   const [form, setForm] = useState<CardForm>(() => ({
@@ -59,7 +61,8 @@ export function FrontDesk(props: {
 
   const { number, familySize, method, initials, typedInitials, seniorBox, cheese, other } = form;
   const size = Number(familySize);
-  const { suggested, cards, pendingCards, knownInitials } = frontDeskView(shift, saving);
+  const { suggested: next, cards, pendingCards, knownInitials } = frontDeskView(shift, saving);
+  const suggested = props.suggestNumbers ? next : null;
 
   function change(changes: Partial<CardForm>) {
     setForm((current) => ({ ...current, ...changes }));
@@ -105,11 +108,15 @@ export function FrontDesk(props: {
         <h2>New card</h2>
         {/* The number the card will be saved with, as the ticket in the family's hand. */}
         <div class="next-card">
-          <Ticket number={Number(number) || suggested} big />
+          {Number(number) || suggested ? (
+            <Ticket number={Number(number) || (suggested as number)} big />
+          ) : null}
           <span class="hint">
             {number
               ? "Card number typed below"
-              : "Next card number. Type another below to change it."}
+              : suggested
+                ? "Next card number. Type another below to change it."
+                : "Another front desk is open. Type the number from the ticket below."}
           </span>
         </div>
 
@@ -138,7 +145,8 @@ export function FrontDesk(props: {
               type="number"
               inputmode="numeric"
               min="1"
-              placeholder={String(suggested)}
+              required={!suggested}
+              placeholder={suggested ? String(suggested) : ""}
               value={number}
               onInput={(e) => change({ number: e.currentTarget.value })}
             />
@@ -210,7 +218,7 @@ export function FrontDesk(props: {
 
         <ErrorMessage text={error} />
         <button class="primary" type="submit">
-          Save card {Number(number) || suggested}
+          Save card {Number(number) || suggested || ""}
         </button>
         {/* Always present, so that the first saved card is read out too. */}
         <div class="live" role="status">

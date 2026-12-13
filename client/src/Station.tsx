@@ -77,6 +77,9 @@ export function Station(props: { identity: StationIdentity; onSignedOut: () => v
   // The intake operator's initials last used at this station, kept here so that a look at
   // another tab doesn't lose them, and tied to their shift so they never carry into the next.
   const [keptInitials, setKeptInitials] = useState({ shiftId: 0, initials: "" });
+  // How many front desks are open, as last heard. One at a time may suggest card numbers, so
+  // while this station is offline the last count stands. See ADR 0047.
+  const [frontDesks, setFrontDesks] = useState(1);
 
   // The warning goes away silently when the connection returns, so its return is said aloud.
   const [reconnected, setReconnected] = useState(false);
@@ -242,9 +245,14 @@ export function Station(props: { identity: StationIdentity; onSignedOut: () => v
         });
       },
       onMessage: (message) => {
+        const live = message as LiveMessage;
+        if (live.type === "front-desks") {
+          setFrontDesks(live.count);
+          return;
+        }
         // An update can arrive before this station knows the shift was opened.
         if (!latestShift.current) void loadShift();
-        change(message as LiveMessage);
+        change(live);
       },
     });
   }, []);
@@ -424,6 +432,7 @@ export function Station(props: { identity: StationIdentity; onSignedOut: () => v
             onReopenShift={identity.role === "admin" ? reopenShift : undefined}
             keptInitials={keptInitials}
             onKeepInitials={setKeptInitials}
+            suggestNumbers={frontDesks <= 1}
           />
         )}
       </main>
@@ -446,6 +455,8 @@ interface ShiftScreenProps {
   onReopenShift: ((shiftId: number) => void) | undefined;
   keptInitials: { shiftId: number; initials: string };
   onKeepInitials: (kept: { shiftId: number; initials: string }) => void;
+  // False while another front desk is open, so that card numbers are typed.
+  suggestNumbers: boolean;
 }
 
 // What the tabs that depend on today's shift show: still loading, not opened yet, closed,
@@ -528,6 +539,7 @@ function ShiftTab(props: ShiftScreenProps & { shift: ShiftView }) {
         onDelete={props.onDelete}
         keptInitials={props.keptInitials.shiftId === shift.id ? props.keptInitials.initials : ""}
         onKeepInitials={(initials) => props.onKeepInitials({ shiftId: shift.id, initials })}
+        suggestNumbers={props.suggestNumbers}
       />
     );
   }

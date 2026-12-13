@@ -198,6 +198,17 @@ describe("prepareCard", () => {
     });
   });
 
+  it("asks for a typed number when nothing can be suggested", () => {
+    expect(prepareCard(filled, 3, null)).toEqual({
+      ok: false,
+      error: "Type the card number: another front desk is open.",
+    });
+    expect(prepareCard({ ...filled, number: "12" }, 3, null)).toMatchObject({
+      ok: true,
+      cardNumber: 12,
+    });
+  });
+
   it("gives each write its own client ID, so a retry can be told from a new card", () => {
     const first = prepareCard(filled, 3, 7);
     const second = prepareCard(filled, 3, 7);
