@@ -2,7 +2,7 @@
 # Dependabot moves the digest (ADR 0027). The two stages must stay on the same Node major,
 # because the first installs node_modules and the second runs them.
 # Builds on the CI runner rather than the server, which is too small to build the app comfortably.
-FROM cgr.dev/chainguard/node:latest-dev@sha256:7e35db86e6751b946c7a158d33a2e575cbdda9b7248d3579a30a5198684e2be9 AS build
+FROM cgr.dev/chainguard/node:latest-dev@sha256:b5d7ab5f329765af5b03cd061d8f8c07d01758f9f137742fe8b282fdb39eec2b AS build
 # Root owns /app and can give /data to user 1000, and this stage is discarded: only files are
 # copied out of it, never its user.
 # hadolint ignore=DL3002
@@ -21,7 +21,7 @@ RUN VITE_APP_COMMIT="$APP_COMMIT" npm run build && npm prune --omit=dev
 # when they are first created.
 RUN mkdir -p /data/backups && chown -R 1000:1000 /data
 
-FROM cgr.dev/chainguard/node:latest@sha256:b294512285f1dac39e1d3413a223dc9e01567d6832ea8a22193a2ac3b0d1e37f
+FROM cgr.dev/chainguard/node:latest@sha256:18a508808df9edb03fa8e0e44bfb3594114d3cef38843ca6763adc36572afd69
 # Links the published package to the repository on GitHub.
 LABEL org.opencontainers.image.source=https://github.com/arkanwolfshade/mc-fd-dist \
       org.opencontainers.image.licenses=MIT
