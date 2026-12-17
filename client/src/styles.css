@@ -16,6 +16,12 @@
   --called: #8a5a00;
   --font-body: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-number: "Atkinson Hyperlegible Mono", ui-monospace, "Cascadia Mono", monospace;
+  /* The five text sizes. The wall display sizes its own text by the screen's height. */
+  --text-small: 16px;
+  --text-body: 18px;
+  --text-heading: 22px;
+  --text-title: 28px;
+  --text-ticket: 38px;
 
   color-scheme: light;
 }
@@ -99,15 +105,19 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font: 18px/1.45 var(--font-body);
+  font: var(--text-body) / 1.45 var(--font-body);
 }
 
 h1,
 h2 {
   margin: 0 0 12px;
-  font-size: 22px;
+  font-size: var(--text-heading);
   line-height: 1.2;
   text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--text-title);
 }
 
 button,
@@ -158,7 +168,7 @@ input {
 label {
   display: block;
   flex: 1;
-  font-size: 16px;
+  font-size: var(--text-small);
   font-weight: 600;
 }
 
@@ -171,7 +181,7 @@ fieldset {
 legend {
   padding: 0;
   margin-bottom: 6px;
-  font-size: 16px;
+  font-size: var(--text-small);
   font-weight: 600;
 }
 
@@ -187,7 +197,7 @@ legend {
   border-radius: 4px;
   background: var(--ticket);
   color: #1d2b24; /* dark ink on the yellow in both light and dark */
-  font: 700 22px/1.15 var(--font-number);
+  font: 700 var(--text-heading) / 1.15 var(--font-number);
   font-variant-numeric: tabular-nums;
   /* stylelint-disable-next-line property-no-vendor-prefix -- Chrome before 120 and older Safari need the prefix */
   -webkit-mask:
@@ -202,7 +212,7 @@ legend {
   --notch: 9px;
 
   padding: 6px 20px;
-  font-size: 38px;
+  font-size: var(--text-ticket);
 }
 
 /* Station header */
@@ -221,12 +231,12 @@ legend {
 }
 
 .station-name {
-  font-size: 21px;
+  font-size: var(--text-heading);
 }
 
 .station-date {
   color: var(--muted);
-  font-size: 15px;
+  font-size: var(--text-small);
 }
 
 .connection {
@@ -234,7 +244,7 @@ legend {
   align-items: center;
   gap: 8px;
   color: var(--muted);
-  font-size: 15px;
+  font-size: var(--text-small);
 }
 
 .connection::before {
@@ -281,7 +291,7 @@ legend {
   padding: 4px;
   background: none;
   color: var(--muted);
-  font-size: 15px;
+  font-size: var(--text-small);
   text-decoration: underline;
 }
 
@@ -404,8 +414,9 @@ a.button {
 }
 
 .hint {
+  margin: 0;
   color: var(--muted);
-  font-size: 15px;
+  font-size: var(--text-small);
 }
 
 .saved {
@@ -423,14 +434,29 @@ a.button {
 
 .tefap {
   flex: 1;
-  font-size: 16px;
+  font-size: var(--text-small);
   font-weight: 600;
 }
 
-.tefap strong {
-  display: block;
-  padding-top: 8px;
-  font-size: 26px;
+/* Drawn like a line of distribution's Give list, and as tall as the boxes beside it. */
+.tefap .count {
+  display: grid;
+  place-items: center;
+  justify-self: start;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--paper);
+  font-size: var(--text-body);
+}
+
+/* A row of fields whose names sit level: each name gets a line as tall as a ? button, so a
+   name with a ? lines up with the names without one, and the boxes under them line up too. */
+.row.aligned > * {
+  display: grid;
+  grid-template-rows: 48px auto;
+  align-items: center;
 }
 
 /* Lists of cards: ticket, family, status, then actions, on every row. */
@@ -493,12 +519,17 @@ a.button {
 }
 
 .who .family {
-  font-size: 19px;
+  font-size: var(--text-body);
 }
 
 .who .details {
   color: var(--muted);
-  font-size: 16px;
+  font-size: var(--text-small);
+}
+
+/* A row with no ticket, such as a shift on the admin screen: the words take the spare room. */
+.cards > li > .who {
+  flex: 1 1 12rem;
 }
 
 .pending-card {
@@ -525,7 +556,7 @@ a.button {
 /* The intake operator's initials: useful, but quieter than the family. */
 span.info-from {
   color: var(--muted);
-  font-size: 18px;
+  font-size: var(--text-body);
 }
 
 /* Help popouts (ADR 0038): the ? right after a field's name or a panel's heading, and the
@@ -541,7 +572,7 @@ span.info-from {
   display: flex;
   align-items: center;
   gap: 2px;
-  font-size: 16px;
+  font-size: var(--text-small);
   font-weight: 600;
 }
 
@@ -614,6 +645,49 @@ span.info-from {
   margin: 0;
 }
 
+/* A panel that opens with a tap on its heading. The arrow after the heading points the way
+   the panel will go. */
+.disclosure > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  cursor: pointer;
+  list-style: none;
+}
+
+/* stylelint-disable-next-line selector-no-vendor-prefix -- Safari draws its own marker without it */
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.disclosure > summary h2 {
+  margin: 0;
+}
+
+.disclosure > summary::after {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin: 0 8px;
+  border-right: 3px solid var(--muted);
+  border-bottom: 3px solid var(--muted);
+  transform: rotate(45deg);
+}
+
+.disclosure[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+.disclosure-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 14px;
+}
+
 @supports not selector(:popover-open) {
   .help-button {
     display: none;
@@ -647,7 +721,7 @@ fieldset .info-from > label {
 
 .give-label {
   color: var(--muted);
-  font-size: 16px;
+  font-size: var(--text-small);
   font-weight: 600;
 }
 
@@ -664,7 +738,7 @@ fieldset .info-from > label {
   padding: 6px 12px;
   border-radius: 8px;
   background: var(--paper);
-  font-size: 19px;
+  font-size: var(--text-body);
   font-weight: 700;
 }
 
@@ -692,7 +766,7 @@ fieldset .info-from > label {
   gap: 8px;
   white-space: nowrap;
   color: var(--muted);
-  font-size: 16px;
+  font-size: var(--text-small);
   font-weight: 600;
 }
 
@@ -759,10 +833,6 @@ fieldset .info-from > label {
 .guide {
   max-width: 900px;
   line-height: 1.55;
-}
-
-.guide h1 {
-  font-size: 28px;
 }
 
 .guide h2 {
@@ -837,7 +907,7 @@ fieldset .info-from > label {
   list-style: none;
   max-height: 480px;
   overflow-y: auto;
-  font-size: 16px;
+  font-size: var(--text-small);
 }
 
 .activity time {
@@ -848,7 +918,7 @@ fieldset .info-from > label {
   display: block;
   overflow-wrap: anywhere;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--text-small);
 }
 
 .stack {
@@ -875,19 +945,19 @@ fieldset .info-from > label {
   min-width: 6.5ch;
   text-align: right;
   border-bottom: 2px solid var(--ink);
-  font: 700 24px/1 var(--font-number);
+  font: 700 var(--text-heading) / 1 var(--font-number);
   font-variant-numeric: tabular-nums;
 }
 
 .totals .detail th {
   padding-left: 24px;
   color: var(--muted);
-  font-size: 16px;
+  font-size: var(--text-small);
 }
 
 .totals .detail td {
   border-bottom-color: var(--line);
-  font-size: 18px;
+  font-size: var(--text-body);
 }
 
 /* A stop: something must be done before going on, and the message says what. Red stops;

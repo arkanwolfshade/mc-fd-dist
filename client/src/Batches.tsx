@@ -144,70 +144,82 @@ export function PartnerCards(props: {
 
   return (
     <section class="panel">
-      <h2>End of shift: Door Dash and Helping Hands ({count})</h2>
-      <form class="stack" onSubmit={add}>
-        <div class="choices">
-          {PARTNER_METHODS.map((option) => (
-            <button
-              type="button"
-              key={option}
-              class={partner === option ? "selected" : ""}
-              aria-pressed={partner === option}
-              onClick={() => change(choosePartner(option))}
-            >
-              {arrivalLabel(option)}
-            </button>
-          ))}
-        </div>
-        <div class="row">
-          <label>
-            Card #
-            <input
-              type="number"
-              inputmode="numeric"
-              min="1"
-              placeholder={String(suggested)}
-              value={number}
-              onInput={(e) => change({ number: e.currentTarget.value })}
+      {/* Closed until needed, so it doesn't take the side column through the busy hours. Left
+          to the browser, so a re-render doesn't close it while Families are being entered. */}
+      <details class="disclosure">
+        <summary>
+          <h2>End of shift: Door Dash and Helping Hands ({count})</h2>
+        </summary>
+        <div class="disclosure-body">
+          <form class="stack" onSubmit={add}>
+            <div class="choices">
+              {PARTNER_METHODS.map((option) => (
+                <button
+                  type="button"
+                  key={option}
+                  class={partner === option ? "selected" : ""}
+                  aria-pressed={partner === option}
+                  onClick={() => change(choosePartner(option))}
+                >
+                  {arrivalLabel(option)}
+                </button>
+              ))}
+            </div>
+            <div class="row aligned">
+              <label>
+                Card #
+                <input
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  placeholder={String(suggested)}
+                  value={number}
+                  onInput={(e) => change({ number: e.currentTarget.value })}
+                />
+              </label>
+              <label>
+                # in Family
+                <input
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  max="100"
+                  required
+                  value={familySize}
+                  onInput={(e) => change({ familySize: e.currentTarget.value })}
+                />
+              </label>
+              <div class="tefap">
+                TEFAP bags
+                <strong class="count">{size > 0 ? bags : "–"}</strong>
+              </div>
+            </div>
+            <SeniorBoxAndCheese
+              seniorBox={seniorBox}
+              cheese={cheese}
+              noSeniorBox={partner === "DD"}
+              onChange={change}
             />
-          </label>
-          <label>
-            # in Family
-            <input
-              type="number"
-              inputmode="numeric"
-              min="1"
-              max="100"
-              required
-              value={familySize}
-              onInput={(e) => change({ familySize: e.currentTarget.value })}
-            />
-          </label>
-          <div class="tefap">
-            TEFAP bags
-            <strong>{size > 0 ? bags : "–"}</strong>
-          </div>
+            {carts > 0 && (
+              <CartFields
+                loads={loads}
+                carts={carts}
+                onChange={(next) => change({ loads: next })}
+              />
+            )}
+            <ErrorMessage text={error} />
+            <button type="submit">Add partner Family, card {Number(number) || suggested}</button>
+          </form>
+          <ul class="cards">
+            {pendingPartnerCards.map((card) => (
+              <PartnerRow key={card.id} card={card} weight={totalWeight(card.loads)} waiting />
+            ))}
+            {[...partnerCards].reverse().map((card) => (
+              <PartnerRow key={card.id} card={card} weight={card.totalWeight} />
+            ))}
+          </ul>
         </div>
-        <SeniorBoxAndCheese
-          seniorBox={seniorBox}
-          cheese={cheese}
-          noSeniorBox={partner === "DD"}
-          onChange={change}
-        />
-        {carts > 0 && (
-          <CartFields loads={loads} carts={carts} onChange={(next) => change({ loads: next })} />
-        )}
-        <ErrorMessage text={error} />
-        <button type="submit">Add partner Family, card {Number(number) || suggested}</button>
-      </form>
-      <ul class="cards">
-        {pendingPartnerCards.map((card) => (
-          <PartnerRow key={card.id} card={card} weight={totalWeight(card.loads)} waiting />
-        ))}
-        {[...partnerCards].reverse().map((card) => (
-          <PartnerRow key={card.id} card={card} weight={card.totalWeight} />
-        ))}
-      </ul>
+      </details>
     </section>
   );
 }

@@ -557,9 +557,12 @@ function partnerFamilies(scene: Scene): Step[] {
   return [
     {
       station: distribution,
-      say: "At the end of the shift, distribution enters each Door Dash and Helping Hands Family as a card, from the same card stack. This one came through Door Dash.",
+      say: "At the end of the shift, distribution opens End of shift and enters each Door Dash and Helping Hands Family as a card, from the same card stack. This one came through Door Dash.",
       target: () => partners,
-      act: () => partners.getByRole("button", { name: "Door Dash", exact: true }).click(),
+      act: async () => {
+        await partners.locator("summary").click();
+        await partners.getByRole("button", { name: "Door Dash", exact: true }).click();
+      },
     },
     {
       station: distribution,

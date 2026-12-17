@@ -1,5 +1,5 @@
 # Distribution guide
-**Version 1.9.0** · Food bank shift tracker · 2026-12-08 · For distribution volunteers
+**Version 1.10.0** · Food bank shift tracker · 2026-12-16 · For distribution volunteers
 
 ---
 
@@ -17,7 +17,7 @@ Read `[NOTE]` only if the reason behind a step is needed.
 - **Queue**: Families called back by the front desk, with their details and any note from the front desk. They are listed in the order they were called, so the family at the top has been waiting longest. A family whose call is undone and called again goes to the bottom.
 - Each card leads with the Family's yellow ticket number, then **Intake:** with the initials of the intake operator who typed in the details, then a **Give** line listing the TEFAP bags, Senior Box and Cheese to hand over. For a Family of 6, 7, 9 to 11, or 13 or more, it also says **Extra meat, deli or bakery**.
 - **Distributed**: Families served today, with the weight they received.
-- **Returned items**, **End of shift: Door Dash and Helping Hands** and **Finish** are beside the queue on a wide screen, or below it on a smaller one.
+- **Returned items**, **End of shift: Door Dash and Helping Hands** and **Finish** are beside the queue on a wide screen, or below it on a smaller one. **End of shift** starts closed: tap its heading to open it.
 
 ![The distribution screen](../images/distribution.png)
 
@@ -107,7 +107,7 @@ Only distribution and staff can record this. A card entered by mistake, such as 
 ## 6. End of shift: Door Dash and Helping Hands
 
 **[SPEC]**
-- At the end of the shift, enter each Door Dash and Helping Hands Family under **End of shift: Door Dash and Helping Hands**, one at a time.
+- At the end of the shift, tap **End of shift: Door Dash and Helping Hands** to open it, then enter each Door Dash and Helping Hands Family there, one at a time.
 - For each Family:
   1. Tap **Door Dash** or **Helping Hands**.
   2. **Card #**: leave it blank to use the next card number, shown on the button. Type a number only to use a different one. Partner Families use the same card stack as the front desk.

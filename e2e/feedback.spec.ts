@@ -6,8 +6,8 @@ import {
   expect,
   fillCarts,
   infoFrom,
+  openPartnerPanel,
   openShift,
-  partnerPanel,
   partnerRow,
   queueCard,
   test,
@@ -160,7 +160,7 @@ test("a Door Dash Family entered at the end of the shift counts in the totals", 
   await addCard(frontDesk, { familySize: 2, method: "Walk" });
   await expect(frontDesk.getByRole("heading", { name: "Cards (1)" })).toBeVisible();
 
-  const panel = partnerPanel(distribution);
+  const panel = await openPartnerPanel(distribution);
   await expect(
     distribution.getByRole("heading", { name: "End of shift: Door Dash and Helping Hands (0)" }),
   ).toBeVisible();
@@ -201,7 +201,7 @@ test("a Door Dash Family gets no Senior Box, while Helping Hands can", async ({ 
   const frontDesk = await signIn("front-desk");
   const distribution = await signIn("distribution");
   await openShift(frontDesk);
-  const panel = partnerPanel(distribution);
+  const panel = await openPartnerPanel(distribution);
   const seniorBox = panel.getByRole("button", { name: "Senior Box" });
   const cheese = panel.getByRole("button", { name: "Cheese" });
 
@@ -228,7 +228,7 @@ test("a partner Family with no number typed takes the next card number", async (
   await addCard(frontDesk, { familySize: 2, method: "Walk" });
   await expect(frontDesk.getByRole("heading", { name: "Cards (1)" })).toBeVisible();
 
-  const panel = partnerPanel(distribution);
+  const panel = await openPartnerPanel(distribution);
   await expect(panel.getByRole("button", { name: "Add partner Family, card 2" })).toBeVisible();
   await addPartnerFamily(distribution, { partner: "Helping Hands", familySize: 3, carts: ["25"] });
   await expect(partnerRow(distribution, 2)).toContainText("Helping Hands");
@@ -249,7 +249,7 @@ test("a partner Family cannot reuse a card number from the front desk", async ({
     familySize: 2,
     carts: ["12"],
   });
-  const panel = partnerPanel(distribution);
+  const panel = await openPartnerPanel(distribution);
   await expect(panel.locator(".error")).toContainText("already in use");
   await expect(partnerRow(distribution, 1)).toHaveCount(0);
   await expect(

@@ -188,6 +188,15 @@ export function partnerPanel(distribution: Page): Locator {
   return distribution.locator("section", { hasText: "End of shift" });
 }
 
+// The panel starts closed during the shift; this opens it, if it is not open already.
+export async function openPartnerPanel(distribution: Page): Promise<Locator> {
+  const panel = partnerPanel(distribution);
+  if ((await panel.locator("details").getAttribute("open")) === null) {
+    await panel.locator("summary").click();
+  }
+  return panel;
+}
+
 export function partnerRow(distribution: Page, number: number): Locator {
   return partnerPanel(distribution)
     .locator("li")
@@ -207,7 +216,7 @@ export async function addPartnerFamily(
     cheese?: boolean;
   },
 ): Promise<void> {
-  const panel = partnerPanel(distribution);
+  const panel = await openPartnerPanel(distribution);
   await panel.getByRole("button", { name: family.partner, exact: true }).click();
   if (family.number !== undefined) {
     await panel.getByLabel("Card #").fill(String(family.number));

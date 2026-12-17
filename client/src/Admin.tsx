@@ -4,7 +4,7 @@ import type { ShiftSummary } from "../../server/summary.js";
 import { api, errorText } from "./api.js";
 import { ConfirmButton, ErrorMessage, ScreenReaderText } from "./Controls.js";
 import { HelpPopout } from "./HelpPopout.js";
-import { isoDate } from "./state.js";
+import { dayInWords, isoDate } from "./state.js";
 import type { Identity, Shift } from "./types.js";
 
 export function Admin(props: { identity: Identity }) {
@@ -39,24 +39,32 @@ function ReportResults(props: { report: Report; onChange: (url: string) => void 
       </p>
       {report.shifts.length === 0 && <p class="notice">No shifts in that range.</p>}
       <ul class="cards">
-        {report.shifts.map((shift) => (
-          <li key={shift.id}>
-            <span>
-              <strong>{shift.date}</strong> · {shift.summary.families.total} families ·{" "}
-              {shift.summary.netWeight} lb net
-              <span class="status">{shift.status}</span>
-            </span>
-            {shift.status === "closed" ? (
-              <button onClick={() => onChange(`/api/admin/shifts/${shift.id}/reopen`)}>
-                Reopen<ScreenReaderText> the shift on {shift.date}</ScreenReaderText>
-              </button>
-            ) : (
-              <button onClick={() => onChange(`/api/shifts/${shift.id}/close`)}>
-                Close<ScreenReaderText> the shift on {shift.date}</ScreenReaderText>
-              </button>
-            )}
-          </li>
-        ))}
+        {report.shifts.map((shift) => {
+          // With the year, since a range can cross one; the stations leave it out.
+          const day = `${dayInWords(shift.date)}, ${shift.date.slice(0, 4)}`;
+          const families = shift.summary.families.total;
+          return (
+            <li key={shift.id}>
+              <span class="who">
+                <strong>{day}</strong>
+                <span class="details">
+                  {families} {families === 1 ? "family" : "families"} · {shift.summary.netWeight} lb
+                  net
+                </span>
+              </span>
+              <span class="status">{shift.status === "closed" ? "Closed" : "Open"}</span>
+              {shift.status === "closed" ? (
+                <button onClick={() => onChange(`/api/admin/shifts/${shift.id}/reopen`)}>
+                  Reopen<ScreenReaderText> the shift on {day}</ScreenReaderText>
+                </button>
+              ) : (
+                <button onClick={() => onChange(`/api/shifts/${shift.id}/close`)}>
+                  Close<ScreenReaderText> the shift on {day}</ScreenReaderText>
+                </button>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </>
   );
