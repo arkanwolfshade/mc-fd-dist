@@ -131,10 +131,10 @@ describe("each target", () => {
 });
 
 describe("the AWS target", () => {
-  it("deploys to production, queued as production deploys always were", () => {
+  it("deploys in the environment named for its platform, queued apart from the others", () => {
     const aws = jobNamed("aws");
-    expect(environmentOf(aws)).toBe("production");
-    expect(concurrencyOf(aws)).toBe("deploy-production");
+    expect(environmentOf(aws)).toBe("aws");
+    expect(concurrencyOf(aws)).toBe("deploy-aws");
   });
 
   it("waits for the shift to end unless forced", () => {

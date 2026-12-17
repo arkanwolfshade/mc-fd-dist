@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
   Lets GitHub Actions release the food bank shift tracker: a role GitHub can assume only
-  from the repository's production environment, and a narrower role CloudFormation uses
+  from the repository's aws environment, and a narrower role CloudFormation uses
   to change the app's stack. Created once by an administrator, never by GitHub.
 
 Parameters:
@@ -13,7 +13,7 @@ Parameters:
     Description: Owner and repository as GitHub's tokens name them, "owner@id/repo@id".
   Environment:
     Type: String
-    Default: production
+    Default: aws
     Description: The GitHub environment whose approved jobs may deploy.
   AppStackName:
     Type: String
@@ -171,7 +171,7 @@ Resources:
                 Action: iam:DeleteUserPermissionsBoundary
                 Resource: "*"
 
-  # GitHub Actions assumes this role, and only from an approved job in the production
+  # GitHub Actions assumes this role, and only from an approved job in the aws
   # environment. It can update the app's stack through StackRole and reach the server for
   # the length of a release, nothing more.
   DeployRole:
@@ -233,7 +233,7 @@ Resources:
 
 Outputs:
   DeployRoleArn:
-    Description: Set as the AWS_DEPLOY_ROLE_ARN variable of the GitHub production environment.
+    Description: Set as the AWS_DEPLOY_ROLE_ARN variable of the GitHub aws environment.
     Value: !GetAtt DeployRole.Arn
   StackRoleArn:
     Value: !GetAtt StackRole.Arn
