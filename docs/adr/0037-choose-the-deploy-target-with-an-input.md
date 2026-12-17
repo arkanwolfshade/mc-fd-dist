@@ -68,3 +68,7 @@ The Deploy workflow (ADRs 0022 and 0029) was one job in the `production` environ
 ## Amendment, 2026-12-08
 
 On 2026-11-30 the `target` default changed from `aws` to `gcp` (commit `cf8b625`), and `tools/deploy-workflow.test.ts` was updated to expect it (`d2a5157`, `e7abb5e`). The change was made directly, without a decision record; this amendment records it. The Release workflow still starts Deploy without a target, so an automatic deploy now goes to the Google Cloud trial, which holds test data only. A production deploy is run by hand with `target` `aws`, and the shift-hours guard still applies to it.
+
+## Amendment, 2026-12-16
+
+The `aws` job's GitHub environment is renamed from `production` to `aws`, and its concurrency group from `deploy-production` to `deploy-aws`, so that each target's environment is named for its platform (`aws`, `gcp-trial`). The deploy role's trust names the environment, so `Environment` in `deploy/aws/github-deploy.yaml` now defaults to `aws`. ADR 0022 still says `production` and `deploy-production`, as it did when written.

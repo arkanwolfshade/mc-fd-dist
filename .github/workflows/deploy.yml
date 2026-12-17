@@ -87,11 +87,11 @@ jobs:
     if: inputs.target == 'aws'
     runs-on: ubuntu-latest
     timeout-minutes: 360 # the most GitHub allows; the wait is capped to leave room for the release
-    environment: production
+    environment: aws
     # One deploy at a time. A newer deploy waiting for approval replaces an older one that is
     # also waiting.
     concurrency:
-      group: deploy-production
+      group: deploy-aws
       cancel-in-progress: false
     permissions:
       contents: read

@@ -37,7 +37,7 @@ Where settings and credentials live. None of them is in the repository.
 | Stack settings, such as the budget email | The parameters of the `mc-fd-dist` stack, in the CloudFormation console |
 | Bucket, backup user and IP address names | The outputs of the `mc-fd-dist` stack |
 | The app's settings and the backup key | `/opt/mc-fd-dist/.env` on the server, readable by root only |
-| The role GitHub releases with | Variable `AWS_DEPLOY_ROLE_ARN` of the GitHub `production` environment. It is not a secret. |
+| The role GitHub releases with | Variable `AWS_DEPLOY_ROLE_ARN` of the GitHub `aws` environment. It is not a secret. |
 
 **[SPEC]**
 - Sign in to AWS as an IAM user with MFA. Keep the root user for account-level tasks only.
@@ -122,7 +122,7 @@ One-time set-up of release access, by an administrator with their own AWS sign-i
    aws cloudformation deploy --profile mc-fd-dist --stack-name mc-fd-dist-github-deploy \
      --template-file deploy/aws/github-deploy.yaml --capabilities CAPABILITY_NAMED_IAM
    ```
-2. Copy its `DeployRoleArn` output into the `AWS_DEPLOY_ROLE_ARN` variable of the GitHub `production` environment.
+2. Copy its `DeployRoleArn` output into the `AWS_DEPLOY_ROLE_ARN` variable of the GitHub `aws` environment.
 3. In that environment, require a reviewer, allow deployments from `main` only, and do not let administrators bypass the rules.
 
 **[SPEC]**
