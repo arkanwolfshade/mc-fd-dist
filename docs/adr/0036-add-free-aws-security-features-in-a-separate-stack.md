@@ -1,6 +1,6 @@
 # 0036. Add free AWS security features in a stack the release pipeline cannot change
 
-- **Status:** Accepted
+- **Status:** Accepted; the AWS stack was torn down by [0048](0048-tear-down-the-aws-proof-of-concept.md)
 - **Date:** 2026-11-23
 
 ## Context

@@ -1,5 +1,5 @@
 # Operations runbook
-**Version 1.17.0** · mc-fd-dist · 2026-12-08 · For the maintainer and the staff owner
+**Version 1.18.0** · mc-fd-dist · 2026-12-16 · For the maintainer and the staff owner
 
 ---
 
@@ -20,43 +20,44 @@ Where each part of the system lives:
 |---|---|
 | Code and issues | GitHub, `arkanwolfshade/mc-fd-dist` |
 | Container image | `ghcr.io/arkanwolfshade/mc-fd-dist`, tagged with each commit and `latest`, built on Chainguard's node images (ADR 0027) |
-| AWS account | A standalone account for this app alone, to be handed to the food bank (ADR 0015) |
-| Region | `us-west-2` (Oregon) |
-| Infrastructure | CloudFormation stack `mc-fd-dist`, from `deploy/aws/stack.yaml` |
-| Server | Lightsail instance `mc-fd-dist`, Ubuntu 24.04, app files in `/opt/mc-fd-dist` |
-| Backups | The stack's S3 bucket, under `nightly/` |
-| Security baseline | CloudFormation stack `mc-fd-dist-security-baseline`, from `deploy/aws/security-baseline.yaml`: a CloudTrail trail, its log bucket and an Access Analyzer (ADR 0036) |
-| Release access | CloudFormation stack `mc-fd-dist-github-deploy`, from `deploy/aws/github-deploy.yaml` (ADR 0022) |
+| Google Cloud project | `mc-fd-dist`, on the maintainer's own Google account (ADR 0037) |
+| Region | `us-west1`, zone `us-west1-b` |
+| Infrastructure | Infrastructure Manager deployments `mc-fd-dist-bootstrap` and `mc-fd-dist-stack`, from `deploy/gcp/` |
+| Server | Compute Engine instance `mc-fd-dist`, Ubuntu 24.04, app files in `/opt/mc-fd-dist`. It holds test data only. |
+| Backups | On the server only, in the app's `/data/backups` folder, for 7 days (`BACKUP_UPLOAD=off`, section 5) |
 
 **[SPEC]**
 Where settings and credentials live. None of them is in the repository.
 
 | Setting | Where |
 |---|---|
-| The admin's AWS sign-in | `~/.aws/config` on the admin's computer, profile `mc-fd-dist`, signed in with `aws login` |
-| Stack settings, such as the budget email | The parameters of the `mc-fd-dist` stack, in the CloudFormation console |
-| Bucket, backup user and IP address names | The outputs of the `mc-fd-dist` stack |
-| The app's settings and the backup key | `/opt/mc-fd-dist/.env` on the server, readable by root only |
-| The role GitHub releases with | Variable `AWS_DEPLOY_ROLE_ARN` of the GitHub `aws` environment. It is not a secret. |
+| The admin's Google sign-in | `gcloud auth login` on the admin's computer |
+| What GitHub releases with | Variables `GCP_PROJECT_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_DEPLOY_SERVICE_ACCOUNT` of the GitHub `gcp-trial` environment. None is a secret. |
+| The app's settings | `/opt/mc-fd-dist/.env` on the server, readable by root only |
 
 **[SPEC]**
-- Sign in to AWS as an IAM user with MFA. Keep the root user for account-level tasks only.
-- On the server, use the browser SSH client in the Lightsail console. SSH from anywhere else is closed, except to a GitHub runner during a release.
+- On the server, sign in through Google's Identity-Aware Proxy: `gcloud compute ssh mc-fd-dist --zone us-west1-b --tunnel-through-iap --project mc-fd-dist`.
+
+**[NOTE]**
+The app also has an AWS target (`deploy/aws/`, ADR 0037), with its own stacks, server and backup bucket. Its stacks, server and bucket were deleted on 2026-12-16 (ADR 0048), and the templates were kept. Sections 3, 5, 6 and 8, and the parts of section 4 marked AWS, describe that target for a rebuild.
 
 ---
 
 ## 2. Current status
 
 **[?]**
-- The prototype runs on the Lightsail server, released from GitHub (section 4). The nightly backup timer has run once on its own and reached S3.
-- Until the food bank has a hostname, the prototype uses `32-189-213-183.sslip.io`. sslip.io is a free public DNS service that answers with the IP address written in the name, so Caddy can get a real certificate without any DNS set-up. It gives no guarantees, so replace it with the real hostname before going live.
-- The first release on Chainguard's image (ADR 0027) has not yet run against the live data. The app still runs as user 1000, so the existing data volume stays writable, and `release.sh` backs up first and goes back if the new image is not healthy.
-- A restore drill onto the same server has been done (section 6). A drill onto a new server has not.
-- Alerts for downtime and missing backups have not been set up. Only the monthly budget warning reports anything.
+- No production server exists. The AWS proof of concept was torn down on 2026-12-16 (ADR 0048), and the food bank has never used the app. The only running copy is the Google Cloud trial (section 9), which holds test data only.
+- The trial is at `136-86-158-187.sslip.io` and answered `v0.14.0` on 2026-12-16. sslip.io is a free public DNS service that answers with the IP address written in the name, so Caddy can get a real certificate without any DNS set-up. It gives no guarantees, so replace it with the real hostname before going live.
+- A restore drill onto the same AWS server was done on 2026-11-09 (section 6). A drill onto a new server has not been done.
+- Alerts for downtime and missing backups have not been set up. The only warning is the Google billing budget from section 9, if it was created.
+- Before the food bank uses the app, a production server has to be built, from the kept AWS templates or elsewhere.
 
 ---
 
-## 3. First start on a new server
+## 3. First start on a new AWS server
+
+**[?]**
+This section describes the AWS server, which was torn down on 2026-12-16 (ADR 0048). It applies only to a rebuilt AWS server. For the Google Cloud trial, see section 9.
 
 **[SPEC]**
 1. Point the site's DNS record at the stack's `StaticIpAddress` output.
@@ -78,10 +79,10 @@ The server's launch script already installed Docker, swap, automatic security up
 **[SPEC]**
 A release is cut, then deployed (ADRs 0022 and 0029):
 1. In the Actions tab, run **Release** from `main` with the new version, for example `0.2.0`. Leave **Dry run** ticked the first time: it publishes nothing and shows the release notes. Run it again with **Dry run** unticked to publish. A published release and its version can never be changed or reused.
-2. Publishing starts **Deploy** for that version, with **target** `gcp`: the Google Cloud trial (section 9), which has been the default since 2026-11-30. To deploy to the AWS production server, run **Deploy** by hand from the Actions tab with the version and **target** `aws`. Either way, its first job checks the release and that its image carries this repository's build attestation. Only then does the deploy wait for approval: open it in the Actions tab and choose **Review deployments**, then **Approve and deploy**.
-3. An `aws` deploy does not run during shifts: Monday, Tuesday, Thursday and Friday 7am–2pm, and Wednesday 1pm–8pm, Phoenix time. If you approve during a shift, the job waits until the shift ends and then releases. A job can wait about 5 hours 40 minutes, so an approval before about 8:20am (Wednesday: 2:20pm) fails at once and says when to approve again. While a job waits, it holds the release slot: a newer commit's **Deploy** queues behind it, so the older commit goes out first and the newer one then needs its own approval. To deploy during a shift, run **Deploy** by hand from the Actions tab with the version, **target** `aws` and **force** ticked.
-4. An `aws` deploy applies `deploy/aws/stack.yaml` to the stack, and stops if any resource would be replaced or removed.
-5. On the AWS server, `release.sh` backs the database up to S3, runs the release's image by its digest, and goes back to the previous image if the new one is not healthy.
+2. Publishing starts **Deploy** for that version, with **target** `gcp`: the Google Cloud trial (section 9), which has been the default since 2026-11-30. An `aws` deploy needs a rebuilt AWS stack (ADR 0048) and fails at sign-in until there is one. Either way, its first job checks the release and that its image carries this repository's build attestation. Only then does the deploy wait for approval: open it in the Actions tab and choose **Review deployments**, then **Approve and deploy**.
+3. AWS only: an `aws` deploy does not run during shifts: Monday, Tuesday, Thursday and Friday 7am–2pm, and Wednesday 1pm–8pm, Phoenix time. If you approve during a shift, the job waits until the shift ends and then releases. A job can wait about 5 hours 40 minutes, so an approval before about 8:20am (Wednesday: 2:20pm) fails at once and says when to approve again. While a job waits, it holds the release slot: a newer commit's **Deploy** queues behind it, so the older commit goes out first and the newer one then needs its own approval. To deploy during a shift, run **Deploy** by hand from the Actions tab with the version, **target** `aws` and **force** ticked.
+4. AWS only: an `aws` deploy applies `deploy/aws/stack.yaml` to the stack, and stops if any resource would be replaced or removed.
+5. On the server, `release.sh` backs the database up to S3, runs the release's image by its digest, and goes back to the previous image if the new one is not healthy.
 
 **[SPEC]**
 - To go back to an earlier version, run **Deploy** by hand with that release's version and **target** `aws`. Only releases cut after the deploy workflow changed to use versions can be deployed. An earlier version does not start on a database that a later release changed; see the bug below.
@@ -106,7 +107,7 @@ After a release, check it on the live site outside shift hours (about 10 minutes
 Steps 1 to 10 were written for v0.3.0 and have not been run yet. Record the date, the version and anything that failed here when they are. If a step fails, do not restore a backup before deciding with the developer: section 6 explains how, and a release's backup is the `nightly/` file that `release.sh` uploaded before the release (it is named in the Deploy job's log).
 
 **[SPEC]**
-To release by hand, for example when GitHub is down, use the Lightsail browser SSH client:
+To release by hand, for example when GitHub is down, sign in to the server (section 1), then:
 ```sh
 cd /opt/mc-fd-dist
 sudo ./release.sh <version> <image digest>   # for example v0.2.0 sha256:...
@@ -116,7 +117,7 @@ sudo ./release.sh <version> <image digest>   # for example v0.2.0 sha256:...
 The image digest is in the release's `image.txt`, on its page under Releases.
 
 **[SPEC]**
-One-time set-up of release access, by an administrator with their own AWS sign-in:
+AWS only: one-time set-up of release access, by an administrator with their own AWS sign-in:
 1. Create the release access stack:
    ```sh
    aws cloudformation deploy --profile mc-fd-dist --stack-name mc-fd-dist-github-deploy \
@@ -126,7 +127,7 @@ One-time set-up of release access, by an administrator with their own AWS sign-i
 3. In that environment, require a reviewer, allow deployments from `main` only, and do not let administrators bypass the rules.
 
 **[SPEC]**
-The security baseline (ADR 0036) is applied by an administrator with their own AWS sign-in, never by GitHub, so a release cannot switch it off. A merged change to `security-baseline.yaml` does nothing until someone applies it:
+AWS only: the security baseline (ADR 0036) is applied by an administrator with their own AWS sign-in, never by GitHub, so a release cannot switch it off. A merged change to `security-baseline.yaml` does nothing until someone applies it:
 1. Apply it. It creates no IAM resources, so it needs no capabilities:
    ```sh
    aws cloudformation deploy --profile mc-fd-dist --region us-west-2 \
@@ -144,7 +145,7 @@ The security baseline is a separate stack from `stack.yaml` on purpose. The role
 - The log files' size, and so their cost, has not been measured. Look at the S3 line of the next month's bill after applying it.
 - Nothing alarms on the trail or the analyzer. Someone has to look at them.
 
-**[BUG] A release stops at "Stack change refused"**
+**[BUG] AWS: a release stops at "Stack change refused"**
 Symptom: The **Update the stack** step lists a resource that would be replaced or removed.
 Cause: The change to `stack.yaml` cannot be made in place. Changing the server's launch script replaces the server, and the live database with it.
 Fix: Back up the database, then make the change by hand. The stack's CloudFormation role cannot delete the server, so an administrator first widens it in `github-deploy.yaml`, applies the change, and narrows it again. To replace the server, also give the stack's `ServerName` parameter a new value, because CloudFormation cannot replace a resource that keeps its name. The static IP moves to the new server.
@@ -159,7 +160,7 @@ Symptom: Going back to an earlier version does not become healthy. After an auto
 Cause: A release that adds a migration changes the database, and an earlier version refuses to start on a database it does not know, rather than write to it.
 Fix: Restore the backup that `release.sh` took before the newer release (section 6), then deploy the earlier version again. Anything entered after that backup is lost, so if the newer release ran for a while, decide with the developer whether to fix it forward instead.
 
-**[BUG] A release left SSH open**
+**[BUG] AWS: a release left SSH open**
 Symptom: The server's networking tab shows port 22 open to an address other than the Lightsail browser client.
 Cause: The release job was killed before it put the port rules back.
 Fix: The next release puts them back. To fix it at once, delete the extra port 22 rule in the Lightsail console's networking tab.
@@ -167,6 +168,12 @@ Fix: The next release puts them back. To fix it at once, delete the extra port 2
 ---
 
 ## 5. Backups
+
+**[SPEC]**
+On the Google Cloud trial, `BACKUP_UPLOAD=off`, so each backup is made and checked but stays on the server, and copies older than 7 days are deleted. Nothing is kept off the server. That is acceptable for test data and not for a production server (ADR 0037).
+
+**[?]**
+The rest of this section describes the AWS server, which was torn down on 2026-12-16 (ADR 0048). It applies only to a rebuilt AWS server.
 
 **[SPEC]**
 - Nightly at 02:00 Phoenix time, a systemd timer runs `backup.sh`.
@@ -183,6 +190,12 @@ The backup key on the server can add and read backups, but not list or delete th
 ---
 
 ## 6. Restoring
+
+**[SPEC]**
+On the Google Cloud trial, a restore uses a copy still on the server: `ls` the app's `/data/backups` folder (`docker compose exec app ls /data/backups`), then run `./restore.sh <file name>` in `/opt/mc-fd-dist`. Nothing older than 7 days exists.
+
+**[?]**
+The steps below were written for the AWS server, which was torn down on 2026-12-16 (ADR 0048), and apply to a rebuilt AWS server. The drill below was run on it.
 
 **[SPEC]**
 1. Find the backup's file name in S3, under `nightly/`, for example `mc-fd-dist-2026-11-07T090000Z.db`.
@@ -209,11 +222,11 @@ Restore drill, 2026-11-09, on the running server:
 
 **[BUG] The site is down during a shift**
 Symptom: Stations show **Connection lost** for more than a few minutes, and the site does not load from another device.
-Cause: The server, Caddy, DNS, the network at the food bank, or AWS.
+Cause: The server, Caddy, DNS, the network at the food bank, or the cloud provider.
 Fix: Switch the shift to the paper sheets. Then check `docker compose ps` and `docker compose logs --tail=100` on the server. After the shift, enter the paper records in the app and close the shift.
 
 **[BUG] The nightly backup failed**
-Symptom: No new file under `nightly/` in S3 for the previous night.
+Symptom: No new file for the previous night in the app's `/data/backups` folder, or under `nightly/` in S3 on a rebuilt AWS server.
 Cause: Usually a missing or wrong value in `.env`, or the app was not running.
 Fix: On the server, run `systemctl status mc-fd-dist-backup.service` and `journalctl -u mc-fd-dist-backup.service`, correct the cause, then run `./backup.sh` by hand.
 
@@ -253,7 +266,10 @@ Fix: Plug in a keyboard and sign in as the display account. If nobody has the pa
 
 ---
 
-## 8. Handing the AWS account to the food bank
+## 8. Handing an AWS account to the food bank
+
+**[?]**
+The AWS proof of concept was torn down on 2026-12-16 (ADR 0048), but its account still exists. These steps apply if the food bank takes it over for a rebuilt server.
 
 **[SPEC]**
 1. Change the root user's email to a mailbox the food bank controls.
@@ -271,7 +287,7 @@ ADR 0015 explains why one account serves as both prototype and production.
 ## 9. The Google Cloud trial
 
 **[NOTE]**
-A trial server on Google Cloud, in the existing MC-FD-DIST project on the maintainer's own Google account (ADR 0037). It holds **test data only**: no copy of its database leaves the server, and nothing here replaces the AWS production server. It costs about $4 a month, mostly for its static address.
+A trial server on Google Cloud, in the existing MC-FD-DIST project on the maintainer's own Google account (ADR 0037). It holds **test data only**: no copy of its database leaves the server. Since the AWS proof of concept was torn down on 2026-12-16 (ADR 0048) it is the only running copy, and it is not a production server. It costs about $4 a month, mostly for its static address.
 
 **[SPEC]**
 Before the first run (once):
@@ -301,7 +317,7 @@ Creating the logins, once, after the first deploy. The trial's database starts e
    - `sudo docker compose exec app node dist/server/cli/account.js distribution distribution`
    - `sudo docker compose exec app node dist/server/cli/account.js admin admin`
    - `sudo docker compose exec app node dist/server/cli/account.js wall display`
-3. Use passwords that differ from production's, so that a leak from one does not open the other.
+3. Use passwords that differ from any the food bank will use, so that a leak from the trial does not open a real server.
 
 **[NOTE]**
 - The command takes a username and a role, then asks for the password. Never add the password to the command: the shell saves commands in its history (`~/.bash_history`). If one gets there, run `history -c && history -w`, and choose a different password.

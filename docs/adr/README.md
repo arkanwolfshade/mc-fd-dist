@@ -12,7 +12,7 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0002](0002-anonymous-same-day-tickets.md) | Treat Card # as an anonymous same-day ticket | Accepted |
 | [0003](0003-enter-once-workflow.md) | Enter card details once and share them live | Accepted |
 | [0004](0004-installable-web-app.md) | Build one installable web app for all platforms | Accepted |
-| [0005](0005-self-host-on-lightsail.md) | Self-host on AWS Lightsail instead of Firebase | Accepted; account arrangement superseded by 0015 |
+| [0005](0005-self-host-on-lightsail.md) | Self-host on AWS Lightsail instead of Firebase | Accepted; account arrangement superseded by 0015; AWS stack torn down by 0048 |
 | [0006](0006-sqlite-with-nightly-backups.md) | Use SQLite with nightly backups | Accepted |
 | [0007](0007-shared-role-logins.md) | Use shared role logins and named admin accounts | Accepted |
 | [0008](0008-commit-to-main-until-in-use.md) | Commit directly to main until the app is in use | Superseded by 0028 |
@@ -22,14 +22,14 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0012](0012-shift-totals.md) | Define shift totals in one shared calculation | Accepted; amended by 0019 and 0023 |
 | [0013](0013-closing-shifts.md) | Close shifts by hand and automatically overnight | Accepted |
 | [0014](0014-keep-working-through-dropouts.md) | Queue writes on the device during connection dropouts | Accepted |
-| [0015](0015-deployment-and-backups.md) | Deploy with Docker Compose on Lightsail from a CloudFormation stack | Accepted; amended by 0022 |
+| [0015](0015-deployment-and-backups.md) | Deploy with Docker Compose on Lightsail from a CloudFormation stack | Accepted; amended by 0022; AWS stack torn down by 0048 |
 | [0016](0016-code-health-checks.md) | Enforce code health checks in CI | Accepted; amended by 0044 |
 | [0017](0017-branch-rulesets.md) | Protect main with branch rulesets | Accepted; amended by 0025, 0028 and 0044 |
 | [0018](0018-documentation.md) | Write the guides and developer docs once, in HADS Markdown | Accepted |
 | [0019](0019-correcting-unserved-cards.md) | Correct unserved cards by recording them as left, or by deleting them | Accepted; amended by 0020 |
 | [0020](0020-food-bank-process-rules.md) | Follow the food bank's own process and words | Accepted; amended by 0023 |
 | [0021](0021-visual-design.md) | Give the screens a quiet design with the card number as a ticket | Accepted |
-| [0022](0022-github-deployments.md) | Release from GitHub Actions after approval, through narrow AWS roles | Accepted; amended by 0029 |
+| [0022](0022-github-deployments.md) | Release from GitHub Actions after approval, through narrow AWS roles | Accepted; amended by 0029; AWS stack torn down by 0048 |
 | [0023](0023-partner-families-carts-and-extras.md) | Enter partner Families as cards, and match carts and extras to the Family | Accepted; amended by 0039 and 0045 |
 | [0024](0024-intake-initials.md) | Record the intake volunteer's initials on each walk-in card | Accepted |
 | [0025](0025-require-signed-commits.md) | Require signed commits on main | Accepted |
@@ -43,7 +43,7 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0033](0033-add-a-read-only-display-role.md) | Add a read-only role for the wall display | Accepted |
 | [0034](0034-show-the-queue-on-a-wall-display.md) | Show the queue on a wall display | Accepted |
 | [0035](0035-publish-community-standards-files.md) | Publish a Code of Conduct, issue forms and an accessibility commitment | Accepted |
-| [0036](0036-add-free-aws-security-features-in-a-separate-stack.md) | Add free AWS security features in a stack the release pipeline cannot change | Accepted |
+| [0036](0036-add-free-aws-security-features-in-a-separate-stack.md) | Add free AWS security features in a stack the release pipeline cannot change | Accepted; AWS stack torn down by 0048 |
 | [0037](0037-choose-the-deploy-target-with-an-input.md) | Choose the deploy target with an input, and check a release before approval | Accepted |
 | [0038](0038-show-help-popouts-from-the-guides.md) | Show help popouts taken from the guides | Accepted |
 | [0039](0039-require-a-positive-weight-for-every-cart.md) | Require a positive weight for every cart, and show stops in red | Accepted |
@@ -55,3 +55,4 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0045](0045-give-carts-by-family-size.md) | Give carts by family size | Accepted |
 | [0046](0046-add-other-as-a-location-or-transport.md) | Add Other as a location or transport | Accepted |
 | [0047](0047-type-card-numbers-when-more-than-one-front-desk-is-open.md) | Type card numbers when more than one front desk is open | Accepted |
+| [0048](0048-tear-down-the-aws-proof-of-concept.md) | Tear down the AWS proof-of-concept stack | Accepted |
