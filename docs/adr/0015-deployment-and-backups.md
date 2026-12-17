@@ -1,6 +1,6 @@
 # 0015. Deploy with Docker Compose on Lightsail from a CloudFormation stack
 
-- **Status:** Accepted
+- **Status:** Accepted; the AWS stack was torn down by [0048](0048-tear-down-the-aws-proof-of-concept.md)
 - **Date:** 2026-11-07
 
 ## Context

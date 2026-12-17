@@ -1,6 +1,6 @@
 # 0022. Release from GitHub Actions after approval, through narrow AWS roles
 
-- **Status:** Accepted; amended by 0029
+- **Status:** Accepted; amended by 0029; the AWS stack was torn down by [0048](0048-tear-down-the-aws-proof-of-concept.md)
 - **Date:** 2026-11-08
 
 ## Context
