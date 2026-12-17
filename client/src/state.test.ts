@@ -5,6 +5,7 @@ import type { ShiftWithCards } from "./types.js";
 import {
   applyLiveMessage,
   applyToShift,
+  boxesHint,
   checkBeforeDistribution,
   classifyLoadFailure,
   distributionLists,
@@ -360,6 +361,22 @@ describe("toggleSeniorBox", () => {
       seniorBox: false,
       cheese: false,
     });
+  });
+});
+
+describe("boxesHint", () => {
+  it("says why Cheese is off until the Senior Box is ticked", () => {
+    expect(boxesHint({ seniorBox: false })).toBe("Cheese comes only with a senior box.");
+  });
+
+  it("says nothing once both buttons can be tapped", () => {
+    expect(boxesHint({ seniorBox: true })).toBeNull();
+  });
+
+  it("says why both are off for a Door Dash Family", () => {
+    expect(boxesHint({ seniorBox: false, noSeniorBox: true })).toBe(
+      "Door Dash Families don't get a Senior Box.",
+    );
   });
 });
 

@@ -1,4 +1,15 @@
-import { addCard, callBack, cardRow, expect, openShift, queueCard, test } from "./fixtures.js";
+import type { Page } from "@playwright/test";
+import {
+  addCard,
+  callBack,
+  cardRow,
+  expect,
+  openPartnerPanel,
+  openShift,
+  partnerPanel,
+  queueCard,
+  test,
+} from "./fixtures.js";
 
 function today(): string {
   return new Date().toLocaleDateString("en-US", {
@@ -116,6 +127,126 @@ test("each help button sits right after the name of what it explains", async ({ 
       (label?.y ?? 0) + (label?.height ?? 0) + 0.5,
     );
   }
+});
+
+// The vertical middle of a piece of text in the page, wherever it sits in the markup.
+async function textMiddle(page: Page, text: string): Promise<number> {
+  return page.evaluate((wanted) => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.textContent?.trim() === wanted) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const box = range.getBoundingClientRect();
+        return box.top + box.height / 2;
+      }
+    }
+    throw new Error(`no text "${wanted}"`);
+  }, text);
+}
+
+test("field names in a row sit level, whether or not they have a help button", async ({
+  signIn,
+}) => {
+  const frontDesk = await signIn("front-desk");
+  await openShift(frontDesk);
+  const number = await textMiddle(frontDesk, "Card #");
+  expect(Math.abs((await textMiddle(frontDesk, "# in Family")) - number)).toBeLessThan(2);
+  expect(Math.abs((await textMiddle(frontDesk, "TEFAP bags")) - number)).toBeLessThan(2);
+});
+
+test("the TEFAP bags are shown like distribution's Give line, level with the fields", async ({
+  signIn,
+}) => {
+  const frontDesk = await signIn("front-desk");
+  await openShift(frontDesk);
+  await frontDesk.getByLabel("# in Family").fill("6");
+  const bags = frontDesk.locator(".tefap .count");
+  await expect(bags).toHaveText("2");
+  const count = await bags.boundingBox();
+  const size = await frontDesk.getByLabel("# in Family").boundingBox();
+  expect(count?.y).toBe(size?.y);
+  expect(count?.height).toBe(size?.height);
+});
+
+test("a box button that cannot be tapped says why", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  const distribution = await signIn("distribution");
+  await openShift(frontDesk);
+  const boxes = frontDesk.getByRole("group", { name: "For seniors" });
+  await expect(boxes).toContainText("Cheese comes only with a senior box.");
+  await boxes.getByRole("button", { name: "Senior Box" }).click();
+  await expect(boxes.locator(".hint")).toHaveCount(0);
+
+  const panel = await openPartnerPanel(distribution);
+  await panel.getByRole("button", { name: "Door Dash", exact: true }).click();
+  await expect(panel).toContainText("Door Dash Families don't get a Senior Box.");
+});
+
+test("Call back is the front desk's main button on a waiting card", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 3, method: "Bus" });
+  const row = cardRow(frontDesk, 1);
+  await expect(row.getByRole("button", { name: "Call back card 1" })).toHaveClass("primary");
+  await expect(row.getByRole("button", { name: /^Correct details/ })).not.toHaveClass("primary");
+});
+
+test("distribution's Distributed list says what it will hold while empty", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  const distribution = await signIn("distribution");
+  await openShift(frontDesk);
+  const done = distribution.locator("section.panel", { hasText: "Distributed (" });
+  await expect(done.locator(".notice")).toHaveText(
+    "Families marked distributed or left without food are listed here.",
+  );
+});
+
+test("Door Dash and Helping Hands start closed, and open with a tap", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  const distribution = await signIn("distribution");
+  await openShift(frontDesk);
+  const panel = partnerPanel(distribution);
+  const heading = panel.getByRole("heading", {
+    name: "End of shift: Door Dash and Helping Hands (0)",
+  });
+  await expect(heading).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Door Dash", exact: true })).toBeHidden();
+  await heading.click();
+  await expect(panel.getByRole("button", { name: "Door Dash", exact: true })).toBeVisible();
+});
+
+test("an admin's list of shifts names each day in words, with its status apart", async ({
+  signIn,
+}) => {
+  const frontDesk = await signIn("front-desk");
+  const admin = await signIn("pat");
+  await openShift(frontDesk);
+  await admin.getByRole("button", { name: "Admin", exact: true }).click();
+  const row = admin.locator("section.panel", { hasText: "Shifts and reports" }).locator("li");
+  await expect(row.locator(".who strong")).toHaveText(`${today()}, ${new Date().getFullYear()}`);
+  await expect(row.locator(".who .details")).toHaveText("0 families · 0 lb net");
+  await expect(row.locator(".status")).toHaveText("Open");
+});
+
+test("the browser's own bar uses the app's green, and its paper while loading", async ({
+  signIn,
+}) => {
+  const frontDesk = await signIn("front-desk");
+  const go = await frontDesk.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue("--go").trim(),
+  );
+  await expect(
+    frontDesk.locator('meta[name="theme-color"][media="(prefers-color-scheme: light)"]'),
+  ).toHaveAttribute("content", go);
+  await expect(
+    frontDesk.locator('meta[name="theme-color"][media="(prefers-color-scheme: dark)"]'),
+  ).toHaveAttribute("content", "#1e2823");
+  const manifest = (await (
+    await frontDesk.request.get(new URL("/manifest.webmanifest", frontDesk.url()).href)
+  ).json()) as { theme_color: string; background_color: string };
+  expect(manifest.theme_color).toBe(go);
+  expect(manifest.background_color).toBe("#eaefea");
 });
 
 test("on a wide screen distribution's queue gets the wide column", async ({ signIn }) => {

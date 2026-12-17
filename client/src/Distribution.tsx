@@ -68,6 +68,9 @@ export function Distribution(props: {
       <div class="side-panels">
         <section class="panel">
           <h2>Distributed ({done.length})</h2>
+          {done.length + left.length === 0 && (
+            <p class="notice">Families marked distributed or left without food are listed here.</p>
+          )}
           <ul class="cards">
             {[...done].reverse().map((card) => (
               <li class="card-row" key={card.id}>

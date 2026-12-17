@@ -1,5 +1,5 @@
 # Distribution quick card
-**Version 1.4.0** · Food bank shift tracker · 2026-12-07 · Print one per distribution station
+**Version 1.5.0** · Food bank shift tracker · 2026-12-16 · Print one per distribution station
 
 ---
 
@@ -25,7 +25,7 @@ Read `[SPEC]` blocks for the steps. This card is a summary of the distribution g
 ## End of shift
 
 **[SPEC]**
-1. **End of shift: Door Dash and Helping Hands**: for each partner Family, tap the partner, fill in the card, then **Add partner Family**.
+1. Tap **End of shift: Door Dash and Helping Hands** to open it. For each partner Family, tap the partner, fill in the card, then **Add partner Family**.
 2. Check **Totals**.
 3. **Close shift**. Any card not distributed is listed: finish it, record **Left without food**, or ask staff to delete it.
 4. **Yes, close the shift**.

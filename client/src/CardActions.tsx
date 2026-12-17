@@ -4,7 +4,7 @@ import { ARRIVAL_METHODS, arrivalLabel, isPartnerMethod } from "../../server/rul
 import type { ArrivalMethod, CardStatus } from "../../server/rules.js";
 import { ConfirmButton, ScreenReaderText } from "./Controls.js";
 import type { CardForm } from "./forms.js";
-import { toggleSeniorBox } from "./state.js";
+import { boxesHint, toggleSeniorBox } from "./state.js";
 import type { Card, UpdateCard } from "./types.js";
 
 // The words volunteers use: the front desk calls back, distribution confirms and distributes.
@@ -98,27 +98,32 @@ export function SeniorBoxAndCheese(props: {
   onChange: (changes: { seniorBox?: boolean; cheese?: boolean }) => void;
 }) {
   const { seniorBox, cheese, noSeniorBox, onChange } = props;
+  const hint = boxesHint({ seniorBox, noSeniorBox });
   return (
-    <div class="choices extras">
-      <button
-        type="button"
-        class={seniorBox ? "selected" : ""}
-        aria-pressed={seniorBox}
-        disabled={noSeniorBox}
-        onClick={() => onChange(toggleSeniorBox({ seniorBox, cheese }))}
-      >
-        Senior Box
-      </button>
-      <button
-        type="button"
-        class={cheese ? "selected" : ""}
-        aria-pressed={cheese}
-        disabled={!seniorBox}
-        onClick={() => onChange({ cheese: !cheese })}
-      >
-        Cheese
-      </button>
-    </div>
+    <>
+      <div class="choices extras">
+        <button
+          type="button"
+          class={seniorBox ? "selected" : ""}
+          aria-pressed={seniorBox}
+          disabled={noSeniorBox}
+          onClick={() => onChange(toggleSeniorBox({ seniorBox, cheese }))}
+        >
+          Senior Box
+        </button>
+        <button
+          type="button"
+          class={cheese ? "selected" : ""}
+          aria-pressed={cheese}
+          disabled={!seniorBox}
+          onClick={() => onChange({ cheese: !cheese })}
+        >
+          Cheese
+        </button>
+      </div>
+      {/* A faded button alone doesn't say why it won't respond. */}
+      {hint && <p class="hint">{hint}</p>}
+    </>
   );
 }
 
@@ -252,27 +257,16 @@ export function CorrectDetails(props: {
           </div>
         </fieldset>
       )}
-      <div class="choices">
-        <button
-          class={seniorBox ? "selected" : ""}
-          aria-pressed={seniorBox}
-          onClick={() => {
-            const next = toggleSeniorBox({ seniorBox, cheese });
-            setSeniorBox(next.seniorBox);
-            setCheese(next.cheese);
-          }}
-        >
-          Senior Box
-        </button>
-        <button
-          class={cheese ? "selected" : ""}
-          aria-pressed={cheese}
-          disabled={!seniorBox}
-          onClick={() => setCheese(!cheese)}
-        >
-          Cheese
-        </button>
-      </div>
+      <SeniorBoxAndCheese
+        seniorBox={seniorBox}
+        cheese={cheese}
+        // Left on while ticked, so that a box already there can still be taken off.
+        noSeniorBox={card.arrivalMethod === "DD" && !seniorBox}
+        onChange={(next) => {
+          if (next.seniorBox !== undefined) setSeniorBox(next.seniorBox);
+          if (next.cheese !== undefined) setCheese(next.cheese);
+        }}
+      />
       <label>
         Other
         <input value={other} maxLength={500} onInput={(e) => setOther(e.currentTarget.value)} />

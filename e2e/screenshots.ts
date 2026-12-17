@@ -156,6 +156,7 @@ async function run(browser: Browser, url: string, password: string): Promise<voi
 
   // One Door Dash Family is saved, and the next is shown being entered.
   const partners = dist.locator("section", { hasText: "End of shift" });
+  await partners.locator("summary").click();
   await partners.getByRole("button", { name: "Door Dash", exact: true }).click();
   await partners.getByLabel("Card #").fill("40");
   await partners.getByLabel("# in Family").fill("4");

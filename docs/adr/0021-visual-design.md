@@ -36,3 +36,15 @@ A usability review found that almost everything on the screens had the same visu
 ## Amendment, 2026-11-27
 
 A person can now turn on color-blind friendly colors on the Help screen. They swap the green for blue and the red for orange, in light or dark, and leave the ticket yellow ([ADR 0041](0041-offer-color-blind-friendly-colors.md)). The usual colors are unchanged.
+
+## Amendment, 2026-12-16
+
+A design review found the screens true to this decision, with small slips. These changes follow from it:
+
+- **Five text sizes:** 16, 18, 22, 28 and 38 px, kept as CSS variables in `client/src/styles.css`, where there had been eleven sizes. Labels and hints are 16 px, text is 18 px, headings 22 px, page titles 28 px, and the big ticket 38 px. The wall display keeps sizing its text by the screen's height.
+- **Field names line up:** in a row of fields, each name gets a line as tall as a help button, so a name with a ? sits level with the names beside it.
+- **A disabled button says why:** under Senior Box and Cheese, a line gives the rule that keeps a button off, in the server's own words.
+- **TEFAP bags look the same at both stations:** the front desk shows the count in the style of distribution's Give list.
+- **Call back is the front desk's main button** on a waiting card, as Confirm is on distribution's.
+- **End of shift: Door Dash and Helping Hands starts closed** and opens with a tap on its heading, so it does not fill the side column during the busy hours. The empty Distributed list says what it will hold.
+- **The browser bar** uses the app's green in light mode and the dark surface in dark mode, and the installed app's splash screen uses the sage paper.

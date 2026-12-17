@@ -3,6 +3,8 @@ import type { LiveMessage } from "../../server/card-routes.js";
 import {
   byCallOrder,
   cartCount,
+  CHEESE_RULE,
+  DOOR_DASH_RULE,
   inDistributionQueue,
   isPartnerMethod,
   unweighedCarts,
@@ -143,6 +145,12 @@ export function toggleSeniorBox(current: { seniorBox: boolean; cheese: boolean }
   cheese: boolean;
 } {
   return { seniorBox: !current.seniorBox, cheese: current.seniorBox ? false : current.cheese };
+}
+
+// Why a box button can't be tapped, said under the buttons, or null when both can be.
+export function boxesHint(boxes: { seniorBox: boolean; noSeniorBox?: boolean }): string | null {
+  if (boxes.noSeniorBox) return `${DOOR_DASH_RULE}.`;
+  return boxes.seniorBox ? null : `${CHEESE_RULE}.`;
 }
 
 export function hasWeight(loads: readonly (number | null)[]): boolean {

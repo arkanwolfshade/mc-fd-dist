@@ -135,7 +135,7 @@ export function FrontDesk(props: {
           />
         </div>
 
-        <div class="row end">
+        <div class="row aligned">
           <div class="field">
             <NameLine topic="card-number">
               <label for={ids.number}>Card #</label>
@@ -165,7 +165,7 @@ export function FrontDesk(props: {
           </label>
           <div class="tefap">
             TEFAP bags
-            <strong>
+            <strong class="count">
               {size > 0 ? (
                 tefapBags(size)
               ) : (
@@ -249,7 +249,7 @@ export function FrontDesk(props: {
               <span class="row-actions">
                 {/* "Call back" is the radio call to distribution. */}
                 {card.status === "entered" && (
-                  <button onClick={() => onUpdate(card, { status: "called" })}>
+                  <button class="primary" onClick={() => onUpdate(card, { status: "called" })}>
                     Call back<ScreenReaderText> card {card.number}</ScreenReaderText>
                   </button>
                 )}
