@@ -15,7 +15,7 @@ Read `[NOTE]` only if the reasoning behind a design is needed; the ADRs in `docs
 
 **[SPEC]**
 - One server, one SQLite database, and an installable web app used by every station.
-- Stations write over HTTP and listen for changes on one WebSocket per station.
+- Stations write over HTTP and listen for changes on one WebSocket per station. The server also tells every station how many front-desk sockets are open (`front-desks`, ADR 0047), and the front desk types card numbers while more than one is.
 - No personal data about Families is stored. A card number is an anonymous same-day ticket (ADR 0002). The only personal data is the intake volunteer's initials on walk-in cards (ADR 0024).
 
 | Part | Technology | Where |

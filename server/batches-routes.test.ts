@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createAccount } from "./accounts.js";
 import { buildApp } from "./app.js";
 import { openDatabase } from "./db.js";
-import { messageText, PASSWORD, signIn } from "./test-support.js";
+import { messageText, PASSWORD, signIn, stationSocket } from "./test-support.js";
 
 describe("returned batches", () => {
   let db: Database;
@@ -105,7 +105,7 @@ describe("returned batches", () => {
   });
 
   it("sends batch changes to connected stations", async () => {
-    const socket = await app.injectWS("/api/live", { headers: { cookie: frontDesk } });
+    const socket = await stationSocket(app, frontDesk);
     const message = new Promise<string>((resolve) => {
       socket.once("message", (data) => resolve(messageText(data)));
     });

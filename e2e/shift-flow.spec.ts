@@ -469,3 +469,28 @@ test("signing out returns to the sign-in screen and stays signed out", async ({ 
   await frontDesk.reload();
   await expect(frontDesk.getByLabel("Username")).toBeVisible();
 });
+
+test("with a second front desk open, card numbers are typed, and suggested again once it closes", async ({
+  signIn,
+}) => {
+  const first = await signIn("front-desk");
+  await openShift(first);
+  await expect(first.getByText("Next card number. Type another below to change it.")).toBeVisible();
+
+  const second = await signIn("front-desk");
+  await expect(second.getByRole("heading", { name: "New card" })).toBeVisible();
+  for (const desk of [first, second]) {
+    await expect(desk.getByText("Another front desk is open.")).toBeVisible();
+    await expect(desk.getByLabel("Card #")).toHaveAttribute("required", "");
+  }
+
+  // A number must be typed, and the one typed is used.
+  await addCard(first, { familySize: 3, method: "Walk", number: 21 });
+  await expect(cardRow(first, 21)).toBeVisible();
+  await expect(cardRow(second, 21)).toBeVisible();
+
+  await second.context().close();
+  await expect(first.getByText("Next card number. Type another below to change it.")).toBeVisible();
+  await addCard(first, { familySize: 2, method: "Walk" });
+  await expect(cardRow(first, 22)).toBeVisible();
+});

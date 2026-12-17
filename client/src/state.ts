@@ -45,6 +45,8 @@ export function applyLiveMessage(shift: KnownShift, message: LiveMessage): Known
       status: message.shift.status,
     }));
   }
+  // How many front desks are open is not part of the shift; the station keeps it.
+  if (message.type === "front-desks") return shift;
   return applyToShift(shift, message.shiftId, (current) => ({
     ...current,
     returnedBatches: message.returnedBatches,
