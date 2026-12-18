@@ -3,7 +3,13 @@ import { arrivalLabel, PARTNER_METHODS } from "../../server/rules.js";
 import { totalWeight } from "../../server/summary.js";
 import { api, errorText } from "./api.js";
 import { ErrorMessage, ScreenReaderText } from "./Controls.js";
-import { familyLabel, PendingNumber, SeniorBoxAndCheese, TakenCard } from "./CardActions.js";
+import {
+  familyLabel,
+  PendingNumber,
+  SeniorBoxAndCheese,
+  StatusLabel,
+  TakenCard,
+} from "./CardActions.js";
 import { choosePartner, EMPTY_PARTNER_FORM, partnerFormView, preparePartnerCard } from "./forms.js";
 import type { PartnerForm } from "./forms.js";
 import type { ShiftView } from "./pending.js";
@@ -88,12 +94,14 @@ function PartnerRow(props: {
   card: Pick<Card, "familySize" | "arrivalMethod"> & { number: number | null };
   weight: number;
   waiting?: boolean;
+  deleted?: boolean;
   // Given for a waiting card whose typed number was taken.
   taken?: { id: string; onRetake: (id: string) => void };
 }) {
-  const { card, weight, waiting, taken } = props;
+  const { card, weight, waiting, deleted, taken } = props;
+  const rowClass = waiting ? "card-row pending-card" : "card-row";
   return (
-    <li class={waiting ? "card-row pending-card" : "card-row"}>
+    <li class={deleted ? "card-row deleted" : rowClass}>
       <PendingNumber number={card.number} />
       <span class="who">
         <strong class="family">{familyLabel(card)}</strong>
@@ -104,6 +112,7 @@ function PartnerRow(props: {
         <TakenCard id={taken.id} number={card.number} onRetake={taken.onRetake} />
       )}
       {waiting && !taken && <span class="status pending">waiting to send</span>}
+      {deleted && <StatusLabel status="deleted" />}
     </li>
   );
 }
@@ -231,7 +240,12 @@ export function PartnerCards(props: {
               />
             ))}
             {[...partnerCards].reverse().map((card) => (
-              <PartnerRow key={card.id} card={card} weight={card.totalWeight} />
+              <PartnerRow
+                key={card.id}
+                card={card}
+                weight={card.totalWeight}
+                deleted={card.status === "deleted"}
+              />
             ))}
           </ul>
         </div>

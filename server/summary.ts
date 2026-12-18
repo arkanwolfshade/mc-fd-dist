@@ -12,7 +12,7 @@ export interface SummaryCard {
 }
 
 export interface ShiftSummary {
-  families: { total: number; cards: number; partners: number; left: number };
+  families: { total: number; cards: number; partners: number; left: number; deleted: number };
   weight: { total: number; cards: number; partners: number };
   returnedWeight: number;
   netWeight: number;
@@ -45,7 +45,9 @@ export function shiftSummary(
 ): ShiftSummary {
   // A family who left without food was not served, so they count only on their own line.
   const left = allCards.filter((card) => card.status === "left").length;
-  const cards = allCards.filter((card) => card.status !== "left");
+  // A deleted card was entered by mistake, so it counts in nothing but its own line. See ADR 0050.
+  const deleted = allCards.filter((card) => card.status === "deleted").length;
+  const cards = allCards.filter((card) => card.status !== "left" && card.status !== "deleted");
   // Door Dash and Helping Hands Families are cards too, shown on their own line. See ADR 0023.
   const partnerCards = cards.filter((card) => isPartnerMethod(card.arrivalMethod));
   const walkInCards = cards.filter((card) => !isPartnerMethod(card.arrivalMethod));
@@ -59,6 +61,7 @@ export function shiftSummary(
       cards: walkInCards.length,
       partners: partnerCards.length,
       left,
+      deleted,
     },
     weight: {
       total: roundWeight(cardWeight + partnerWeight),

@@ -1007,15 +1007,17 @@ describe("shift and card routes", () => {
   });
 
   describe("deleting a card", () => {
-    it("lets an admin delete a card entered by mistake", async () => {
+    it("keeps a card an admin deletes, marked as deleted", async () => {
       const shiftId = await openShift();
       const card = await addCard(shiftId);
 
       const response = await request("DELETE", `/api/cards/${card.id}`, admin);
 
-      expect(response.statusCode).toBe(204);
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({ id: card.id, number: 1, status: "deleted" });
+      expect(response.json().revision).toBe(card.revision + 1);
       const shift = await request("GET", `/api/shifts?date=${DATE}`, admin);
-      expect(shift.json().cards).toEqual([]);
+      expect(shift.json().cards).toMatchObject([{ id: card.id, number: 1, status: "deleted" }]);
     });
 
     it("records the deleted card's details in the activity log", async () => {
@@ -1031,7 +1033,7 @@ describe("shift and card routes", () => {
       });
     });
 
-    it("tells every station the card is gone", async () => {
+    it("tells every station the card is deleted, and sends the card itself", async () => {
       const shiftId = await openShift();
       const card = await addCard(shiftId);
       const socket = await stationSocket(app, frontDesk);
@@ -1041,7 +1043,10 @@ describe("shift and card routes", () => {
 
       await request("DELETE", `/api/cards/${card.id}`, admin);
 
-      expect(JSON.parse(await message)).toEqual({ type: "card-deleted", shiftId, cardId: card.id });
+      expect(JSON.parse(await message)).toMatchObject({
+        type: "card",
+        card: { id: card.id, shiftId, status: "deleted" },
+      });
       socket.terminate();
     });
 
@@ -1051,6 +1056,8 @@ describe("shift and card routes", () => {
         const response = await request("DELETE", `/api/cards/${card.id}`, station);
         expect(response.statusCode).toBe(403);
       }
+      const shift = await request("GET", `/api/shifts?date=${DATE}`, admin);
+      expect(shift.json().cards[0].status).toBe("entered");
     });
 
     it("refuses a card on a closed shift", async () => {
@@ -1064,6 +1071,103 @@ describe("shift and card routes", () => {
     it("returns 404 for an unknown card", async () => {
       const response = await request("DELETE", "/api/cards/999", admin);
       expect(response.statusCode).toBe(404);
+    });
+
+    it("refuses a card that is already deleted, and says so", async () => {
+      const card = await addCard(await openShift());
+      await request("DELETE", `/api/cards/${card.id}`, admin);
+
+      const response = await request("DELETE", `/api/cards/${card.id}`, admin);
+
+      expect(response.statusCode).toBe(409);
+      expect(response.json().card.status).toBe("deleted");
+      expect(db.prepare("SELECT revision FROM card").get()).toEqual({ revision: 2 });
+    });
+
+    describe("once deleted", () => {
+      async function deleted() {
+        const shiftId = await openShift();
+        const card = await addCard(shiftId);
+        const response = await request("DELETE", `/api/cards/${card.id}`, admin);
+        return { shiftId, card: response.json() };
+      }
+
+      it("refuses every change, from every role, and returns the card", async () => {
+        const { card } = await deleted();
+        const changes = [{ familySize: 2 }, { status: "called" }, { status: "entered" }];
+        for (const station of [frontDesk, distribution, admin]) {
+          for (const change of changes) {
+            const response = await patchCard(card.id, station, {
+              revision: card.revision,
+              ...change,
+            });
+            expect(response.statusCode).toBe(409);
+            expect(response.json().card).toMatchObject({ id: card.id, status: "deleted" });
+          }
+        }
+        expect(db.prepare("SELECT family_size, status FROM card").get()).toEqual({
+          family_size: 8,
+          status: "deleted",
+        });
+      });
+
+      it("cannot be set by a request that asks for the deleted status", async () => {
+        const shiftId = await openShift();
+        const card = await addCard(shiftId);
+        for (const station of [frontDesk, distribution, admin]) {
+          const response = await patchCard(card.id, station, { revision: 1, status: "deleted" });
+          expect(response.statusCode).toBe(400);
+        }
+        expect(db.prepare("SELECT status FROM card").get()).toEqual({ status: "entered" });
+      });
+
+      it("keeps its number, so the next card does not reuse it", async () => {
+        const shiftId = await openShift();
+        await addCard(shiftId, { number: 1 });
+        const top = await addCard(shiftId, { number: 2 });
+        await request("DELETE", `/api/cards/${top.id}`, admin);
+
+        const next = await addCard(shiftId, { number: undefined });
+
+        expect(next.number).toBe(3);
+      });
+
+      it("keeps its number against one typed offline", async () => {
+        const { shiftId } = await deleted();
+        const response = await request("POST", `/api/shifts/${shiftId}/cards`, frontDesk, {
+          clientId: crypto.randomUUID(),
+          ...DETAILS,
+        });
+        expect(response.statusCode).toBe(409);
+        expect(response.json().reason).toBe("number-taken");
+      });
+
+      it("is returned, still deleted, to a create that is sent again", async () => {
+        const shiftId = await openShift();
+        const clientId = crypto.randomUUID();
+        const first = await addCard(shiftId, { clientId });
+        await request("DELETE", `/api/cards/${first.id}`, admin);
+
+        const again = await request("POST", `/api/shifts/${shiftId}/cards`, frontDesk, {
+          clientId,
+          ...DETAILS,
+        });
+
+        expect(again.statusCode).toBe(200);
+        expect(again.json()).toMatchObject({ id: first.id, status: "deleted" });
+      });
+
+      it("is left out of the summary's figures and counted on its own line", async () => {
+        const shiftId = await openShift();
+        await addCard(shiftId, { number: 1 });
+        const mistake = await addCard(shiftId, { number: 2 });
+        await request("DELETE", `/api/cards/${mistake.id}`, admin);
+
+        const shift = await request("GET", `/api/shifts?date=${DATE}`, admin);
+
+        expect(shift.json().summary.families).toMatchObject({ total: 1, deleted: 1 });
+        expect(shift.json().summary.tefapBags).toBe(2);
+      });
     });
   });
 

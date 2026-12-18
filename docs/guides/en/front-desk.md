@@ -1,5 +1,5 @@
 # Front desk guide
-**Version 1.7.0** · Food bank shift tracker · 2026-12-17 · For front desk volunteers
+**Version 1.8.0** · Food bank shift tracker · 2026-12-17 · For front desk volunteers
 
 ---
 
@@ -118,6 +118,7 @@ Each card shows where it is:
 | Confirmed | Distribution has checked the card number and details and confirmed them |
 | Distributed | Food given out |
 | Left without food | The Family left before being served |
+| Deleted | Staff removed the card as a mistake. It stays in the list, struck out, with no buttons, and is not counted |
 
 **[NOTE]**
 A card marked **waiting to send** has no **Call back** button yet. It gets one once the connection returns and the card reaches the server.

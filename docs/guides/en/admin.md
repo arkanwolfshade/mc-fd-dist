@@ -1,5 +1,5 @@
 # Admin guide
-**Version 1.7.0** · Food bank shift tracker · 2026-12-17 · For food bank staff
+**Version 1.8.0** · Food bank shift tracker · 2026-12-17 · For food bank staff
 
 ---
 
@@ -35,13 +35,13 @@ Station sign-ins are shared, so the app records changes by station, not by perso
 
 **[SPEC]**
 - **Download daily recap (CSV)**: laid out like the Daily Numbers Recap sheet, one row for each day from **From** to **To**, then a **Total** row. A range can cover up to 366 days.
-  - **Families** counts everyone served, including Door Dash and Helping Hands. Families who left without food are not counted.
+  - **Families** counts everyone served, including Door Dash and Helping Hands. Families who left without food are not counted, and neither are deleted cards.
   - **Bags** is TEFAP bags. **Senior** is senior boxes.
   - **Total Weight** is before returned food is taken off. **Returned** is the weight sent back. **Avg Weight** is Total Weight per Family.
   - A day with no shift shows `x`. A shift that is still open leaves its day blank, and is not in the Total row.
   - The **Month** at the top is the month of the **From** date, so choose one month at a time.
-- **Download shift totals (CSV)**: one row per shift, for a spreadsheet.
-- **Download cards (CSV)**: one row per card, including Door Dash and Helping Hands Families. Among its columns:
+- **Download shift totals (CSV)**: one row per shift, for a spreadsheet. The last column, `cards_deleted`, counts the cards staff deleted.
+- **Download cards (CSV)**: one row per card, including Door Dash and Helping Hands Families and deleted cards, whose `status` is `deleted`. Leave those rows out when adding up Families. Among its columns:
   - `cart_1`, `cart_2`, `cart_3`: the weight of each cart, in pounds;
   - `intake_initials`: the initials of the intake operator who typed in the details. Door Dash and Helping Hands cards have none.
 
@@ -58,7 +58,7 @@ A reopened shift does not close by itself overnight. Remember to close it once t
 **[SPEC]**
 - **Delete** a card entered by mistake, such as a duplicate or a typo. It appears on each card in the **Front desk** list, and in the closing warning on **Distribution**.
 - Deleting asks for confirmation, needs a connection, and only works while the shift is open.
-- Every station loses the card straight away. **Recent activity** keeps a record of what it held.
+- Every station keeps the card, struck out and marked **Deleted**, so no one wonders where its number went. It has no buttons, it is not counted, and its number is not given to another Family. **Recent activity** keeps a record of what it held.
 - For a Family who left before being served, record **Left without food** from the closing warning on **Distribution** instead. That keeps the card and counts the Family separately.
 
 **[NOTE]**

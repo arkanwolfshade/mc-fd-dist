@@ -222,10 +222,16 @@ describe("applyLiveMessage", () => {
     expect(added?.cards.map((c) => c.id)).toEqual([1, 2]);
   });
 
-  it("removes a deleted card", () => {
+  it("keeps a deleted card in its place, marked deleted", () => {
     const shift = shiftWith([card({ id: 1 }), card({ id: 2, number: 2 })]);
-    const result = applyLiveMessage(shift, { type: "card-deleted", shiftId: 1, cardId: 1 });
-    expect(result?.cards.map((c) => c.id)).toEqual([2]);
+    const result = applyLiveMessage(shift, {
+      type: "card",
+      card: card({ id: 1, revision: 2, status: "deleted" }),
+    });
+    expect(result?.cards.map((c) => [c.id, c.status])).toEqual([
+      [1, "deleted"],
+      [2, "entered"],
+    ]);
   });
 
   it("takes the status of a shift that was closed elsewhere", () => {
@@ -252,7 +258,6 @@ describe("applyLiveMessage", () => {
     expect(applyLiveMessage(shift, { type: "card", card: card({ id: 2, shiftId: 2 }) })).toBe(
       shift,
     );
-    expect(applyLiveMessage(shift, { type: "card-deleted", shiftId: 2, cardId: 1 })).toBe(shift);
     expect(applyLiveMessage(shift, { type: "batches", shiftId: 2, returnedBatches: [] })).toBe(
       shift,
     );
@@ -391,6 +396,8 @@ describe("distributionLists", () => {
     card({ id: 5, number: 5, status: "left" }),
     card({ id: 6, number: 6, status: "distributed", arrivalMethod: "DD" }),
     card({ id: 7, number: 7, status: "distributed", arrivalMethod: "HH" }),
+    card({ id: 8, number: 8, status: "deleted" }),
+    card({ id: 9, number: 9, status: "deleted", arrivalMethod: "DD" }),
   ];
   const numbers = (list: Card[]) => list.map((c) => c.number);
 
@@ -406,12 +413,22 @@ describe("distributionLists", () => {
     expect(numbers(distributionLists(cards).left)).toEqual([5]);
   });
 
+  it("lists deleted cards apart, leaving partner cards to their own panel", () => {
+    expect(numbers(distributionLists(cards).deleted)).toEqual([8]);
+  });
+
   it("finds the families still to be served or corrected at the end of a shift", () => {
     expect(numbers(distributionLists(cards).unserved)).toEqual([1, 2, 3]);
   });
 
   it("is empty for a shift with no cards", () => {
-    expect(distributionLists([])).toEqual({ queue: [], done: [], left: [], unserved: [] });
+    expect(distributionLists([])).toEqual({
+      queue: [],
+      done: [],
+      left: [],
+      deleted: [],
+      unserved: [],
+    });
   });
 });
 
@@ -430,11 +447,16 @@ describe("settleShiftLoad", () => {
     expect(settleShiftLoad(loaded, heard).cards[0]?.familySize).toBe(7);
   });
 
-  it("removes a card deleted while the shift was loading", () => {
+  it("marks a card deleted while the shift was loading", () => {
     const loaded = shiftWith([card({ id: 1 }), card({ id: 2, number: 2 })]);
-    const heard = [{ type: "card-deleted" as const, shiftId: 1, cardId: 1 }];
+    const heard = [
+      { type: "card" as const, card: card({ id: 1, revision: 2, status: "deleted" as const }) },
+    ];
 
-    expect(settleShiftLoad(loaded, heard).cards.map((c) => c.id)).toEqual([2]);
+    expect(settleShiftLoad(loaded, heard).cards.map((c) => c.status)).toEqual([
+      "deleted",
+      "entered",
+    ]);
   });
 
   it("keeps a shift closed while it was loading, and the returned items entered", () => {

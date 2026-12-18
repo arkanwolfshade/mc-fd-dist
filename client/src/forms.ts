@@ -2,6 +2,7 @@ import {
   arrivalLabel,
   breaksDoorDashRule,
   cartCount,
+  DELETED,
   DOOR_DASH_RULE,
   isPartnerMethod,
   missesOtherText,
@@ -55,9 +56,12 @@ export function untouchedSince(form: CardForm, entry: CardForm): boolean {
 
 // What the front desk shows of the shift.
 export function frontDeskView(shift: ShiftView) {
+  const cards = shift.cards.filter((card) => !isPartnerMethod(card.arrivalMethod));
   return {
     // Door Dash and Helping Hands cards are entered at Batches, not here. See ADR 0023.
-    cards: shift.cards.filter((card) => !isPartnerMethod(card.arrivalMethod)),
+    cards,
+    // A deleted card stays in the list, struck out, but is no longer one of the cards. See ADR 0050.
+    count: cards.filter((card) => card.status !== DELETED).length,
     pendingCards: shift.pendingCards.filter((card) => !isPartnerMethod(card.arrivalMethod)),
     knownInitials: [
       ...new Set(shift.cards.flatMap((card) => (card.intakeInitials ? [card.intakeInitials] : []))),
@@ -172,7 +176,8 @@ export function partnerFormView(form: PartnerForm, shift: ShiftView) {
     ...partnerSizing(form.familySize),
     partnerCards,
     pendingPartnerCards,
-    count: partnerCards.length + pendingPartnerCards.length,
+    count:
+      partnerCards.filter((card) => card.status !== DELETED).length + pendingPartnerCards.length,
   };
 }
 

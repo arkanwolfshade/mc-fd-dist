@@ -35,7 +35,7 @@ describe("roundWeight", () => {
 describe("shiftSummary", () => {
   it("returns zeros for an empty shift", () => {
     expect(shiftSummary([], [])).toEqual({
-      families: { total: 0, cards: 0, partners: 0, left: 0 },
+      families: { total: 0, cards: 0, partners: 0, left: 0, deleted: 0 },
       weight: { total: 0, cards: 0, partners: 0 },
       returnedWeight: 0,
       netWeight: 0,
@@ -71,6 +71,33 @@ describe("shiftSummary", () => {
     });
   });
 
+  it("leaves out deleted cards from every figure, and counts them separately", () => {
+    const summary = shiftSummary(
+      [
+        card({ status: "distributed", tefapBags: 2, seniorBox: true, loads: [10, null, null] }),
+        card({
+          status: "deleted",
+          tefapBags: 3,
+          seniorBox: true,
+          cheese: true,
+          loads: [5, null, null],
+        }),
+        partnerCard({ status: "deleted", loads: [40, null, null] }),
+        card({ status: "left" }),
+      ],
+      [],
+    );
+    expect(summary).toMatchObject({
+      families: { total: 1, cards: 1, partners: 0, left: 1, deleted: 2 },
+      weight: { total: 10, cards: 10, partners: 0 },
+      netWeight: 10,
+      tefapBags: 2,
+      seniorBoxes: 1,
+      cheese: 0,
+      distributedWithoutWeight: 0,
+    });
+  });
+
   it("counts each card as one family regardless of family size", () => {
     const summary = shiftSummary([card({ familySize: 5 }), card({ familySize: 2 })], []);
     expect(summary.families.cards).toBe(2);
@@ -78,7 +105,7 @@ describe("shiftSummary", () => {
 
   it("counts Door Dash and Helping Hands cards as partner Families and shows the split", () => {
     const summary = shiftSummary([card(), partnerCard(), partnerCard({ arrivalMethod: "HH" })], []);
-    expect(summary.families).toEqual({ total: 3, cards: 1, partners: 2, left: 0 });
+    expect(summary.families).toEqual({ total: 3, cards: 1, partners: 2, left: 0, deleted: 0 });
   });
 
   it("adds partner cart weight to the total and shows the split", () => {

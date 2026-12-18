@@ -83,6 +83,12 @@ describe("closeExpiredShifts", () => {
     expect(closeExpiredShifts(db, "2026-11-06").map((s) => s.id)).toEqual([old.id]);
   });
 
+  it("does not wait for a deleted card", () => {
+    const old = shift("2026-11-05");
+    createCard(db, old.id, { ...CARD, status: "deleted" });
+    expect(closeExpiredShifts(db, "2026-11-06").map((s) => s.id)).toEqual([old.id]);
+  });
+
   it("leaves today's shift open", () => {
     const today = shift("2026-11-06");
     expect(closeExpiredShifts(db, "2026-11-06")).toEqual([]);

@@ -134,18 +134,14 @@ export function Station(props: { identity: StationIdentity; onSignedOut: () => v
     change({ type: "card", card });
   }, []);
 
-  const removeCard = useCallback((shiftId: number, cardId: number) => {
-    change({ type: "card-deleted", shiftId, cardId });
-  }, []);
-
   // Admins only, and it needs a connection: a deletion is never queued. See ADR 0019.
   const deleteCard =
     identity.role === "admin"
       ? async (card: Card) => {
           setNotice("");
           try {
-            await api("DELETE", `/api/cards/${card.id}`);
-            removeCard(card.shiftId, card.id);
+            // The card stays, marked deleted, and the answer is that card. See ADR 0050.
+            applyCard(await api<Card>("DELETE", `/api/cards/${card.id}`));
           } catch (failure) {
             setNotice(errorText(failure, "Could not delete that card"));
           }
@@ -332,8 +328,13 @@ export function Station(props: { identity: StationIdentity; onSignedOut: () => v
       }
     } catch (failure) {
       if (failure instanceof ApiError && failure.body.card) {
-        applyCard(failure.body.card as Card);
-        setNotice(`Card ${card.number} was changed at another station. Please review it.`);
+        const current = failure.body.card as Card;
+        applyCard(current);
+        setNotice(
+          current.status === "deleted"
+            ? `Card ${card.number} was deleted, so it cannot be changed.`
+            : `Card ${card.number} was changed at another station. Please review it.`,
+        );
       } else {
         setNotice(errorText(failure, "Could not save that change"));
       }

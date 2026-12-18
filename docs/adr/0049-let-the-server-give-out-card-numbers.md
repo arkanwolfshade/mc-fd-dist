@@ -1,6 +1,6 @@
 # 0049. Let the server give out card numbers
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by [0050](0050-keep-deleted-cards-struck-out.md), under which a deleted card keeps its number
 - **Date:** 2026-12-17
 
 ## Context
@@ -26,13 +26,13 @@ ADR 0047 rejected server-given numbers because a card can be written while a sta
 - **Reserve a block of numbers for each desk.** No repeats even offline, but Families would receive numbers out of order, and the card stack would have to cover every block.
 - **Block saving while offline.** Simplest, but the line stops when the connection drops.
 - **Fill the lowest unused number.** Resists a stray high typed number, but hands out numbers below the top of the stack, which breaks the order cards are handed out.
-- **A counter that never goes backward.** Would never give a deleted number to a second Family. Not chosen: plain highest plus one needs no migration, and a deleted newest card is rare.
+- **A counter that never goes backward.** Would never give a deleted number to a second Family. Not chosen: plain highest plus one needs no counter, and ADR 0050 keeps a deleted card's number.
 
 ## Consequences
 
 - Two or more front desks can enter cards at once without choosing or typing numbers while online.
 - The card stack is handed out at the computers after Save, not in advance at the door.
-- Deleting the newest card lets its number be given again. If the Family already holds that card, an admin must hand them another.
+- A deleted card keeps its number (ADR 0050), so a number is never given to a second Family.
 - A mistyped high number while offline moves every later number above it until an admin corrects that card.
 - A card typed offline can still clash with a number the server gave out meanwhile. It is kept and renumbered, and the Family's card is swapped.
 - Clients from before this release still suggest numbers and no longer hear the desk count. Their saves can be refused as taken, as before, until they reload.

@@ -461,13 +461,13 @@ function adminRemovesDuplicate(scene: Scene): Step[] {
     },
     {
       station: admin,
-      say: "Confirming removes the card at every station. Recent activity keeps a record of what it held.",
+      say: "Confirming keeps the card at every station, struck out, so no one wonders where its number went. Recent activity keeps a record of what it held.",
       target: () => fdCard(4, adm).getByRole("button", { name: "Yes, delete" }),
       act: () => fdCard(4, adm).getByRole("button", { name: "Yes, delete" }).click(),
     },
     {
       station: frontDesk,
-      say: "Back at the front desk, card 4 has gone from the list.",
+      say: "Back at the front desk, card 4 is struck out and marked Deleted, and it is no longer counted.",
       target: () => fd.getByRole("heading", { name: "Cards (3)" }),
     },
   ];

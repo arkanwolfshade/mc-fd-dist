@@ -18,13 +18,13 @@ import {
 import type { Card, CardChanges, NewCard, Shift } from "./cards.js";
 import {
   ALL_ARRIVAL_METHODS,
-  ALL_CARD_STATUSES,
   breaksCheeseRule,
   breaksDoorDashRule,
   canChangeStatus,
   cartCount,
   cartRule,
   CHEESE_RULE,
+  DELETED,
   DOOR_DASH_RULE,
   fitsCarts,
   INITIALS_RULE,
@@ -32,6 +32,7 @@ import {
   missesOtherText,
   normalizeInitials,
   OTHER_TEXT_RULE,
+  SETTABLE_STATUSES,
   stillOpenRule,
   unweighedCarts,
   weighRule,
@@ -108,7 +109,7 @@ const CARD_CHANGES_BODY = {
     ...CARD_DETAIL_PROPERTIES,
     tefapBags: { type: ["integer", "null"], minimum: 0, maximum: 20 },
     intakeInitials: { type: "string", maxLength: 10 },
-    status: { type: "string", enum: ALL_CARD_STATUSES },
+    status: { type: "string", enum: SETTABLE_STATUSES },
     loads: LOADS,
   },
 } as const;
@@ -126,7 +127,6 @@ export interface CardRouteContext {
 
 export type LiveMessage =
   | { type: "card"; card: Card }
-  | { type: "card-deleted"; shiftId: number; cardId: number }
   | { type: "shift"; shift: Shift }
   | { type: "batches"; shiftId: number; returnedBatches: ReturnedBatch[] };
 
@@ -396,6 +396,10 @@ export function registerCardRoutes(app: FastifyInstance, context: CardRouteConte
       if (!checkShiftOpen(db, current.shiftId, reply)) {
         return reply;
       }
+      // A deleted card is kept as a record only. See ADR 0050.
+      if (current.status === DELETED) {
+        return reply.code(409).send({ error: "This card was deleted", card: current });
+      }
       const refusal = refuseChanges(account, current, changes);
       if (refusal) {
         return reply.code(refusal.code).send({ error: refusal.error });
@@ -417,7 +421,8 @@ export function registerCardRoutes(app: FastifyInstance, context: CardRouteConte
     },
   );
 
-  // For a card entered by mistake. The activity log keeps what it held. See ADR 0019.
+  // For a card entered by mistake. The card stays, struck out, and the activity log keeps what it
+  // held. See ADR 0019 and 0050.
   app.delete<{ Params: { id: number } }>(
     "/api/cards/:id",
     {
@@ -433,11 +438,15 @@ export function registerCardRoutes(app: FastifyInstance, context: CardRouteConte
         return reply;
       }
 
-      deleteCard(db, card.id);
+      if (card.status === DELETED) {
+        return reply.code(409).send({ error: "That card was already deleted", card });
+      }
+
+      const deleted = deleteCard(db, card.id);
       const { id: _id, ...details } = card;
       audit(request, "card.delete", { shiftId: card.shiftId, number: card.number, card: details });
-      broadcast({ type: "card-deleted", shiftId: card.shiftId, cardId: card.id });
-      return reply.code(204).send();
+      broadcast({ type: "card", card: deleted });
+      return deleted;
     },
   );
 }

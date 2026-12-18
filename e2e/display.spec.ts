@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { addCard, expect, openShift, queueCard, test } from "./fixtures.js";
+import { addCard, callBack, cardRow, expect, openShift, queueCard, test } from "./fixtures.js";
 
 // The wall display in the distribution room. See ADR 0033.
 test.use({ withDisplay: true });
@@ -58,6 +58,22 @@ test("the wall lists the queue in the order families were called, confirmed apar
 
   // A family served leaves the wall.
   await expect(group(wall, "Confirmed")).toContainText("Confirmed (1)");
+});
+
+test("the wall drops a card an admin deletes", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  const admin = await signIn("pat");
+  const wall = await signIn("wall");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 4, method: "East" });
+  await callBack(frontDesk);
+  await expect(numbers(wall, "Called")).toHaveText(["1"]);
+
+  await cardRow(admin, 1).getByRole("button", { name: "Delete" }).click();
+  await cardRow(admin, 1).getByRole("button", { name: "Yes, delete" }).click();
+
+  await expect(wall.getByText("No families are waiting")).toBeVisible();
+  await expect(wall.getByRole("main")).not.toContainText("Deleted");
 });
 
 test("the wall gives its last place to a count of those further back", async ({

@@ -147,6 +147,20 @@ describe("the queue display", () => {
       });
     });
 
+    // The wall is read by the volunteers running the carts, and a deleted card is no one's to serve.
+    it("leaves out a deleted card, whatever it was when it was deleted", async () => {
+      const shiftId = await openShift();
+      const first = await addCard(shiftId, 1);
+      const second = await addCard(shiftId, 2);
+      const calledFirst = await move(first, frontDesk, "called");
+      await move(second, frontDesk, "called");
+      await request("DELETE", `/api/cards/${calledFirst.id}`, admin);
+
+      const response = await request("GET", `/api/display?date=${DATE}`, wall);
+
+      expect(response.json().cards.map((card: { number: number }) => card.number)).toEqual([2]);
+    });
+
     it("says so when there is no shift for the date", async () => {
       const response = await request("GET", `/api/display?date=${DATE}`, wall);
       expect(response.statusCode).toBe(404);
@@ -195,6 +209,19 @@ describe("the queue display", () => {
       const message = nextMessage(socket);
 
       await move(called, frontDesk, "entered");
+
+      expect(await message).toEqual({ type: "card-deleted", shiftId, cardId: card.id });
+      socket.terminate();
+    });
+
+    it("is told to drop a card an admin deletes, without being sent the card", async () => {
+      const shiftId = await openShift();
+      const card = await addCard(shiftId, 7);
+      const called = await move(card, frontDesk, "called");
+      const socket = await app.injectWS("/api/live", { headers: { cookie: wall } });
+      const message = nextMessage(socket);
+
+      await request("DELETE", `/api/cards/${called.id}`, admin);
 
       expect(await message).toEqual({ type: "card-deleted", shiftId, cardId: card.id });
       socket.terminate();

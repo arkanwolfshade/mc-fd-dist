@@ -1,6 +1,6 @@
 # 0012. Define shift totals in one shared calculation
 
-- **Status:** Accepted; amended by [0019](0019-correcting-unserved-cards.md), which excludes families who left without food, and by [0023](0023-partner-families-carts-and-extras.md), which makes partner families cards
+- **Status:** Accepted; amended by [0019](0019-correcting-unserved-cards.md), which excludes families who left without food, by [0023](0023-partner-families-carts-and-extras.md), which makes partner families cards, and by [0050](0050-keep-deleted-cards-struck-out.md), which leaves out deleted cards and counts them on their own line
 - **Date:** 2026-11-06
 
 ## Context

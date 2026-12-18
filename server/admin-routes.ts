@@ -137,6 +137,7 @@ export function registerAdminRoutes(app: FastifyInstance, context: CardRouteCont
       summary.seniorBoxes,
       summary.cheese,
       summary.distributedWithoutWeight,
+      summary.families.deleted,
     ]);
     return reply
       .type("text/csv; charset=utf-8")
@@ -159,6 +160,7 @@ export function registerAdminRoutes(app: FastifyInstance, context: CardRouteCont
             "senior_boxes",
             "cheese",
             "distributed_without_weight",
+            "cards_deleted",
           ],
           rows,
         ),
