@@ -112,6 +112,17 @@ describe("frontDeskView", () => {
     expect(view.pendingCards.map((c) => c.number)).toEqual([4]);
   });
 
+  it("keeps a deleted card in the list, but does not count it", () => {
+    const view = frontDeskView(
+      shiftView(
+        [card({ id: 1, number: 1 }), card({ id: 2, number: 2, status: "deleted" })],
+        [pendingCard({ number: 3 })],
+      ),
+    );
+    expect(view.cards.map((c) => c.number)).toEqual([1, 2]);
+    expect(view.count).toBe(1);
+  });
+
   it("lists each set of intake initials once, in order", () => {
     const view = frontDeskView(
       shiftView([
@@ -255,6 +266,18 @@ describe("partnerFormView", () => {
     expect(view.partnerCards.map((c) => c.number)).toEqual([2]);
     expect(view.pendingPartnerCards.map((c) => c.number)).toEqual([3]);
     expect(view.count).toBe(2);
+  });
+
+  it("keeps a deleted partner card in the list, but does not count it", () => {
+    const view = partnerFormView(
+      EMPTY_PARTNER_FORM,
+      shiftView([
+        card({ id: 2, number: 2, arrivalMethod: "DD" }),
+        card({ id: 3, number: 3, arrivalMethod: "HH", status: "deleted" }),
+      ]),
+    );
+    expect(view.partnerCards.map((c) => c.number)).toEqual([2, 3]);
+    expect(view.count).toBe(1);
   });
 });
 

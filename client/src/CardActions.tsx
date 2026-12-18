@@ -14,6 +14,7 @@ const STATUS_LABELS: Record<CardStatus, string> = {
   confirmed: "Confirmed",
   distributed: "Distributed",
   left: "Left without food",
+  deleted: "Deleted",
 };
 
 export function StatusLabel(props: { status: CardStatus }) {
@@ -128,6 +129,13 @@ export function SeniorBoxAndCheese(props: {
 }
 
 // The Family's card number, drawn as the claim-check ticket they hold.
+// A card's row in a list: the one this desk saved last stands out, and a deleted one is struck
+// out. See ADR 0049 and 0050.
+export function cardRowClass(card: { id: number; status: CardStatus }, justSaved?: number): string {
+  if (card.status === "deleted") return "card-row deleted";
+  return card.id === justSaved ? "card-row made-here" : "card-row";
+}
+
 export function Ticket(props: { number: number; big?: boolean }) {
   return <span class={props.big ? "ticket big" : "ticket"}>{props.number}</span>;
 }

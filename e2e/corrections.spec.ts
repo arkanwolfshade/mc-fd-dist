@@ -122,7 +122,7 @@ test("a family who left can be recorded from the closing warning", async ({ sign
   await expect(confirm.getByRole("button", { name: "Delete" })).toHaveCount(0);
 });
 
-test("an admin deletes a card entered by mistake, and every station loses it", async ({
+test("an admin deletes a card entered by mistake, and every station keeps it, struck out", async ({
   signIn,
 }) => {
   const frontDesk = await signIn("front-desk");
@@ -140,9 +140,67 @@ test("an admin deletes a card entered by mistake, and every station loses it", a
   await expect(row).toContainText("Delete card #2? This cannot be undone.");
   await row.getByRole("button", { name: "Yes, delete" }).click();
 
-  await expect(frontDesk.getByRole("heading", { name: "Cards (1)" })).toBeVisible();
-  await expect(cardRow(frontDesk, 2)).toHaveCount(0);
-  await expect(admin.getByRole("heading", { name: "Cards (1)" })).toBeVisible();
+  // Kept for the record, in its place: struck out, named, and with nothing to press. A deleted
+  // card is not counted among the cards. See ADR 0050.
+  for (const station of [frontDesk, admin]) {
+    const kept = cardRow(station, 2);
+    await expect(kept).toHaveClass(/deleted/);
+    await expect(kept.locator(".status")).toHaveText("Deleted");
+    await expect(kept.locator(".who")).toHaveCSS("text-decoration-line", "line-through");
+    await expect(kept.getByRole("button")).toHaveCount(0);
+    await expect(station.getByRole("heading", { name: "Cards (1)" })).toBeVisible();
+  }
+
+  await frontDesk.getByRole("button", { name: "Totals", exact: true }).click();
+  await expect(totalsRow(frontDesk, "Deleted cards")).toContainText("1");
+  await expect(totalsRow(frontDesk, "Total # of families")).toContainText("1");
+});
+
+test("a deleted card leaves Distribution's queue and is listed there, struck out", async ({
+  signIn,
+}) => {
+  const frontDesk = await signIn("front-desk");
+  const distribution = await signIn("distribution");
+  const admin = await signIn("pat");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 3, method: "Bus" });
+  await callBack(frontDesk);
+  await expect(distribution.getByRole("heading", { name: "Queue (1)" })).toBeVisible();
+
+  await cardRow(admin, 1).getByRole("button", { name: "Delete" }).click();
+  await cardRow(admin, 1).getByRole("button", { name: "Yes, delete" }).click();
+
+  await expect(distribution.getByRole("heading", { name: "Queue (0)" })).toBeVisible();
+  const kept = distribution.locator(".cards > li.deleted");
+  await expect(kept).toHaveCount(1);
+  await expect(kept).toContainText("Deleted");
+  await expect(kept.getByRole("button")).toHaveCount(0);
+  await expect(cardRow(frontDesk, 1).locator(".status")).toHaveText("Deleted");
+
+  // The shift can close with it there: a deleted card is not waiting.
+  await distribution.getByRole("button", { name: "Close shift" }).click();
+  await expect(distribution.locator(".confirm")).not.toContainText("still waiting");
+});
+
+test("a change to a card an admin deleted meanwhile is refused, and the card shows as deleted", async ({
+  signIn,
+}) => {
+  // This desk's live updates are dropped, so it is not told of the delete.
+  const frontDesk = await signIn("front-desk", { muteLive: true });
+  const admin = await signIn("pat");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 3, method: "Bus" });
+  await expect(cardRow(admin, 1)).toBeVisible();
+
+  await cardRow(admin, 1).getByRole("button", { name: "Delete" }).click();
+  await cardRow(admin, 1).getByRole("button", { name: "Yes, delete" }).click();
+  await expect(cardRow(admin, 1)).toHaveClass(/deleted/);
+
+  await callBack(frontDesk);
+  await expect(frontDesk.locator(".error")).toContainText(
+    "Card 1 was deleted, so it cannot be changed.",
+  );
+  await expect(cardRow(frontDesk, 1)).toHaveClass(/deleted/);
 });
 
 test("an admin can delete from the closing warning", async ({ signIn }) => {

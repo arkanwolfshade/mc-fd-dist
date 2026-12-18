@@ -4,6 +4,7 @@ import { ARRIVAL_METHODS, arrivalLabel, tefapBags } from "../../server/rules.js"
 import { errorText } from "./api.js";
 import {
   cardDetails,
+  cardRowClass,
   CorrectDetails,
   DeleteCardButton,
   Family,
@@ -61,7 +62,7 @@ export function FrontDesk(props: {
 
   const { number, familySize, method, initials, typedInitials, seniorBox, cheese, other } = form;
   const size = Number(familySize);
-  const { cards, pendingCards, knownInitials } = frontDeskView(shift);
+  const { cards, count, pendingCards, knownInitials } = frontDeskView(shift);
   const typed = Number(number) || null;
   // Typed from the stack while offline, since only the server can give a number.
   const showNumberField = !numbering.connected || number !== "";
@@ -238,7 +239,7 @@ export function FrontDesk(props: {
       </form>
 
       <section class="panel">
-        <h2>Cards ({cards.length})</h2>
+        <h2>Cards ({count})</h2>
         <ul class="cards">
           {pendingCards.map((card) => (
             <li class="card-row pending-card" key={card.id}>
@@ -252,7 +253,7 @@ export function FrontDesk(props: {
             </li>
           ))}
           {[...cards].reverse().map((card) => (
-            <li class={card.id === justSaved ? "card-row made-here" : "card-row"} key={card.id}>
+            <li class={cardRowClass(card, justSaved)} key={card.id}>
               <Ticket number={card.number} />
               <Family card={card} />
               <StatusLabel status={card.status} />
@@ -277,7 +278,9 @@ export function FrontDesk(props: {
                     Undo call back<ScreenReaderText> card {card.number}</ScreenReaderText>
                   </button>
                 )}
-                {onDelete && <DeleteCardButton card={card} onDelete={onDelete} />}
+                {onDelete && card.status !== "deleted" && (
+                  <DeleteCardButton card={card} onDelete={onDelete} />
+                )}
               </span>
               {correcting === card.id && card.status === "entered" && (
                 <CorrectDetails

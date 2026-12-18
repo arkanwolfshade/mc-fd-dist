@@ -8,6 +8,7 @@ import {
   inDistributionQueue,
   isPartnerMethod,
   unweighedCarts,
+  WAITING_STATUSES,
   weighRule,
 } from "../../server/rules.js";
 import { ApiError } from "./api.js";
@@ -33,12 +34,6 @@ export function applyLiveMessage(shift: KnownShift, message: LiveMessage): Known
     return applyToShift(shift, message.card.shiftId, (current) => ({
       ...current,
       cards: mergeCard(current.cards, message.card),
-    }));
-  }
-  if (message.type === "card-deleted") {
-    return applyToShift(shift, message.shiftId, (current) => ({
-      ...current,
-      cards: current.cards.filter((card) => card.id !== message.cardId),
     }));
   }
   if (message.type === "shift") {
@@ -165,8 +160,12 @@ export function distributionLists(cards: Card[]) {
       (card) => card.status === "distributed" && !isPartnerMethod(card.arrivalMethod),
     ),
     left: cards.filter((card) => card.status === "left"),
+    // Kept, struck out, for the record. Partner cards stay in their own panel. See ADR 0050.
+    deleted: cards.filter(
+      (card) => card.status === "deleted" && !isPartnerMethod(card.arrivalMethod),
+    ),
     // Still counted as families, but at the end of a shift each one needs correcting.
-    unserved: cards.filter((card) => card.status !== "distributed" && card.status !== "left"),
+    unserved: cards.filter((card) => WAITING_STATUSES.includes(card.status)),
   };
 }
 

@@ -115,6 +115,14 @@ describe("admin and closing routes", () => {
       expect(response.statusCode).toBe(200);
     });
 
+    it("does not make a shift wait for a deleted card", async () => {
+      const shiftId = await openShift("2026-11-07");
+      const card = await addCard(shiftId);
+      await request("DELETE", `/api/cards/${card.id}`, admin);
+      const response = await request("POST", `/api/shifts/${shiftId}/close`, distribution);
+      expect(response.statusCode).toBe(200);
+    });
+
     it("refuses to reopen a shift while another is open, naming its day", async () => {
       const earlier = await openShift("2026-11-07");
       await request("POST", `/api/shifts/${earlier}/close`, admin);
@@ -278,6 +286,35 @@ describe("admin and closing routes", () => {
         "families_total,families_cards,families_partners,families_left,weight_total",
       );
       expect(row).toMatch(/^2026-11-07,open,1,1,0,1,/);
+    });
+
+    // Last, so that a report read by column position keeps its columns. See ADR 0050.
+    it("exports deleted cards in their own, last column, and not as families", async () => {
+      const shiftId = await openShift("2026-11-07");
+      await addCard(shiftId);
+      const mistake = await addCard(shiftId, { number: 2 });
+      await request("DELETE", `/api/cards/${mistake.id}`, admin);
+      const response = await request(
+        "GET",
+        "/api/admin/reports/shifts.csv?from=2026-11-01&to=2026-11-30",
+        admin,
+      );
+      const [header, row] = response.body.split("\r\n");
+      expect(header).toMatch(/,distributed_without_weight,cards_deleted$/);
+      expect(row).toMatch(/^2026-11-07,open,1,1,0,0,/);
+      expect(row).toMatch(/,1$/);
+    });
+
+    it("keeps deleted cards in the cards CSV, marked as deleted", async () => {
+      const shiftId = await openShift("2026-11-07");
+      const mistake = await addCard(shiftId);
+      await request("DELETE", `/api/cards/${mistake.id}`, admin);
+      const response = await request(
+        "GET",
+        "/api/admin/reports/cards.csv?from=2026-11-01&to=2026-11-30",
+        admin,
+      );
+      expect(response.body.split("\r\n")[1]).toContain(",deleted,");
     });
 
     it("exports cards as a CSV and guards free text against formulas", async () => {

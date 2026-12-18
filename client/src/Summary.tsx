@@ -23,6 +23,7 @@ function totalsRows(summary: ReturnType<typeof shiftSummary>): TotalsRow[] {
       detailOf: "Families",
     },
     { key: "left", label: "Left without food", value: families.left },
+    { key: "deleted", label: "Deleted cards", value: families.deleted },
     { key: "weight", label: "Total weight", value: `${weight.total} lb` },
     { key: "weight-cards", label: "Cards", value: `${weight.cards} lb`, detailOf: "Weight" },
     {

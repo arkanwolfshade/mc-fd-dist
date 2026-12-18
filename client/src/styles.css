@@ -839,6 +839,20 @@ fieldset .info-from > label {
   background: var(--ticket-tint);
 }
 
+/* A deleted card stays in the list for the record: struck out and faded, with nothing to press.
+   The status word beside it is left readable. */
+.card-row.deleted .ticket,
+.card-row.deleted .who {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.card-row.deleted .ticket {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--muted);
+}
+
 /* Help */
 .help {
   display: flex;

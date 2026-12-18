@@ -21,6 +21,47 @@ describe("openDatabase", () => {
     }
   });
 
+  // A card with a value in every column, none of them the default.
+  const CARD = {
+    id: 3,
+    shift_id: 1,
+    client_id: "a",
+    number: 7,
+    family_size: 6,
+    arrival_method: "Bus",
+    senior_box: 1,
+    cheese: 1,
+    other: "Needs help to the car",
+    tefap_bags: 3,
+    tefap_override: 1,
+    status: "distributed",
+    load_1: 12.5,
+    load_2: 8,
+    load_3: 4,
+    revision: 5,
+    extras_added: 1,
+    extras_note: "Deli",
+    intake_initials: "AB",
+    called_order: 2,
+  };
+
+  // The card table's columns, indexes, foreign keys and CHECK constraints.
+  function cardSchema(db: Database) {
+    const { sql } = db.prepare("SELECT sql FROM sqlite_master WHERE name = 'card'").get() as {
+      sql: string;
+    };
+    const indexes = db.pragma("index_list(card)") as { name: string }[];
+    return {
+      columns: db.pragma("table_info(card)"),
+      indexes: indexes.map((index) => ({
+        ...index,
+        columns: db.pragma(`index_info(${index.name})`),
+      })),
+      foreignKeys: db.pragma("foreign_key_list(card)"),
+      checks: sql.replace(/\s+/g, " ").match(/CHECK \((?:[^()]|\([^()]*\))*\)/g),
+    };
+  }
+
   it("uses WAL mode for a database file", () => {
     const db = openDatabase(tempPath());
     expect(db.pragma("journal_mode", { simple: true })).toBe("wal");
@@ -158,7 +199,7 @@ describe("openDatabase", () => {
       const path = tempPath();
       const old = new Sqlite(path);
       old.pragma("foreign_keys = ON");
-      const before = MIGRATIONS.slice(0, MIGRATIONS.length - 1);
+      const before = MIGRATIONS.slice(0, 9);
       before.forEach((migration) =>
         typeof migration === "string" ? old.exec(migration) : migration(old),
       );
@@ -287,30 +328,6 @@ describe("openDatabase", () => {
   });
 
   describe("when a database from before Other as a location or transport is upgraded", () => {
-    // A card with a value in every column, none of them the default.
-    const CARD = {
-      id: 3,
-      shift_id: 1,
-      client_id: "a",
-      number: 7,
-      family_size: 6,
-      arrival_method: "Bus",
-      senior_box: 1,
-      cheese: 1,
-      other: "Needs help to the car",
-      tefap_bags: 3,
-      tefap_override: 1,
-      status: "distributed",
-      load_1: 12.5,
-      load_2: 8,
-      load_3: 4,
-      revision: 5,
-      extras_added: 1,
-      extras_note: "Deli",
-      intake_initials: "AB",
-      called_order: 2,
-    };
-
     function databaseAtVersion8(): string {
       const path = tempPath();
       const old = new Sqlite(path);
@@ -328,23 +345,6 @@ describe("openDatabase", () => {
         .run(CARD);
       old.close();
       return path;
-    }
-
-    // The card table's columns, indexes, foreign keys and CHECK constraints.
-    function cardSchema(db: Database) {
-      const { sql } = db.prepare("SELECT sql FROM sqlite_master WHERE name = 'card'").get() as {
-        sql: string;
-      };
-      const indexes = db.pragma("index_list(card)") as { name: string }[];
-      return {
-        columns: db.pragma("table_info(card)"),
-        indexes: indexes.map((index) => ({
-          ...index,
-          columns: db.pragma(`index_info(${index.name})`),
-        })),
-        foreignKeys: db.pragma("foreign_key_list(card)"),
-        checks: sql.replace(/\s+/g, " ").match(/CHECK \((?:[^()]|\([^()]*\))*\)/g),
-      };
     }
 
     it("keeps every card, with every value", () => {
@@ -365,7 +365,10 @@ describe("openDatabase", () => {
       db.close();
       expect(after).toEqual({
         ...before,
-        checks: before.checks?.map((check) => check.replace("'HH')", "'HH', 'Other')")),
+        // The later upgrade to keep deleted cards changes the status check as well.
+        checks: before.checks?.map((check) =>
+          check.replace("'HH')", "'HH', 'Other')").replace("'left')", "'left', 'deleted')"),
+        ),
       });
     });
 
@@ -377,6 +380,58 @@ describe("openDatabase", () => {
       );
       expect(() => insert.run("o", 8, "Other")).not.toThrow();
       expect(() => insert.run("x", 9, "Taxi")).toThrow("CHECK constraint failed");
+      db.close();
+    });
+  });
+
+  describe("when a database from before deleted cards were kept is upgraded", () => {
+    function databaseAtVersion10(): string {
+      const path = tempPath();
+      const old = new Sqlite(path);
+      old.pragma("foreign_keys = ON");
+      MIGRATIONS.slice(0, 10).forEach((migration) =>
+        typeof migration === "string" ? old.exec(migration) : migration(old),
+      );
+      old.pragma("user_version = 10");
+      old.prepare("INSERT INTO shift (date) VALUES ('2026-11-07')").run();
+      const columns = Object.keys(CARD);
+      old
+        .prepare(
+          `INSERT INTO card (${columns.join(", ")}) VALUES (${columns.map((c) => `@${c}`).join(", ")})`,
+        )
+        .run(CARD);
+      old.close();
+      return path;
+    }
+
+    it("keeps every card, with every value", () => {
+      const db = openDatabase(databaseAtVersion10());
+      const cards = db.prepare("SELECT * FROM card").all();
+      db.close();
+      expect(cards).toEqual([CARD]);
+    });
+
+    it("changes nothing in the card table but the allowed statuses", () => {
+      const path = databaseAtVersion10();
+      const old = new Sqlite(path);
+      const before = cardSchema(old);
+      old.close();
+
+      const db = openDatabase(path);
+      const after = cardSchema(db);
+      db.close();
+      expect(after).toEqual({
+        ...before,
+        checks: before.checks?.map((check) => check.replace("'left')", "'left', 'deleted')")),
+      });
+    });
+
+    it("accepts the deleted status, and still rejects unknown ones", () => {
+      const db = openDatabase(databaseAtVersion10());
+      expect(() => db.prepare("UPDATE card SET status = 'deleted'").run()).not.toThrow();
+      expect(() => db.prepare("UPDATE card SET status = 'lost'").run()).toThrow(
+        "CHECK constraint failed",
+      );
       db.close();
     });
   });

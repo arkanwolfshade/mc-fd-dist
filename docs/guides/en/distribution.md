@@ -1,5 +1,5 @@
 # Distribution guide
-**Version 1.11.0** · Food bank shift tracker · 2026-12-17 · For distribution volunteers
+**Version 1.12.0** · Food bank shift tracker · 2026-12-17 · For distribution volunteers
 
 ---
 
@@ -89,7 +89,7 @@ Fix: Weigh the cart, enter its weight, then tap **Mark distributed** again. Ther
 - Recorded by mistake? Tap **Undo** on that card. It goes back to the front desk, which taps **Call back** again when the Family is ready.
 
 **[NOTE]**
-Only distribution and staff can record this. A card entered by mistake, such as a duplicate, is different: ask staff to delete it.
+Only distribution and staff can record this. A card entered by mistake, such as a duplicate, is different: ask staff to delete it. A deleted card leaves the queue and stays in the **Distributed** list, struck out and marked **Deleted**. It is not counted, its number is not given to another Family, and it can't be changed.
 
 ---
 
@@ -138,6 +138,7 @@ Fix: Check the number on the Family's card, type the right one in **Card #**, th
 |---|---|
 | Total # of Families | Cards entered at the front desk, plus Door Dash and Helping Hands Families. Families who left without food are not included |
 | Left without food | Cards recorded as leaving without food |
+| Deleted cards | Cards staff deleted as mistakes. They are in no other total |
 | Total weight | Cart weights of every Family, with Door Dash and Helping Hands shown on their own line |
 | Total return weight | All returned weights |
 | Net weight | Total weight minus return weight |

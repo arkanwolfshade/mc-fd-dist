@@ -47,7 +47,7 @@ export function Distribution(props: {
     afterRender(() => (asking ? keepOpen : closeButton).current?.focus());
   }
   const { cards } = shift;
-  const { queue, done, left, unserved } = distributionLists(cards);
+  const { queue, done, left, deleted, unserved } = distributionLists(cards);
 
   return (
     // The queue is the work of the whole shift, so on a wide screen it gets the wide column and
@@ -69,7 +69,7 @@ export function Distribution(props: {
       <div class="side-panels">
         <section class="panel">
           <h2>Distributed ({done.length})</h2>
-          {done.length + left.length === 0 && (
+          {done.length + left.length + deleted.length === 0 && (
             <p class="notice">Families marked distributed or left without food are listed here.</p>
           )}
           <ul class="cards">
@@ -97,6 +97,14 @@ export function Distribution(props: {
                     Undo<ScreenReaderText> left without food, card {card.number}</ScreenReaderText>
                   </button>
                 </span>
+              </li>
+            ))}
+            {/* Kept for the record, struck out, with nothing to press. See ADR 0050. */}
+            {deleted.map((card) => (
+              <li class="card-row deleted" key={card.id}>
+                <Ticket number={card.number} />
+                <Family card={card} />
+                <StatusLabel status={card.status} />
               </li>
             ))}
           </ul>

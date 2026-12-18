@@ -211,6 +211,16 @@ describe("canChangeStatus", () => {
     expect(canChangeStatus("distribution", "left", "distributed")).toBe(false);
   });
 
+  // A deleted card is kept as a record only (ADR 0050): no role moves it, and nothing moves to it.
+  it("lets no one move a deleted card, or move a card to deleted", () => {
+    for (const role of ["front_desk", "distribution", "admin"] as const) {
+      expect(canChangeStatus(role, "deleted", "entered")).toBe(false);
+      expect(canChangeStatus(role, "deleted", "left")).toBe(false);
+      expect(canChangeStatus(role, "entered", "deleted")).toBe(false);
+      expect(canChangeStatus(role, "left", "deleted")).toBe(false);
+    }
+  });
+
   it("lets an admin make any single step", () => {
     expect(canChangeStatus("admin", "entered", "called")).toBe(true);
     expect(canChangeStatus("admin", "called", "confirmed")).toBe(true);

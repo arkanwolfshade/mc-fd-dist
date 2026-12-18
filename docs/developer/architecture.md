@@ -1,5 +1,5 @@
 # Architecture
-**Version 1.13.0** · mc-fd-dist · 2026-12-17 · For developers
+**Version 1.14.0** · mc-fd-dist · 2026-12-17 · For developers
 
 ---
 
@@ -103,7 +103,7 @@ The tables and what each holds:
 **[SPEC]**
 - Migrations live in `MIGRATIONS` in `server/db.ts`. Each entry's position is its schema version, stored in `user_version`.
 - Never edit or reorder a released migration. Add a new one.
-- SQLite cannot change a CHECK constraint, so changing one means rebuilding the table, as migrations 5, 6 and 9 do for `card`.
+- SQLite cannot change a CHECK constraint, so changing one means rebuilding the table, as migrations 5, 6, 9 and 11 do for `card`.
 - Migration 6 drops `partner_batch`, and refuses to run while it holds any rows (ADR 0023).
 
 ---
@@ -121,6 +121,8 @@ The tables and what each holds:
 - Records are created with a client-generated `clientId`. Repeating a create returns the existing record, so retries never duplicate.
 - Status moves one step at a time: entered, called, confirmed, distributed (ADR 0010).
 - Off that path, distribution or an admin can record "left", left without food, on any card not yet distributed. Admins can delete a card while its shift is open (ADR 0019).
+- A deleted card is kept with the status `deleted`, and the delete route answers with that card, which is broadcast as an ordinary card message. It is final: every change is refused with `409` and the card, and `canChangeStatus` allows no move to or from it. Its number is never given again. The totals leave it out and count it as `families.deleted` (ADR 0050).
+- The wall display is sent a deleted card as gone, like any card that leaves the queue.
 
 ---
 

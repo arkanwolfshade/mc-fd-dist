@@ -167,8 +167,10 @@ export function findCard(db: Database, id: number): Card | null {
   return row ? toCard(row) : null;
 }
 
-export function deleteCard(db: Database, id: number): void {
-  db.prepare("DELETE FROM card WHERE id = ?").run(id);
+// The card stays, marked deleted, with its number. See ADR 0050.
+export function deleteCard(db: Database, id: number): Card {
+  db.prepare("UPDATE card SET status = 'deleted', revision = revision + 1 WHERE id = ?").run(id);
+  return findCard(db, id) as Card;
 }
 
 export function findCardByClientId(db: Database, clientId: string): Card | null {

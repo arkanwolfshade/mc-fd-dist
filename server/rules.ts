@@ -4,7 +4,12 @@ import type { Role } from "./accounts.js";
 export const CARD_STATUSES = ["entered", "called", "confirmed", "distributed"] as const;
 // Off the path: the family left without being served. See ADR 0019.
 export const LEFT = "left";
-export const ALL_CARD_STATUSES = [...CARD_STATUSES, LEFT] as const;
+// A card an admin removed. It stays in the record, struck out, and no one changes it again. See
+// ADR 0050.
+export const DELETED = "deleted";
+export const ALL_CARD_STATUSES = [...CARD_STATUSES, LEFT, DELETED] as const;
+// What a request may set: a card becomes deleted only through the delete route.
+export const SETTABLE_STATUSES = [...CARD_STATUSES, LEFT] as const;
 export type CardStatus = (typeof ALL_CARD_STATUSES)[number];
 
 // The Family's location or transport, chosen at the front desk.
@@ -201,6 +206,7 @@ const STATUSES_BY_ROLE: Record<Role, readonly CardStatus[]> = {
 };
 
 export function canChangeStatus(role: Role, from: CardStatus, to: CardStatus): boolean {
+  if (from === DELETED || to === DELETED) return false;
   const canRecordLeaving = role === "distribution" || role === "admin";
   // Any time before the family is served. Undoing it returns the card to the front desk, so
   // that only the front desk can call the family forward again.
