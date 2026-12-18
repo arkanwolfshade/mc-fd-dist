@@ -142,7 +142,7 @@ test("each Admin panel has a help popout", async ({ signIn }) => {
   await admin.getByRole("button", { name: "Admin", exact: true }).click();
   for (const [title, words] of [
     ["Reports and past shifts", "The shifts of this month so far"],
-    ["Sign-ins for staff and stations", "You cannot remove yourself"],
+    ["Sign-ins for staff and stations", "You cannot turn off or remove yourself"],
     ["The record of changes", "which station or admin made them"],
   ] as const) {
     await admin.getByRole("button", { name: `Help: ${title}`, exact: true }).click();
@@ -243,10 +243,11 @@ test("an admin adds and removes another admin", async ({ signIn }) => {
   const admin = await signIn("pat");
   await admin.getByRole("button", { name: "Admin", exact: true }).click();
 
-  const form = admin.locator("form", { hasText: "Add admin" });
+  const form = admin.locator("form", { hasText: "Add account" });
   await form.getByLabel("Username").fill("sam");
   await form.getByLabel("Password").fill(NEW_PASSWORD);
-  await form.getByRole("button", { name: "Add admin" }).click();
+  await form.getByLabel("Admin", { exact: true }).check();
+  await form.getByRole("button", { name: "Add account" }).click();
 
   const row = admin.locator(".account").filter({ hasText: "sam" });
   await expect(row).toBeVisible();
@@ -254,16 +255,78 @@ test("an admin adds and removes another admin", async ({ signIn }) => {
   await row.getByRole("button", { name: "Yes, remove" }).click();
   await expect(row).toHaveCount(0);
 
-  // An admin cannot remove their own account, and station logins have no Remove button.
-  await expect(
-    admin.locator(".account").filter({ hasText: "pat" }).getByRole("button", { name: "Remove" }),
-  ).toHaveCount(0);
-  await expect(
-    admin
-      .locator(".account")
-      .filter({ hasText: "front-desk" })
-      .getByRole("button", { name: "Remove" }),
-  ).toHaveCount(0);
+  // An admin cannot remove or turn off their own account.
+  const own = admin.locator(".account").filter({ hasText: "pat" });
+  await expect(own.getByRole("button", { name: "Remove" })).toHaveCount(0);
+  await expect(own.getByRole("button", { name: "Turn off" })).toHaveCount(0);
+});
+
+// On a new installation only the first admin is made on the server. That admin sets up the rest.
+test("an admin sets up a station login that then signs in", async ({ signIn }) => {
+  const admin = await signIn("pat");
+  await admin.getByRole("button", { name: "Admin", exact: true }).click();
+
+  const form = admin.locator("form", { hasText: "Add account" });
+  await form.getByLabel("Username").fill("tablet-2");
+  await form.getByLabel("Password").fill(NEW_PASSWORD);
+
+  // No role is chosen for them, so a wrong one is never added by default.
+  for (const option of ["Front desk", "Distribution", "Wall display", "Admin"]) {
+    await expect(form.getByLabel(option, { exact: true })).not.toBeChecked();
+  }
+  await form.getByRole("button", { name: "Add account" }).click();
+  await expect(admin.locator(".account")).toHaveCount(3);
+  const missing = await form
+    .getByLabel("Front desk", { exact: true })
+    .evaluate((radio: HTMLInputElement) => radio.validity.valueMissing);
+  expect(missing).toBe(true);
+
+  await form.getByLabel("Distribution", { exact: true }).check();
+  await form.getByRole("button", { name: "Add account" }).click();
+  const row = admin.locator(".account").filter({ hasText: "tablet-2" });
+  await expect(row).toContainText("Distribution");
+  await expect(form.getByLabel("Distribution", { exact: true })).not.toBeChecked();
+
+  const tablet = await signIn("tablet-2", { password: NEW_PASSWORD });
+  await expect(tablet.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(tablet.getByRole("button", { name: "Distribution" })).toBeVisible();
+  await expect(tablet.getByRole("button", { name: "Admin", exact: true })).toHaveCount(0);
+});
+
+test("turning an account off signs it out, and turning it on lets it back in", async ({
+  signIn,
+}) => {
+  const frontDesk = await signIn("front-desk");
+  const admin = await signIn("pat");
+  await openShift(frontDesk);
+  await admin.getByRole("button", { name: "Admin", exact: true }).click();
+
+  // It has acted, so the activity log names it: it can be turned off, not removed.
+  const row = admin.locator(".account").filter({ hasText: "front-desk" });
+  await expect(row.getByRole("button", { name: "Remove" })).toHaveCount(0);
+  await row.getByRole("button", { name: "Turn off" }).click();
+  await expect(row).toContainText(
+    "Turn off front-desk? Every device signed in to it is signed out.",
+  );
+  await row.getByRole("button", { name: "Yes, turn off" }).click();
+  await expect(row).toContainText("Turned off");
+
+  await expect(frontDesk.getByLabel("Username")).toBeVisible({ timeout: 15000 });
+  await frontDesk.getByLabel("Username").fill("front-desk");
+  await frontDesk.getByLabel("Password").fill(PASSWORD);
+  await frontDesk.getByRole("button", { name: "Sign in" }).click();
+  await expect(frontDesk.locator(".error")).toHaveText("This account is turned off. Ask an admin.");
+
+  // A wrong password is not told that the account exists.
+  await frontDesk.getByLabel("Password").fill("not-the-password-1");
+  await frontDesk.getByRole("button", { name: "Sign in" }).click();
+  await expect(frontDesk.locator(".error")).toHaveText("Incorrect username or password");
+
+  await row.getByRole("button", { name: "Turn on" }).click();
+  await expect(row).not.toContainText("Turned off");
+  await frontDesk.getByLabel("Password").fill(PASSWORD);
+  await frontDesk.getByRole("button", { name: "Sign in" }).click();
+  await expect(frontDesk.getByRole("button", { name: "Sign out" })).toBeVisible();
 });
 
 test("recent activity shows which station made each change", async ({ signIn }) => {

@@ -157,7 +157,7 @@ interface Scene {
   finish: Locator;
   closing: Locator;
   reports: Locator;
-  newAdmin: Locator;
+  newAccount: Locator;
   samRow: Locator;
   signIn: (station: Station, username: string, say: string) => Step;
   stationSignIn: string;
@@ -699,7 +699,7 @@ function closingTheShift(scene: Scene): Step[] {
 
 // The admin screen.
 function adminScreen(scene: Scene): Step[] {
-  const { admin, adm, type, reports, newAdmin, samRow } = scene;
+  const { admin, adm, type, reports, newAccount, samRow } = scene;
   return [
     {
       station: admin,
@@ -718,12 +718,13 @@ function adminScreen(scene: Scene): Step[] {
     },
     {
       station: admin,
-      say: "Admins manage sign-ins. Here a new admin, sam, is added.",
-      target: () => newAdmin,
+      say: "Admins manage sign-ins, and choose the role of each new one. Here a new admin, sam, is added.",
+      target: () => newAccount,
       act: async () => {
-        await type(newAdmin.getByLabel("Username"), "sam");
-        await newAdmin.getByLabel("Password").fill(randomBytes(12).toString("base64url"));
-        await newAdmin.getByRole("button", { name: "Add admin" }).click();
+        await type(newAccount.getByLabel("Username"), "sam");
+        await newAccount.getByLabel("Password").fill(randomBytes(12).toString("base64url"));
+        await newAccount.getByLabel("Admin", { exact: true }).check();
+        await newAccount.getByRole("button", { name: "Add account" }).click();
         await expect(samRow).toBeVisible();
       },
     },
@@ -740,7 +741,7 @@ function adminScreen(scene: Scene): Step[] {
     },
     {
       station: admin,
-      say: "Remove takes away an admin who no longer needs access. Nobody can remove themselves.",
+      say: "Remove takes away an account that was never used. One that has been used is turned off instead, which signs it out everywhere. Nobody can remove themselves.",
       target: () => samRow.getByRole("button", { name: "Remove" }),
       act: async () => {
         await samRow.getByRole("button", { name: "Remove" }).click();
@@ -751,7 +752,10 @@ function adminScreen(scene: Scene): Step[] {
     {
       station: admin,
       say: "Recent activity shows which station or admin made each change.",
-      target: () => adm.locator("section.panel", { hasText: "Recent activity" }),
+      target: () =>
+        adm
+          .locator("section.panel")
+          .filter({ has: adm.getByRole("heading", { name: "Recent activity" }) }),
     },
   ];
 }
@@ -818,8 +822,10 @@ async function run(
   const finish = dist.locator("section.panel", { hasText: "Finish" });
   const closing = dist.locator(".confirm");
   const reports = adm.locator("section.panel", { hasText: "Shifts and reports" });
-  const accounts = adm.locator("section.panel", { hasText: "Accounts" });
-  const newAdmin = accounts.locator("form", { hasText: "Add admin" });
+  const accounts = adm
+    .locator("section.panel")
+    .filter({ has: adm.getByRole("heading", { name: "Accounts" }) });
+  const newAccount = accounts.locator("form", { hasText: "Add account" });
   const samRow = accounts.locator(".account").filter({ hasText: "sam" });
   // Set when the card typed during the Wi-Fi dropout is saved on the device.
   const offline = { number: 0 };
@@ -857,7 +863,7 @@ async function run(
     finish,
     closing,
     reports,
-    newAdmin,
+    newAccount,
     samRow,
     signIn,
     stationSignIn,

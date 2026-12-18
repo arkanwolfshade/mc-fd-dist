@@ -213,6 +213,9 @@ export const MIGRATIONS: readonly Migration[] = [
   DROP TABLE card;
   ALTER TABLE card_new RENAME TO card;
   `,
+  // An account an admin has turned off keeps its row, so that the name in the activity log still
+  // means one account. Adding a column leaves the sessions alone. See ADR 0007.
+  `ALTER TABLE account ADD COLUMN disabled INTEGER NOT NULL DEFAULT 0;`,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

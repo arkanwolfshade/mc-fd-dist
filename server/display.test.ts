@@ -290,6 +290,7 @@ describe("the queue display", () => {
       ["POST", "/api/admin/accounts"],
       ["DELETE", "/api/admin/accounts/front-desk"],
       ["PUT", "/api/admin/accounts/front-desk/password"],
+      ["PUT", "/api/admin/accounts/front-desk/disabled"],
       ["GET", "/api/admin/audit"],
     ];
     const ALLOWED: [Method, string][] = [

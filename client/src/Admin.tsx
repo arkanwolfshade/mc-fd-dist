@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import type { AccountListing, Role } from "../../server/accounts.js";
 import type { AuditEntry } from "../../server/audit.js";
 import type { ShiftSummary } from "../../server/summary.js";
 import { api, errorText } from "./api.js";
@@ -6,6 +7,18 @@ import { ConfirmButton, ErrorMessage, ScreenReaderText } from "./Controls.js";
 import { HelpPopout } from "./HelpPopout.js";
 import { dayInWords, isoDate } from "./state.js";
 import type { Identity, Shift } from "./types.js";
+
+// The roles an admin can give a new account, in the order the form lists them.
+const ROLE_OPTIONS: { role: Role; label: string }[] = [
+  { role: "front_desk", label: "Front desk" },
+  { role: "distribution", label: "Distribution" },
+  { role: "display", label: "Wall display" },
+  { role: "admin", label: "Admin" },
+];
+
+function roleLabel(role: Role): string {
+  return ROLE_OPTIONS.find((option) => option.role === role)?.label ?? role;
+}
 
 export function Admin(props: { identity: Identity }) {
   const [activityVersion, setActivityVersion] = useState(0);
@@ -154,28 +167,30 @@ function CsvLinks(props: { range: string }) {
 }
 
 function Accounts(props: { identity: Identity; onChanged: () => void }) {
-  const [accounts, setAccounts] = useState<Identity[]>([]);
+  const [accounts, setAccounts] = useState<AccountListing[]>([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [role, setRole] = useState<Role | "">("");
 
   async function load() {
-    setAccounts(await api<Identity[]>("GET", "/api/admin/accounts"));
+    setAccounts(await api<AccountListing[]>("GET", "/api/admin/accounts"));
   }
 
   useEffect(() => {
     load().catch((failure) => setError(errorText(failure, "That did not work")));
   }, []);
 
-  async function addAdmin(event: Event) {
+  async function addAccount(event: Event) {
     event.preventDefault();
     setError("");
     setMessage("");
     try {
-      await api("POST", "/api/admin/accounts", { username, password });
+      await api("POST", "/api/admin/accounts", { username, password, role });
       setUsername("");
       setPassword("");
+      setRole("");
       await load();
       props.onChanged();
     } catch (failure) {
@@ -203,7 +218,7 @@ function Accounts(props: { identity: Identity; onChanged: () => void }) {
               setMessage(`Password changed for ${account.username}`);
               props.onChanged();
             }}
-            onRemoved={async () => {
+            onChanged={async () => {
               setError("");
               await load();
               props.onChanged();
@@ -211,7 +226,7 @@ function Accounts(props: { identity: Identity; onChanged: () => void }) {
           />
         ))}
       </ul>
-      <form class="stack" onSubmit={addAdmin}>
+      <form class="stack" onSubmit={addAccount}>
         <div class="row">
           <label>
             Username
@@ -235,20 +250,37 @@ function Accounts(props: { identity: Identity; onChanged: () => void }) {
             />
           </label>
         </div>
-        <button type="submit">Add admin</button>
+        <fieldset>
+          <legend>Role</legend>
+          <div class="radios">
+            {ROLE_OPTIONS.map((option) => (
+              <label key={option.role}>
+                <input
+                  type="radio"
+                  name="role"
+                  required
+                  checked={role === option.role}
+                  onChange={() => setRole(option.role)}
+                />
+                {option.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <button type="submit">Add account</button>
       </form>
     </section>
   );
 }
 
 function AccountRow(props: {
-  account: Identity;
+  account: AccountListing;
   isSelf: boolean;
   onError: (message: string) => void;
   onPasswordChanged: () => void;
-  onRemoved: () => Promise<void>;
+  onChanged: () => Promise<void>;
 }) {
-  const { account, isSelf, onError, onPasswordChanged, onRemoved } = props;
+  const { account, isSelf, onError, onPasswordChanged, onChanged } = props;
   const [changing, setChanging] = useState(false);
   const [password, setPassword] = useState("");
 
@@ -266,35 +298,61 @@ function AccountRow(props: {
     }
   }
 
-  async function remove() {
+  async function change(request: Promise<unknown>) {
     try {
-      await api("DELETE", `/api/admin/accounts/${encodeURIComponent(account.username)}`);
-      await onRemoved();
+      await request;
+      await onChanged();
     } catch (failure) {
       onError(errorText(failure, "That did not work"));
     }
   }
 
+  const url = `/api/admin/accounts/${encodeURIComponent(account.username)}`;
+
   return (
     <li class="account">
       <span>
-        <strong>{account.username}</strong> <span class="status">{account.role}</span>
+        <strong>{account.username}</strong> <span class="status">{roleLabel(account.role)}</span>
+        {account.disabled && (
+          <>
+            {" "}
+            <span class="status">Turned off</span>
+          </>
+        )}
       </span>
       <span class="choices">
         <button aria-expanded={changing} onClick={() => setChanging(!changing)}>
           Change password<ScreenReaderText> for {account.username}</ScreenReaderText>
         </button>
-        {account.role === "admin" && !isSelf && (
+        {/* One that never acted can go; the activity log still names one that did. */}
+        {!isSelf && !account.used && (
           <ConfirmButton
             label={
               <>
                 Remove<ScreenReaderText> {account.username}</ScreenReaderText>
               </>
             }
-            question={`Remove the admin account ${account.username}?`}
+            question={`Remove the account ${account.username}?`}
             yes="Yes, remove"
-            onYes={() => void remove()}
+            onYes={() => void change(api("DELETE", url))}
           />
+        )}
+        {!isSelf && account.used && !account.disabled && (
+          <ConfirmButton
+            label={
+              <>
+                Turn off<ScreenReaderText> {account.username}</ScreenReaderText>
+              </>
+            }
+            question={`Turn off ${account.username}? Every device signed in to it is signed out.`}
+            yes="Yes, turn off"
+            onYes={() => void change(api("PUT", `${url}/disabled`, { disabled: true }))}
+          />
+        )}
+        {account.disabled && (
+          <button onClick={() => void change(api("PUT", `${url}/disabled`, { disabled: false }))}>
+            Turn on<ScreenReaderText> {account.username}</ScreenReaderText>
+          </button>
         )}
       </span>
       {changing && (

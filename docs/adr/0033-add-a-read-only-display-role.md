@@ -36,3 +36,8 @@ Three things about the existing server made a "read-only" screen less simple tha
 - A leaked or stolen display session can read the queue and nothing else, and changing the display's password ends it everywhere.
 - The station screens are keyed by the roles that work a shift (`WorkingRole`). A display login that signs in before its screen exists is shown a notice saying so.
 - Family size, Senior Box and Cheese are visible to anyone in the room who can see the wall. They are already on the tickets the Families hold.
+
+## Amendment, 2026-12-17
+
+The admin screen now creates accounts of every role, so **Creating one** above is no longer only a command-line task: an admin adds a display account under **Accounts** by choosing **Wall display**. The command still works. The new route, `PUT /api/admin/accounts/:username/disabled`, is closed to the display like the other admin routes. See ADR 0007.
+

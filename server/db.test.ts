@@ -153,6 +153,36 @@ describe("openDatabase", () => {
     });
   });
 
+  describe("when a database from before accounts could be turned off is upgraded", () => {
+    function databaseBeforeDisabled(): string {
+      const path = tempPath();
+      const old = new Sqlite(path);
+      old.pragma("foreign_keys = ON");
+      const before = MIGRATIONS.slice(0, MIGRATIONS.length - 1);
+      before.forEach((migration) =>
+        typeof migration === "string" ? old.exec(migration) : migration(old),
+      );
+      old.pragma(`user_version = ${before.length}`);
+      old
+        .prepare("INSERT INTO account (username, password_hash, role) VALUES (?, ?, ?)")
+        .run("front-desk", "hash", "front_desk");
+      old
+        .prepare("INSERT INTO session (token_hash, account_id, expires_at) VALUES (?, ?, ?)")
+        .run("token", 1, 9_999_999_999_999);
+      old.close();
+      return path;
+    }
+
+    it("keeps every account turned on, and keeps its signed-in sessions", () => {
+      const db = openDatabase(databaseBeforeDisabled());
+      const account = db.prepare("SELECT username, disabled FROM account").get();
+      const session = db.prepare("SELECT token_hash FROM session").get();
+      db.close();
+      expect(account).toEqual({ username: "front-desk", disabled: 0 });
+      expect(session).toEqual({ token_hash: "token" });
+    });
+  });
+
   describe("when a database from before call order was kept is upgraded", () => {
     function databaseBeforeCallOrder(): string {
       const path = tempPath();

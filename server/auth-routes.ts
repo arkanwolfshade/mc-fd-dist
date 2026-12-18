@@ -39,6 +39,10 @@ export function registerAuthRoutes(app: FastifyInstance, context: AuthRouteConte
       if (!account) {
         return reply.code(401).send({ error: "Incorrect username or password" });
       }
+      // Said only to someone who knows the password, so it does not confirm that a name exists.
+      if (account.disabled) {
+        return reply.code(403).send({ error: "This account is turned off. Ask an admin." });
+      }
 
       const session = createSession(db, account, now());
       reply.setCookie(SESSION_COOKIE, session.token, {

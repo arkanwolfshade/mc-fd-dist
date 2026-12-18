@@ -59,6 +59,36 @@ describe("auth routes", () => {
     expect(wrong.json()).toEqual(unknown.json());
   });
 
+  describe("an account that is turned off", () => {
+    beforeEach(() => {
+      db.prepare("UPDATE account SET disabled = 1 WHERE username = 'front-desk'").run();
+    });
+
+    it("says so, but only to someone who knows the password, and starts no session", async () => {
+      const response = await login("front-desk");
+      expect(response.statusCode).toBe(403);
+      expect(response.json()).toEqual({ error: "This account is turned off. Ask an admin." });
+      expect(response.cookies).toEqual([]);
+      expect(db.prepare("SELECT COUNT(*) AS n FROM session").get()).toEqual({ n: 0 });
+    });
+
+    it("gives a wrong password the usual answer", async () => {
+      const wrong = await login("front-desk", "wrong-password-here");
+      const unknown = await login("nobody");
+      expect(wrong.statusCode).toBe(401);
+      expect(wrong.json()).toEqual(unknown.json());
+    });
+
+    it("stops a session that is still open, even when nothing ended it", async () => {
+      db.prepare("UPDATE account SET disabled = 0").run();
+      const cookie = await sessionCookie("front-desk");
+      expect((await get("/api/me", cookie)).statusCode).toBe(200);
+
+      db.prepare("UPDATE account SET disabled = 1 WHERE username = 'front-desk'").run();
+      expect((await get("/api/me", cookie)).statusCode).toBe(401);
+    });
+  });
+
   it("rejects a login without a password", async () => {
     const response = await app.inject({
       method: "POST",
@@ -150,9 +180,9 @@ describe("auth routes", () => {
     const response = await get("/api/admin/accounts", await sessionCookie("pat"));
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual([
-      { username: "front-desk", role: "front_desk" },
-      { username: "pat", role: "admin" },
-      { username: "wall", role: "display" },
+      { username: "front-desk", role: "front_desk", disabled: false, used: false },
+      { username: "pat", role: "admin", disabled: false, used: false },
+      { username: "wall", role: "display", disabled: false, used: false },
     ]);
   });
 });

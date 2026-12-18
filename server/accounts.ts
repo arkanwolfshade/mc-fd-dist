@@ -69,11 +69,18 @@ export function deleteAccount(db: Database, id: number): void {
   db.prepare("DELETE FROM account WHERE id = ?").run(id);
 }
 
+export function setAccountDisabled(db: Database, id: number, disabled: boolean): void {
+  db.prepare("UPDATE account SET disabled = ? WHERE id = ?").run(disabled ? 1 : 0, id);
+}
+
+// The password was right. `disabled` says an admin has turned the account off.
+export type VerifiedAccount = Account & { disabled: boolean };
+
 export async function verifyPassword(
   db: Database,
   username: string,
   password: string,
-): Promise<Account | null> {
+): Promise<VerifiedAccount | null> {
   const row = db
     .prepare("SELECT id, username, role, password_hash FROM account WHERE username = ?")
     .get(username) as (Account & { password_hash: string }) | undefined;
@@ -90,17 +97,31 @@ export async function verifyPassword(
   // deleted, since the row was read. A change ends every session (ADR 0007), so one that
   // finished during the change must not start a new session. Nothing awaits between this
   // check and the caller creating its session.
-  const current = db.prepare("SELECT password_hash FROM account WHERE id = ?").get(row.id) as
-    { password_hash: string } | undefined;
+  const current = db
+    .prepare("SELECT password_hash, disabled FROM account WHERE id = ?")
+    .get(row.id) as { password_hash: string; disabled: number } | undefined;
   if (current?.password_hash !== row.password_hash) {
     return null;
   }
-  return { id: row.id, username: row.username, role: row.role };
+  return { id: row.id, username: row.username, role: row.role, disabled: current.disabled === 1 };
 }
 
-export function listAccounts(db: Database): Pick<Account, "username" | "role">[] {
-  return db.prepare("SELECT username, role FROM account ORDER BY username").all() as Pick<
-    Account,
-    "username" | "role"
-  >[];
+export interface AccountListing {
+  username: string;
+  role: Role;
+  disabled: boolean;
+  // Whether the activity log names it. An account that never acted can be removed outright.
+  used: boolean;
+}
+
+// Accounts that are turned off come last.
+export function listAccounts(db: Database): AccountListing[] {
+  const rows = db
+    .prepare(
+      `SELECT username, role, disabled,
+         EXISTS (SELECT 1 FROM audit_log WHERE audit_log.actor = account.username COLLATE NOCASE) AS used
+       FROM account ORDER BY disabled, username`,
+    )
+    .all() as (Pick<Account, "username" | "role"> & { disabled: number; used: number })[];
+  return rows.map((row) => ({ ...row, disabled: row.disabled === 1, used: row.used === 1 }));
 }

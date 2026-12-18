@@ -421,22 +421,80 @@ describe("admin and closing routes", () => {
       expect(response.statusCode).toBe(403);
     });
 
-    it("adds an admin account", async () => {
+    it.each(["front_desk", "distribution", "display", "admin"])(
+      "adds an account with the %s role",
+      async (role) => {
+        const response = await request("POST", "/api/admin/accounts", admin, {
+          username: "sam",
+          password: NEW_PASSWORD,
+          role,
+        });
+        expect(response.statusCode).toBe(201);
+        expect(response.json()).toEqual({ username: "sam", role });
+        const created = await signInAs("sam", NEW_PASSWORD);
+        expect(created.json()).toEqual({ username: "sam", role });
+      },
+    );
+
+    it("needs a role, and refuses one that does not exist", async () => {
+      const body = { username: "sam", password: NEW_PASSWORD };
+      expect((await request("POST", "/api/admin/accounts", admin, body)).statusCode).toBe(400);
+      const unknown = await request("POST", "/api/admin/accounts", admin, {
+        ...body,
+        role: "owner",
+      });
+      expect(unknown.statusCode).toBe(400);
+    });
+
+    it("allows a second login for the same station role", async () => {
       const response = await request("POST", "/api/admin/accounts", admin, {
-        username: "sam",
+        username: "front-desk-2",
         password: NEW_PASSWORD,
+        role: "front_desk",
       });
       expect(response.statusCode).toBe(201);
-      const created = await signInAs("sam", NEW_PASSWORD);
-      expect(created.json()).toEqual({ username: "sam", role: "admin" });
+    });
+
+    it("records who added which account, without the password", async () => {
+      await request("POST", "/api/admin/accounts", admin, {
+        username: "wall",
+        password: NEW_PASSWORD,
+        role: "display",
+      });
+      const [entry] = (await request("GET", "/api/admin/audit", admin)).json<
+        { actor: string; action: string; detail: string }[]
+      >();
+      expect(entry).toMatchObject({ actor: "pat", action: "account.create" });
+      expect(entry?.detail).toContain("display");
+      expect(JSON.stringify(entry)).not.toContain(NEW_PASSWORD);
+    });
+
+    it("stops a station adding accounts", async () => {
+      const response = await request("POST", "/api/admin/accounts", frontDesk, {
+        username: "sam",
+        password: NEW_PASSWORD,
+        role: "admin",
+      });
+      expect(response.statusCode).toBe(403);
     });
 
     it("rejects a duplicate account", async () => {
       const response = await request("POST", "/api/admin/accounts", admin, {
         username: "PAT",
         password: NEW_PASSWORD,
+        role: "admin",
       });
       expect(response.statusCode).toBe(409);
+    });
+
+    it("lists each account with whether it is turned off and has ever acted", async () => {
+      await request("POST", `/api/shifts`, frontDesk, { date: "2026-11-07" });
+      const response = await request("GET", "/api/admin/accounts", admin);
+      expect(response.json()).toEqual([
+        { username: "distribution", role: "distribution", disabled: false, used: false },
+        { username: "front-desk", role: "front_desk", disabled: false, used: true },
+        { username: "pat", role: "admin", disabled: false, used: false },
+      ]);
     });
 
     it("removes another admin and ends their sessions", async () => {
@@ -452,9 +510,104 @@ describe("admin and closing routes", () => {
       expect(response.statusCode).toBe(409);
     });
 
-    it("stops removal of a shared station login", async () => {
+    it("removes a station login that has never acted", async () => {
+      const response = await request("DELETE", "/api/admin/accounts/distribution", admin);
+      expect(response.statusCode).toBe(204);
+      expect((await request("GET", "/api/me", distribution)).statusCode).toBe(401);
+    });
+
+    it("keeps an account that has acted, so its name in the activity log stays its own", async () => {
+      await openShift("2026-11-07");
       const response = await request("DELETE", "/api/admin/accounts/front-desk", admin);
       expect(response.statusCode).toBe(409);
+      expect(response.json().error).toMatch(/turn it off instead/i);
+      expect((await request("GET", "/api/me", frontDesk)).statusCode).toBe(200);
+    });
+
+    it("returns 404 when removing an unknown account", async () => {
+      expect((await request("DELETE", "/api/admin/accounts/nobody", admin)).statusCode).toBe(404);
+    });
+
+    describe("turning an account off", () => {
+      function turn(username: string, disabled: boolean, cookie = admin) {
+        return request("PUT", `/api/admin/accounts/${username}/disabled`, cookie, { disabled });
+      }
+
+      it("signs out every device at once and refuses a new sign-in", async () => {
+        const socket = await stationSocket(app, frontDesk);
+        const closed = new Promise<number>((resolve) => socket.once("close", resolve));
+
+        expect((await turn("front-desk", true)).statusCode).toBe(204);
+
+        expect((await request("GET", "/api/me", frontDesk)).statusCode).toBe(401);
+        expect(await closed).toBe(4401);
+        const again = await signInAs("front-desk", PASSWORD);
+        expect(again.statusCode).toBe(403);
+      });
+
+      it("leaves other accounts signed in", async () => {
+        await turn("front-desk", true);
+        expect((await request("GET", "/api/me", distribution)).statusCode).toBe(200);
+      });
+
+      it("turns the account back on with its password unchanged", async () => {
+        await turn("front-desk", true);
+        expect((await turn("front-desk", false)).statusCode).toBe(204);
+        expect((await signInAs("front-desk", PASSWORD)).statusCode).toBe(200);
+      });
+
+      it("lets a password change while the account is off, then turns on with the new one", async () => {
+        await turn("front-desk", true);
+        await request("PUT", "/api/admin/accounts/front-desk/password", admin, {
+          password: NEW_PASSWORD,
+        });
+        await turn("front-desk", false);
+        expect((await signInAs("front-desk", PASSWORD)).statusCode).toBe(401);
+        expect((await signInAs("front-desk", NEW_PASSWORD)).statusCode).toBe(200);
+      });
+
+      it("stops an admin turning off their own account", async () => {
+        expect((await turn("pat", true)).statusCode).toBe(409);
+        expect((await request("GET", "/api/me", admin)).statusCode).toBe(200);
+      });
+
+      it("turns off another admin", async () => {
+        await createAccount(db, { username: "sam", password: PASSWORD, role: "admin" });
+        const sam = await signIn(app, "sam");
+        expect((await turn("sam", true)).statusCode).toBe(204);
+        expect((await request("GET", "/api/me", sam)).statusCode).toBe(401);
+      });
+
+      it("returns 404 for an unknown account", async () => {
+        expect((await turn("nobody", true)).statusCode).toBe(404);
+      });
+
+      it("needs a yes or no", async () => {
+        const response = await request("PUT", "/api/admin/accounts/front-desk/disabled", admin, {});
+        expect(response.statusCode).toBe(400);
+      });
+
+      it("stops a station turning accounts off", async () => {
+        expect((await turn("pat", true, distribution)).statusCode).toBe(403);
+      });
+
+      it("shows in the account list, and is recorded in the activity log", async () => {
+        await turn("front-desk", true);
+        const accounts = (await request("GET", "/api/admin/accounts", admin)).json<
+          { username: string; disabled: boolean }[]
+        >();
+        expect(accounts.find((a) => a.username === "front-desk")?.disabled).toBe(true);
+
+        await turn("front-desk", false);
+        const entries = (await request("GET", "/api/admin/audit", admin)).json<
+          { actor: string; action: string; detail: string }[]
+        >();
+        expect(entries.slice(0, 2).map((e) => [e.actor, e.action])).toEqual([
+          ["pat", "account.enable"],
+          ["pat", "account.disable"],
+        ]);
+        expect(entries[0]?.detail).toContain("front-desk");
+      });
     });
   });
 
