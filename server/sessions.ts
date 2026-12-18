@@ -40,7 +40,7 @@ export function findSessionAccount(db: Database, token: string, now: number): Ac
     .prepare(
       `SELECT account.id, account.username, account.role, session.expires_at
        FROM session JOIN account ON account.id = session.account_id
-       WHERE session.token_hash = ?`,
+       WHERE session.token_hash = ? AND account.disabled = 0`,
     )
     .get(tokenHash) as (Account & { expires_at: number }) | undefined;
 

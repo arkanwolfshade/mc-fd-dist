@@ -1,5 +1,5 @@
 # Operations runbook
-**Version 1.18.0** · mc-fd-dist · 2026-12-16 · For the maintainer and the staff owner
+**Version 1.19.0** · mc-fd-dist · 2026-12-17 · For the maintainer and the staff owner
 
 ---
 
@@ -64,8 +64,7 @@ This section describes the AWS server, which was torn down on 2026-12-16 (ADR 00
 2. Create an access key for the stack's backup user (`BackupWriterUserName` output) in the IAM console.
 3. On the server, edit `/opt/mc-fd-dist/.env` from `.env.example`: `SITE_ADDRESS`, `ACME_EMAIL`, `BACKUP_BUCKET`, `AWS_REGION` and the key. Keep the file at `chmod 600`.
 4. Start the app: `cd /opt/mc-fd-dist && docker compose up -d`.
-5. Create the station logins and the first admin:
-   `docker compose exec app node dist/server/cli/account.js front-desk front_desk` (and the same for `distribution`, and an admin with role `admin`). The wall display in the distribution room has its own role, `display`, made the same way. It can read the queue and nothing else (ADR 0033).
+5. Create the first admin: `docker compose exec app node dist/server/cli/account.js admin admin`. Sign in as that admin, open **Admin**, and add the station logins (`front_desk`, `distribution`) and the wall display (`display`) under **Accounts**. The command can make any of them too. The wall display has its own role and can read the queue and nothing else (ADR 0033).
 6. Open the site, sign in, and check that it shows a padlock (HTTPS).
 7. Run `./backup.sh` once and confirm the file appears in S3.
 
@@ -251,7 +250,7 @@ This checklist has not been run yet. Record the date, the devices and anything t
 
 **[SPEC]**
 Setting up the wall display in the distribution room (ADR 0033 and 0034):
-1. On the server, create its login: `docker compose exec app node dist/server/cli/account.js wall display`, and type a password.
+1. Create its login: as an admin, open **Admin**, and under **Accounts** add `wall` with the role **Wall display**. Or, on the server, run `docker compose exec app node dist/server/cli/account.js wall display` and type a password.
 2. On the television's computer or stick, open the app's address in a browser, sign in as `wall`, and make the page full screen. The screen needs no mouse or keyboard after that.
 3. Turn off the screen saver and sleep on that device, so that it stays on during a shift.
 4. Its session lasts 90 days. Put a reminder in the staff runbook for about every three months, and see the next block for what it looks like when it ends.
@@ -310,14 +309,11 @@ Making the first server:
 Deploying: run **Deploy** from the Actions tab with the version and **target** `gcp`, then approve it in the `gcp-trial` environment. It does not wait for shift hours. It applies `deploy/gcp/stack`, then releases through the proxy with a key made for that run. Check the site afterwards with `/api/health` and the post-release check in section 4, using test cards only.
 
 **[SPEC]**
-Creating the logins, once, after the first deploy. The trial's database starts empty and the app has no default logins, so nobody can sign in until these exist:
+Creating the logins, once, after the first deploy. The trial's database starts empty and the app has no default logins, so nobody can sign in until the first admin exists:
 1. Sign in through Google's proxy, as in step 4 above, and `cd /opt/mc-fd-dist`.
-2. For each login, run the account command and type a password when it asks. Use `sudo`, because your sign-in is not in the server's `docker` group:
-   - `sudo docker compose exec app node dist/server/cli/account.js front-desk front_desk`
-   - `sudo docker compose exec app node dist/server/cli/account.js distribution distribution`
-   - `sudo docker compose exec app node dist/server/cli/account.js admin admin`
-   - `sudo docker compose exec app node dist/server/cli/account.js wall display`
-3. Use passwords that differ from any the food bank will use, so that a leak from the trial does not open a real server.
+2. Run the account command and type a password when it asks. Use `sudo`, because your sign-in is not in the server's `docker` group: `sudo docker compose exec app node dist/server/cli/account.js admin admin`
+3. Sign in to the app as that admin and add the rest under **Admin**, **Accounts**: `front-desk` (Front desk), `distribution` (Distribution) and `wall` (Wall display). The same command makes any of them on the server, with the role `front_desk`, `distribution` or `display`.
+4. Use passwords that differ from any the food bank will use, so that a leak from the trial does not open a real server.
 
 **[NOTE]**
 - The command takes a username and a role, then asks for the password. Never add the password to the command: the shell saves commands in its history (`~/.bash_history`). If one gets there, run `history -c && history -w`, and choose a different password.

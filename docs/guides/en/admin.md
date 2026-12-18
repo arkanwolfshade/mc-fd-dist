@@ -1,5 +1,5 @@
 # Admin guide
-**Version 1.6.0** · Food bank shift tracker · 2026-12-07 · For food bank staff
+**Version 1.7.0** · Food bank shift tracker · 2026-12-17 · For food bank staff
 
 ---
 
@@ -69,11 +69,15 @@ Deleting cannot be undone. When in doubt, record the Family as left without food
 ## 4. Accounts
 
 **[SPEC]**
-- **Change password** for a station or an admin. Changing a station's password signs that station out on every device. <!-- help:accounts -->
-- **Add admin** to give another staff member their own sign-in. <!-- help:accounts -->
-- **Remove** an admin who no longer needs access. You cannot remove yourself. <!-- help:accounts -->
+- **Add account** to make a new sign-in: type a username and a password, choose its role (**Front desk**, **Distribution**, **Wall display** or **Admin**), then tap **Add account**. On a new installation, the first admin sets up the station sign-ins and the wall display this way. <!-- help:accounts -->
+- **Change password** for any account. Changing a password signs that account out on every device. <!-- help:accounts -->
+- **Turn off** an account that has been used, such as the sign-in of a lost tablet. It is signed out on every device at once, and it can't sign in until you tap **Turn on**. Its name stays in **Recent activity**. <!-- help:accounts -->
+- **Remove** an account that was added by mistake and never used. You cannot turn off or remove yourself. <!-- help:accounts -->
 
 ![Accounts](../images/admin-accounts.png)
+
+**[NOTE]**
+Stations can share one sign-in, or each tablet can have its own, such as **front-desk-1** and **front-desk-2**. With one each, a lost tablet is turned off without signing out the others.
 
 **[BUG] A station password may have been shared outside the food bank**
 Symptom: Someone outside the food bank knows a station password.

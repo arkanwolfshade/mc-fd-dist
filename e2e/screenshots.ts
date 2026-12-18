@@ -213,8 +213,11 @@ async function run(browser: Browser, url: string, password: string): Promise<voi
   await reports.getByRole("button", { name: "Show totals" }).click();
   await expect(reports.getByText("All shifts in range")).toBeVisible();
   await shot(reports, "admin-reports");
-  await shot(admin.locator("section.panel", { hasText: "Accounts" }), "admin-accounts");
-  await shot(admin.locator("section.panel", { hasText: "Recent activity" }), "admin-activity");
+  // Picked by heading, because a panel's hidden help text can name another panel.
+  const panel = (name: string) =>
+    admin.locator("section.panel").filter({ has: admin.getByRole("heading", { name }) });
+  await shot(panel("Accounts"), "admin-accounts");
+  await shot(panel("Recent activity"), "admin-activity");
 }
 
 mkdirSync(OUTPUT, { recursive: true });

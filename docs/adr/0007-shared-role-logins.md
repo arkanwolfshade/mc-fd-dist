@@ -20,3 +20,15 @@ Use one shared login per station role (front desk, distribution), kept signed in
 ## Consequences
 
 Fast to use and easy for rotating volunteers. Entries are attributed to a station, not a person, and a leaked role password must be changed for everyone. Changing it must end that role's existing sessions. Personal devices are backup only and must sign out afterward.
+
+## Amendment, 2026-12-17
+
+On a new installation only the first admin is made on the server. That admin makes the other accounts on the Admin screen: **Add account** takes a username, a password and one of four roles (front desk, distribution, wall display, admin), with no role chosen to start.
+
+- **More than one login for a station role is allowed.** A station can still share one login, which stays the default. A food bank can instead give each tablet its own, such as `front-desk-1` and `front-desk-2`, so that a lost tablet is dealt with alone. Entries are then attributed to the tablet's login, which is finer than the station. Two front desk logins are counted by their open devices, as before (ADR 0047).
+- **An account can be turned off.** **Turn off** signs out every device that is signed in to it and refuses a new sign-in, until an admin taps **Turn on**. The password is kept, and **Change password** still works while the account is off. A person who gives the right password is told the account is turned off; a wrong password gets the usual answer, so the message does not confirm that a name exists.
+- **An account can be removed only if it has never acted.** The activity log names accounts by username, so removing one that appears there would free its name for someone else and make old entries ambiguous. An account the log names can be turned off, not removed.
+- **Nobody can turn off or remove their own account,** so one admin can always sign in.
+
+A removed account never appears in the log, so its name can be used again without any entry changing meaning.
+

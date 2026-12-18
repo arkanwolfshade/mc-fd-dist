@@ -301,6 +301,28 @@ legend {
   gap: 8px;
 }
 
+/* One of several, none chosen to start: real radio buttons, so the browser asks for a choice. */
+.radios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+
+.radios label {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+}
+
+.radios input {
+  flex: none;
+  width: 24px;
+  min-height: 24px;
+  accent-color: var(--go);
+}
+
 /* Extras are on/off, so they look like checkboxes; arrival is one choice. */
 .extras button {
   display: inline-flex;

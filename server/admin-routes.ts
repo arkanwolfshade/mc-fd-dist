@@ -6,8 +6,10 @@ import {
   deleteAccount,
   findAccountByUsername,
   listAccounts,
+  ROLES,
+  setAccountDisabled,
 } from "./accounts.js";
-import type { Account } from "./accounts.js";
+import type { Account, Role } from "./accounts.js";
 import { listAudit } from "./audit.js";
 import { listReturnedBatches } from "./batches.js";
 import { ID_PARAMS } from "./card-routes.js";
@@ -228,33 +230,70 @@ export function registerAdminRoutes(app: FastifyInstance, context: CardRouteCont
     return listAccounts(db);
   });
 
-  app.post<{ Body: { username: string; password: string } }>(
+  app.post<{ Body: { username: string; password: string; role: Role } }>(
     "/api/admin/accounts",
     {
       preHandler: adminOnly,
       schema: {
         body: {
           type: "object",
-          required: ["username", "password"],
+          required: ["username", "password", "role"],
           properties: {
             username: { type: "string", minLength: 1, maxLength: 100 },
             password: PASSWORD_SCHEMA,
+            role: { enum: ROLES },
           },
         },
       },
     },
     async (request, reply) => {
-      const { username, password } = request.body;
+      const { username, password, role } = request.body;
       try {
-        await createAccount(db, { username, password, role: "admin" });
+        await createAccount(db, { username, password, role });
       } catch (error) {
         if (error instanceof AccountExistsError) {
           return reply.code(409).send({ error: error.message });
         }
         throw error;
       }
-      audit(request, "account.create", { username, role: "admin" });
-      return reply.code(201).send({ username, role: "admin" });
+      audit(request, "account.create", { username, role });
+      return reply.code(201).send({ username, role });
+    },
+  );
+
+  app.put<{ Params: { username: string }; Body: { disabled: boolean } }>(
+    "/api/admin/accounts/:username/disabled",
+    {
+      preHandler: adminOnly,
+      schema: {
+        params: USERNAME_PARAMS,
+        body: {
+          type: "object",
+          required: ["disabled"],
+          properties: { disabled: { type: "boolean" } },
+        },
+      },
+    },
+    async (request, reply) => {
+      const actor = currentAccount(request) as Account;
+      const target = findAccountByUsername(db, request.params.username);
+      if (!target) {
+        return reply.code(404).send({ error: "Account not found" });
+      }
+      const { disabled } = request.body;
+      if (disabled && target.id === actor.id) {
+        return reply.code(409).send({ error: "You cannot turn off your own account" });
+      }
+      setAccountDisabled(db, target.id, disabled);
+      audit(request, disabled ? "account.disable" : "account.enable", {
+        username: target.username,
+      });
+      if (disabled) {
+        // Every device signed in to it stops at once, as when a password changes.
+        deleteAccountSessions(db, target.id);
+        closeEndedSockets();
+      }
+      return reply.code(204).send();
     },
   );
 
@@ -294,8 +333,9 @@ export function registerAdminRoutes(app: FastifyInstance, context: CardRouteCont
       if (target.id === actor.id) {
         return reply.code(409).send({ error: "You cannot remove your own account" });
       }
-      if (target.role !== "admin") {
-        return reply.code(409).send({ error: "Station logins cannot be removed" });
+      // The activity log names accounts by username, so a name that has acted stays taken.
+      if (listAccounts(db).some((a) => a.username === target.username && a.used)) {
+        return reply.code(409).send({ error: "This account has been used. Turn it off instead." });
       }
       deleteAccount(db, target.id);
       closeEndedSockets();
