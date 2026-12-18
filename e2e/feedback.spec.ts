@@ -221,7 +221,7 @@ test("a Door Dash Family gets no Senior Box, while Helping Hands can", async ({ 
   await expect(seniorBox).toBeEnabled();
 });
 
-test("a partner Family with no number typed takes the next card number", async ({ signIn }) => {
+test("a partner Family with no number typed is given the next card number", async ({ signIn }) => {
   const frontDesk = await signIn("front-desk");
   const distribution = await signIn("distribution");
   await openShift(frontDesk);
@@ -229,10 +229,13 @@ test("a partner Family with no number typed takes the next card number", async (
   await expect(frontDesk.getByRole("heading", { name: "Cards (1)" })).toBeVisible();
 
   const panel = await openPartnerPanel(distribution);
-  await expect(panel.getByRole("button", { name: "Add partner Family, card 2" })).toBeVisible();
+  await expect(
+    panel.getByRole("button", { name: "Add partner Family", exact: true }),
+  ).toBeVisible();
   await addPartnerFamily(distribution, { partner: "Helping Hands", familySize: 3, carts: ["25"] });
   await expect(partnerRow(distribution, 2)).toContainText("Helping Hands");
-  await expect(panel.getByRole("button", { name: "Add partner Family, card 3" })).toBeVisible();
+  await addPartnerFamily(distribution, { partner: "Door Dash", familySize: 2, carts: ["12"] });
+  await expect(partnerRow(distribution, 3)).toContainText("Door Dash");
 });
 
 test("a partner Family cannot reuse a card number from the front desk", async ({ signIn }) => {

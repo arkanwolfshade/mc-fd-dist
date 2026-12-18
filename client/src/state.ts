@@ -47,8 +47,6 @@ export function applyLiveMessage(shift: KnownShift, message: LiveMessage): Known
       status: message.shift.status,
     }));
   }
-  // How many front desks are open is not part of the shift; the station keeps it.
-  if (message.type === "front-desks") return shift;
   return applyToShift(shift, message.shiftId, (current) => ({
     ...current,
     returnedBatches: message.returnedBatches,
@@ -114,10 +112,6 @@ export function mergeCard(cards: Card[], incoming: Card): Card[] {
   return [...cards.filter((card) => card.id !== incoming.id), incoming].sort(
     (a, b) => a.number - b.number,
   );
-}
-
-export function nextCardNumber(cards: readonly { number: number }[]): number {
-  return cards.reduce((highest, card) => Math.max(highest, card.number), 0) + 1;
 }
 
 // Shared with the server, which names a day in its messages.

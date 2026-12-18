@@ -21,7 +21,7 @@ import {
   checkBeforeDistribution,
   parseLoads,
 } from "./state.js";
-import type { Card, Submit, UpdateCard } from "./types.js";
+import type { Card, Numbering, Submit, UpdateCard } from "./types.js";
 
 function distributedDetails(card: Card): string {
   return hasWeight(card.loads) ? `${card.totalWeight} lb` : "no weight";
@@ -35,8 +35,9 @@ export function Distribution(props: {
   // Given only to admins.
   onDelete: ((card: Card) => void) | undefined;
   onCloseShift: () => void;
+  numbering: Numbering;
 }) {
-  const { shift, submit, onSaved, onUpdate, onDelete, onCloseShift } = props;
+  const { shift, submit, onSaved, onUpdate, onDelete, onCloseShift, numbering } = props;
   const [confirmClose, setConfirmClose] = useState(false);
   // Asking moves focus to "Keep it open", the safe answer; keeping it open puts it back.
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -102,7 +103,7 @@ export function Distribution(props: {
         </section>
 
         <ReturnedBatches shift={shift} submit={submit} />
-        <PartnerCards shift={shift} submit={submit} onSaved={onSaved} />
+        <PartnerCards shift={shift} submit={submit} onSaved={onSaved} numbering={numbering} />
 
         <section class="panel">
           <div class="panel-head">

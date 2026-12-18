@@ -46,6 +46,7 @@ function pendingCard(overrides: Partial<PendingCard>): PendingCard {
     cheese: false,
     tefapBags: 1,
     loads: [null, null, null],
+    taken: false,
     ...overrides,
   };
 }
@@ -95,20 +96,18 @@ describe("untouchedSince", () => {
 });
 
 describe("frontDeskView", () => {
-  it("suggests the number after every card, waiting card and card still saving", () => {
-    const view = frontDeskView(shiftView([card({ number: 4 })], [pendingCard({ number: 6 })]), [8]);
-    expect(view.suggested).toBe(9);
+  it("suggests no number: the server gives them out", () => {
+    const view = frontDeskView(shiftView([card({ number: 4 })], [pendingCard({ number: 6 })]));
+    expect(view).not.toHaveProperty("suggested");
   });
 
-  it("counts partner cards toward the next number but leaves them out of the lists", () => {
+  it("leaves partner cards out of the lists", () => {
     const view = frontDeskView(
       shiftView(
         [card({ id: 1, number: 1 }), card({ id: 2, number: 2, arrivalMethod: "DD" })],
         [pendingCard({ number: 3, arrivalMethod: "HH" }), pendingCard({ id: "p2", number: 4 })],
       ),
-      [],
     );
-    expect(view.suggested).toBe(5);
     expect(view.cards.map((c) => c.number)).toEqual([1]);
     expect(view.pendingCards.map((c) => c.number)).toEqual([4]);
   });
@@ -121,7 +120,6 @@ describe("frontDeskView", () => {
         card({ id: 3, number: 3, intakeInitials: "PT" }),
         card({ id: 4, number: 4, intakeInitials: "" }),
       ]),
-      [],
     );
     expect(view.knownInitials).toEqual(["AB", "PT"]);
   });
@@ -139,45 +137,45 @@ describe("prepareCard", () => {
   };
 
   it("asks for a location or transport first", () => {
-    expect(prepareCard({ ...filled, method: null }, 3, 7)).toEqual({
+    expect(prepareCard({ ...filled, method: null }, 3, true)).toEqual({
       ok: false,
       error: "Choose the Family's location or transport.",
     });
   });
 
   it("asks for the intake operator's initials", () => {
-    expect(prepareCard({ ...filled, initials: "" }, 3, 7)).toEqual({
+    expect(prepareCard({ ...filled, initials: "" }, 3, true)).toEqual({
       ok: false,
       error: "Choose the intake operator's initials.",
     });
-    expect(prepareCard({ ...filled, initials: "A1" }, 3, 7)).toMatchObject({ ok: false });
+    expect(prepareCard({ ...filled, initials: "A1" }, 3, true)).toMatchObject({ ok: false });
   });
 
   it("asks for a description in Other when Other is the location or transport", () => {
-    expect(prepareCard({ ...filled, method: "Other", other: "  " }, 3, 7)).toEqual({
+    expect(prepareCard({ ...filled, method: "Other", other: "  " }, 3, true)).toEqual({
       ok: false,
       error: "Describe the Family's location or transport in Other",
     });
-    expect(prepareCard({ ...filled, method: "Other", other: "Taxi" }, 3, 7)).toMatchObject({
+    expect(prepareCard({ ...filled, method: "Other", other: "Taxi" }, 3, true)).toMatchObject({
       ok: true,
       write: { body: { arrivalMethod: "Other", other: "Taxi" } },
     });
   });
 
-  it("builds the write for the suggested number", () => {
-    const prepared = prepareCard(filled, 3, 7);
+  // The server gives out the number, so nothing is sent for it. See ADR 0049.
+  it("builds a write with no number while connected", () => {
+    const prepared = prepareCard(filled, 3, true);
     expect(prepared).toEqual({
       ok: true,
-      cardNumber: 7,
-      label: "Card 7 (Family of 4, Walk)",
+      cardNumber: null,
+      label: "New card (Family of 4, Walk)",
       write: {
         kind: "card-create",
         method: "POST",
         url: "/api/shifts/3/cards",
-        label: "Card 7 (Family of 4, Walk)",
+        label: "New card (Family of 4, Walk)",
         body: {
           clientId: expect.any(String),
-          number: 7,
           familySize: 4,
           arrivalMethod: "Walk",
           intakeInitials: "AB",
@@ -186,32 +184,33 @@ describe("prepareCard", () => {
           other: "stroller",
         },
       },
-      saved: { number: 7, familySize: 4, arrivalMethod: "Walk", seniorBox: true, cheese: true },
+      saved: { number: null, familySize: 4, arrivalMethod: "Walk", seniorBox: true, cheese: true },
     });
+    expect(prepared.ok && prepared.write.body).not.toHaveProperty("number");
   });
 
-  it("uses the number typed in place of the suggestion", () => {
-    expect(prepareCard({ ...filled, number: "12" }, 3, 7)).toMatchObject({
-      ok: true,
-      cardNumber: 12,
-      label: "Card 12 (Family of 4, Walk)",
-    });
+  it("sends the number typed from the stack, connected or not", () => {
+    for (const connected of [true, false]) {
+      expect(prepareCard({ ...filled, number: "12" }, 3, connected)).toMatchObject({
+        ok: true,
+        cardNumber: 12,
+        label: "Card 12 (Family of 4, Walk)",
+        write: { body: { number: 12 } },
+        saved: { number: 12 },
+      });
+    }
   });
 
-  it("asks for a typed number when nothing can be suggested", () => {
-    expect(prepareCard(filled, 3, null)).toEqual({
+  it("asks for a typed number while offline, because only the server can give one", () => {
+    expect(prepareCard(filled, 3, false)).toEqual({
       ok: false,
-      error: "Type the card number: another front desk is open.",
-    });
-    expect(prepareCard({ ...filled, number: "12" }, 3, null)).toMatchObject({
-      ok: true,
-      cardNumber: 12,
+      error: "Type the card number from the stack: this station is offline.",
     });
   });
 
   it("gives each write its own client ID, so a retry can be told from a new card", () => {
-    const first = prepareCard(filled, 3, 7);
-    const second = prepareCard(filled, 3, 7);
+    const first = prepareCard(filled, 3, true);
+    const second = prepareCard(filled, 3, true);
     expect(first.ok && second.ok && first.write.body.clientId).not.toBe(
       second.ok && second.write.body.clientId,
     );
@@ -243,14 +242,6 @@ describe("partnerFormView", () => {
   // Extras are no longer recorded. See ADR 0023.
   it("asks for no extras check", () => {
     expect(partnerFormView(sized("6"), shift)).not.toHaveProperty("checkExtras");
-  });
-
-  it("suggests the number after every card, including those waiting to send", () => {
-    const view = partnerFormView(
-      EMPTY_PARTNER_FORM,
-      shiftView([card({ number: 4 })], [pendingCard({ number: 6 })]),
-    );
-    expect(view.suggested).toBe(7);
   });
 
   it("counts only partner cards, saved and waiting", () => {
@@ -287,12 +278,12 @@ describe("preparePartnerCard", () => {
   };
 
   it("refuses a Senior Box for Door Dash, but not for Helping Hands", () => {
-    expect(preparePartnerCard({ ...filled, seniorBox: true }, 3, 12)).toEqual({
+    expect(preparePartnerCard({ ...filled, seniorBox: true }, 3, true)).toEqual({
       ok: false,
       error: "Door Dash Families don't get a Senior Box",
     });
     const helpingHands = { ...filled, partner: "HH" as const, seniorBox: true, cheese: true };
-    expect(preparePartnerCard(helpingHands, 3, 12)).toMatchObject({
+    expect(preparePartnerCard(helpingHands, 3, true)).toMatchObject({
       ok: true,
       write: { body: { seniorBox: true, cheese: true } },
     });
@@ -300,24 +291,24 @@ describe("preparePartnerCard", () => {
 
   it("asks for every cart's weight, each above 0 lb", () => {
     const eightPeople = { ...filled, familySize: "8" };
-    expect(preparePartnerCard({ ...eightPeople, loads: ["30", "", ""] }, 3, 12)).toEqual({
+    expect(preparePartnerCard({ ...eightPeople, loads: ["30", "", ""] }, 3, true)).toEqual({
       ok: false,
       error: "Weigh cart 2, then add the partner Family",
     });
-    expect(preparePartnerCard({ ...eightPeople, loads: ["30", "0", ""] }, 3, 12)).toMatchObject({
+    expect(preparePartnerCard({ ...eightPeople, loads: ["30", "0", ""] }, 3, true)).toMatchObject({
       ok: false,
     });
   });
 
   it("asks for a partner first", () => {
-    expect(preparePartnerCard({ ...filled, partner: null }, 3, 12)).toEqual({
+    expect(preparePartnerCard({ ...filled, partner: null }, 3, true)).toEqual({
       ok: false,
       error: "Choose a partner.",
     });
   });
 
   it("builds the write, sending empty any cart the family does not get", () => {
-    expect(preparePartnerCard(filled, 3, 12)).toEqual({
+    expect(preparePartnerCard(filled, 3, true)).toEqual({
       ok: true,
       write: {
         kind: "card-create",
@@ -339,22 +330,32 @@ describe("preparePartnerCard", () => {
   });
 
   it("sends no extras, even for a family that gets them", () => {
-    const six = preparePartnerCard({ ...filled, familySize: "6", loads: ["30", "12", ""] }, 3, 12);
+    const six = preparePartnerCard(
+      { ...filled, familySize: "6", loads: ["30", "12", ""] },
+      3,
+      true,
+    );
     expect(six.ok).toBe(true);
     expect(six.ok && six.write.body).not.toHaveProperty("extrasAdded");
     expect(six.ok && six.write.body).not.toHaveProperty("extrasNote");
   });
 
-  it("uses the next card number when none is typed", () => {
-    const prepared = preparePartnerCard({ ...filled, number: "" }, 3, 12);
-    expect(prepared).toMatchObject({
-      ok: true,
-      write: { label: "Door Dash card 12", body: { number: 12 } },
+  it("leaves the number to the server when none is typed", () => {
+    const prepared = preparePartnerCard({ ...filled, number: "" }, 3, true);
+    expect(prepared).toMatchObject({ ok: true, write: { label: "New Door Dash card" } });
+    expect(prepared.ok && prepared.write.body).not.toHaveProperty("number");
+  });
+
+  it("asks for a typed number while offline", () => {
+    expect(preparePartnerCard({ ...filled, number: "" }, 3, false)).toEqual({
+      ok: false,
+      error: "Type the card number from the stack: this station is offline.",
     });
+    expect(preparePartnerCard(filled, 3, false)).toMatchObject({ ok: true });
   });
 
   it("labels a Helping Hands card with its own name", () => {
-    expect(preparePartnerCard({ ...filled, partner: "HH" }, 3, 12)).toMatchObject({
+    expect(preparePartnerCard({ ...filled, partner: "HH" }, 3, true)).toMatchObject({
       write: { label: "Helping Hands card 9" },
     });
   });

@@ -1,6 +1,6 @@
 # 0047. Type card numbers when more than one front desk is open
 
-- **Status:** Accepted
+- **Status:** Superseded by 0049
 - **Date:** 2026-12-13
 
 ## Context

@@ -139,8 +139,6 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     (socket, request) => {
       socketTokens.set(socket, request.cookies[SESSION_COOKIE] as string);
       socketRoles.set(socket, (currentAccount(request) as Account).role);
-      announceFrontDesks();
-      socket.on("close", announceFrontDesks);
     },
   );
 
@@ -169,14 +167,6 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       const data = socketRoles.get(socket) === "display" ? trimmed : everything;
       if (data) socket.send(data);
     }
-  }
-
-  // Every station is told on connecting, and again whenever a front desk comes or goes.
-  function announceFrontDesks(): void {
-    const count = openSocketsWithSessions().filter(
-      (socket) => socketRoles.get(socket) === "front_desk",
-    ).length;
-    broadcast({ type: "front-desks", count });
   }
 
   const routeContext = {

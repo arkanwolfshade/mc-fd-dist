@@ -8,8 +8,10 @@ import {
   DeleteCardButton,
   Family,
   InitialsField,
+  PendingNumber,
   SeniorBoxAndCheese,
   StatusLabel,
+  TakenCard,
   Ticket,
 } from "./CardActions.js";
 import { EMPTY_FORM, formAfterSave, frontDeskView, prepareCard, untouchedSince } from "./forms.js";
@@ -18,7 +20,7 @@ import { HelpPopout } from "./HelpPopout.js";
 import type { CardForm, SavedCard } from "./forms.js";
 import type { HelpTopic } from "./help-topics.js";
 import type { ShiftView } from "./pending.js";
-import type { Card, Submit, UpdateCard } from "./types.js";
+import type { Card, Numbering, Submit, UpdateCard } from "./types.js";
 
 // A field's name with its ? right after it, so the ? clearly belongs to that field. The ? sits
 // outside the name, which keeps the field's accessible name as it is. See ADR 0038.
@@ -41,19 +43,17 @@ export function FrontDesk(props: {
   // The initials to start with, and where to keep them after each save. See ADR 0024.
   keptInitials: string;
   onKeepInitials: (initials: string) => void;
-  // False while another front desk is open, so that the number is typed. See ADR 0047.
-  suggestNumbers: boolean;
+  numbering: Numbering;
 }) {
-  const { shift, submit: submitWrite, onSaved, onUpdate, onDelete } = props;
+  const { shift, submit: submitWrite, onSaved, onUpdate, onDelete, numbering } = props;
   const [form, setForm] = useState<CardForm>(() => ({
     ...EMPTY_FORM,
     initials: props.keptInitials,
   }));
-  // Numbers still being saved, so that the next card is not offered one of them.
-  const [saving, setSaving] = useState<number[]>([]);
   const [error, setError] = useState("");
-  // The last card saved, confirmed under the form.
-  const [saved, setSaved] = useState<SavedCard | null>(null);
+  // The last card saved, confirmed under the form. Its number is the server's, so it may still
+  // be on its way. See ADR 0049.
+  const [saved, setSaved] = useState<{ details: SavedCard; clientId: string } | null>(null);
   // The card whose details are open for correction, if any.
   const [correcting, setCorrecting] = useState<number | null>(null);
   const id = useId();
@@ -61,8 +61,14 @@ export function FrontDesk(props: {
 
   const { number, familySize, method, initials, typedInitials, seniorBox, cheese, other } = form;
   const size = Number(familySize);
-  const { suggested: next, cards, pendingCards, knownInitials } = frontDeskView(shift, saving);
-  const suggested = props.suggestNumbers ? next : null;
+  const { cards, pendingCards, knownInitials } = frontDeskView(shift);
+  const typed = Number(number) || null;
+  // Typed from the stack while offline, since only the server can give a number.
+  const showNumberField = !numbering.connected || number !== "";
+  // The card this desk saved last, so its number is easy to find in a busy list.
+  const justSaved = numbering.madeHere.at(-1)?.card.id;
+  const savedCard = saved && numbering.madeHere.find((made) => made.clientId === saved.clientId);
+  const savedNumber = savedCard?.card.number ?? saved?.details.number ?? null;
 
   function change(changes: Partial<CardForm>) {
     setForm((current) => ({ ...current, ...changes }));
@@ -70,35 +76,29 @@ export function FrontDesk(props: {
 
   async function submit(event: Event) {
     event.preventDefault();
-    const prepared = prepareCard(form, shift.id, suggested);
+    const prepared = prepareCard(form, shift.id, numbering.connected);
     if (!prepared.ok) {
       setError(prepared.error);
       return;
     }
     setError("");
     const entry = form;
-    const { cardNumber, label } = prepared;
+    const { label } = prepared;
     // Cleared at once, so that the next family can be typed while this card saves.
     setForm(formAfterSave(entry));
     props.onKeepInitials(entry.initials);
-    setSaving((current) => [...current, cardNumber]);
     try {
       const result = await submitWrite(prepared.write);
       if (result.status === "sent") {
         onSaved(result.data as Card);
       }
-      setSaved(prepared.saved);
+      setSaved({ details: prepared.saved, clientId: prepared.write.body.clientId as string });
     } catch (failure) {
       setSaved(null);
       const reason = errorText(failure, "please try again");
       setError(`${label} was not saved: ${reason}`);
       // The details come back for correction, unless the next family is already being typed.
       setForm((current) => (untouchedSince(current, entry) ? entry : current));
-    } finally {
-      setSaving((current) => {
-        const index = current.indexOf(cardNumber);
-        return current.filter((_, position) => position !== index);
-      });
     }
   }
 
@@ -106,17 +106,16 @@ export function FrontDesk(props: {
     <div class="columns">
       <form class="panel" onSubmit={submit}>
         <h2>New card</h2>
-        {/* The number the card will be saved with, as the ticket in the family's hand. */}
+        {/* The server gives the card its number when it is saved. Only a number typed while
+            offline is shown before then. See ADR 0049. */}
         <div class="next-card">
-          {Number(number) || suggested ? (
-            <Ticket number={Number(number) || (suggested as number)} big />
-          ) : null}
+          {typed ? <Ticket number={typed} big /> : null}
           <span class="hint">
-            {number
+            {typed
               ? "Card number typed below"
-              : suggested
-                ? "Next card number. Type another below to change it."
-                : "Another front desk is open. Type the number from the ticket below."}
+              : numbering.connected
+                ? "The card's number is given when you save it."
+                : "Offline: type the number from the card stack below."}
           </span>
         </div>
 
@@ -136,21 +135,22 @@ export function FrontDesk(props: {
         </div>
 
         <div class="row aligned">
-          <div class="field">
-            <NameLine topic="card-number">
-              <label for={ids.number}>Card #</label>
-            </NameLine>
-            <input
-              id={ids.number}
-              type="number"
-              inputmode="numeric"
-              min="1"
-              required={!suggested}
-              placeholder={suggested ? String(suggested) : ""}
-              value={number}
-              onInput={(e) => change({ number: e.currentTarget.value })}
-            />
-          </div>
+          {showNumberField && (
+            <div class="field">
+              <NameLine topic="card-number">
+                <label for={ids.number}>Card #</label>
+              </NameLine>
+              <input
+                id={ids.number}
+                type="number"
+                inputmode="numeric"
+                min="1"
+                required={!numbering.connected}
+                value={number}
+                onInput={(e) => change({ number: e.currentTarget.value })}
+              />
+            </div>
+          )}
           <label>
             # in Family
             <input
@@ -218,14 +218,20 @@ export function FrontDesk(props: {
 
         <ErrorMessage text={error} />
         <button class="primary" type="submit">
-          Save card {Number(number) || suggested || ""}
+          Save card {typed ?? ""}
         </button>
         {/* Always present, so that the first saved card is read out too. */}
         <div class="live" role="status">
-          {saved && (
+          {saved && savedNumber && (
             <p class="saved">
-              <Ticket number={saved.number} /> Saved: Family of {saved.familySize},{" "}
-              {cardDetails(saved)}
+              <Ticket number={savedNumber} /> Saved: give the Family card {savedNumber}. Family of{" "}
+              {saved.details.familySize}, {cardDetails(saved.details)}
+            </p>
+          )}
+          {saved && !savedNumber && (
+            <p class="saved">
+              Saved, but no number yet: it comes when the card reaches the server. Family of{" "}
+              {saved.details.familySize}, {cardDetails(saved.details)}
             </p>
           )}
         </div>
@@ -236,13 +242,17 @@ export function FrontDesk(props: {
         <ul class="cards">
           {pendingCards.map((card) => (
             <li class="card-row pending-card" key={card.id}>
-              <Ticket number={card.number} />
+              <PendingNumber number={card.number} />
               <Family card={card} />
-              <span class="status pending">waiting to send</span>
+              {card.taken ? (
+                <TakenCard id={card.id} number={card.number} onRetake={numbering.onRetake} />
+              ) : (
+                <span class="status pending">waiting to send</span>
+              )}
             </li>
           ))}
           {[...cards].reverse().map((card) => (
-            <li class="card-row" key={card.id}>
+            <li class={card.id === justSaved ? "card-row made-here" : "card-row"} key={card.id}>
               <Ticket number={card.number} />
               <Family card={card} />
               <StatusLabel status={card.status} />

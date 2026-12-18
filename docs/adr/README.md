@@ -54,5 +54,6 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0044](0044-merge-dependabot-updates-automatically.md) | Merge Dependabot's minor, patch and digest updates automatically | Accepted |
 | [0045](0045-give-carts-by-family-size.md) | Give carts by family size | Accepted |
 | [0046](0046-add-other-as-a-location-or-transport.md) | Add Other as a location or transport | Accepted |
-| [0047](0047-type-card-numbers-when-more-than-one-front-desk-is-open.md) | Type card numbers when more than one front desk is open | Accepted |
+| [0047](0047-type-card-numbers-when-more-than-one-front-desk-is-open.md) | Type card numbers when more than one front desk is open | Superseded by 0049 |
 | [0048](0048-tear-down-the-aws-proof-of-concept.md) | Tear down the AWS proof-of-concept stack | Accepted |
+| [0049](0049-let-the-server-give-out-card-numbers.md) | Let the server give out card numbers | Accepted |

@@ -48,3 +48,5 @@ A design review found the screens true to this decision, with small slips. These
 - **Call back is the front desk's main button** on a waiting card, as Confirm is on distribution's.
 - **End of shift: Door Dash and Helping Hands starts closed** and opens with a tap on its heading, so it does not fill the side column during the busy hours. The empty Distributed list says what it will hold.
 - **The browser bar** uses the app's green in light mode and the dark surface in dark mode, and the installed app's splash screen uses the sage paper.
+
+*Amended 2026-12-17:* the front desk no longer shows the next card number on a ticket. The server gives the number when the card is saved, and the screen shows it afterward ([ADR 0049](0049-let-the-server-give-out-card-numbers.md)).

@@ -14,7 +14,7 @@ import {
 import type { ArrivalMethod, PartnerMethod } from "../../server/rules.js";
 import type { QueuedWrite } from "./outbox.js";
 import type { ShiftView } from "./pending.js";
-import { loadsForCarts, nextCardNumber, parseLoads } from "./state.js";
+import { loadsForCarts, parseLoads } from "./state.js";
 
 export interface CardForm {
   number: string;
@@ -53,16 +53,9 @@ export function untouchedSince(form: CardForm, entry: CardForm): boolean {
   return Object.entries(form).every(([field, value]) => value === after[field as keyof CardForm]);
 }
 
-// What the front desk shows of the shift. `saving` holds the numbers of cards still being
-// saved, so that the next card is not offered one of them.
-export function frontDeskView(shift: ShiftView, saving: readonly number[]) {
+// What the front desk shows of the shift.
+export function frontDeskView(shift: ShiftView) {
   return {
-    // Partner cards share the card stack, so they count here though the lists leave them out.
-    suggested: nextCardNumber([
-      ...shift.cards,
-      ...shift.pendingCards,
-      ...saving.map((pending) => ({ number: pending })),
-    ]),
     // Door Dash and Helping Hands cards are entered at Batches, not here. See ADR 0023.
     cards: shift.cards.filter((card) => !isPartnerMethod(card.arrivalMethod)),
     pendingCards: shift.pendingCards.filter((card) => !isPartnerMethod(card.arrivalMethod)),
@@ -73,7 +66,8 @@ export function frontDeskView(shift: ShiftView, saving: readonly number[]) {
 }
 
 export interface SavedCard {
-  number: number;
+  // Null until the server gives the card its number. See ADR 0049.
+  number: number | null;
   familySize: number;
   arrivalMethod: ArrivalMethod;
   seniorBox: boolean;
@@ -84,20 +78,19 @@ export type PreparedCard =
   | { ok: false; error: string }
   | {
       ok: true;
-      cardNumber: number;
+      cardNumber: number | null;
       label: string;
       write: Omit<QueuedWrite, "id">;
       // What is confirmed under the form once the card is saved.
       saved: SavedCard;
     };
 
-// Checks what the volunteer entered and builds the write that saves it. With no `suggested`
-// number, because another front desk is open, the volunteer must type one. See ADR 0047.
-export function prepareCard(
-  form: CardForm,
-  shiftId: number,
-  suggested: number | null,
-): PreparedCard {
+export const OFFLINE_NUMBER_RULE = "Type the card number from the stack: this station is offline.";
+
+// Checks what the volunteer entered and builds the write that saves it. The server gives the
+// card its number, so one is sent only if the volunteer typed it, and offline they must, because
+// nothing can give one. See ADR 0049.
+export function prepareCard(form: CardForm, shiftId: number, connected: boolean): PreparedCard {
   const { method, familySize, seniorBox, cheese, other } = form;
   if (!method) {
     return { ok: false, error: "Choose the Family's location or transport." };
@@ -109,12 +102,12 @@ export function prepareCard(
   if (!intakeInitials) {
     return { ok: false, error: "Choose the intake operator's initials." };
   }
-  const cardNumber = Number(form.number) || suggested;
-  if (!cardNumber) {
-    return { ok: false, error: "Type the card number: another front desk is open." };
+  const cardNumber = Number(form.number) || null;
+  if (!cardNumber && !connected) {
+    return { ok: false, error: OFFLINE_NUMBER_RULE };
   }
   const size = Number(familySize);
-  const label = `Card ${cardNumber} (Family of ${size}, ${method})`;
+  const label = `${cardNumber ? `Card ${cardNumber}` : "New card"} (Family of ${size}, ${method})`;
   return {
     ok: true,
     cardNumber,
@@ -125,7 +118,7 @@ export function prepareCard(
       url: `/api/shifts/${shiftId}/cards`,
       body: {
         clientId: crypto.randomUUID(),
-        number: cardNumber,
+        ...(cardNumber ? { number: cardNumber } : {}),
         familySize: size,
         arrivalMethod: method,
         intakeInitials,
@@ -177,8 +170,6 @@ export function partnerFormView(form: PartnerForm, shift: ShiftView) {
   );
   return {
     ...partnerSizing(form.familySize),
-    // Partner cards come from the same card stack as the front desk's.
-    suggested: nextCardNumber([...shift.cards, ...shift.pendingCards]),
     partnerCards,
     pendingPartnerCards,
     count: partnerCards.length + pendingPartnerCards.length,
@@ -189,11 +180,11 @@ export type PreparedPartnerCard =
   { ok: false; error: string } | { ok: true; write: Omit<QueuedWrite, "id"> };
 
 // Checks what the volunteer entered and builds the write that saves it. With no number typed,
-// the card takes the next one, as on the front desk.
+// the server gives the card the next one, as on the front desk.
 export function preparePartnerCard(
   form: PartnerForm,
   shiftId: number,
-  suggested: number,
+  connected: boolean,
 ): PreparedPartnerCard {
   const { partner, seniorBox, cheese } = form;
   if (!partner) {
@@ -208,7 +199,10 @@ export function preparePartnerCard(
   if (unweighed.length > 0) {
     return { ok: false, error: weighRule(unweighed, "add the partner Family") };
   }
-  const cardNumber = Number(form.number) || suggested;
+  const cardNumber = Number(form.number) || null;
+  if (!cardNumber && !connected) {
+    return { ok: false, error: OFFLINE_NUMBER_RULE };
+  }
   return {
     ok: true,
     write: {
@@ -217,7 +211,7 @@ export function preparePartnerCard(
       url: `/api/shifts/${shiftId}/cards`,
       body: {
         clientId: crypto.randomUUID(),
-        number: cardNumber,
+        ...(cardNumber ? { number: cardNumber } : {}),
         familySize: size,
         arrivalMethod: partner,
         seniorBox,
@@ -226,7 +220,9 @@ export function preparePartnerCard(
         // Only the carts this Family gets are shown, so any others are sent empty.
         loads: loadsForCarts(form.loads, carts),
       },
-      label: `${arrivalLabel(partner)} card ${cardNumber}`,
+      label: cardNumber
+        ? `${arrivalLabel(partner)} card ${cardNumber}`
+        : `New ${arrivalLabel(partner)} card`,
     },
   };
 }

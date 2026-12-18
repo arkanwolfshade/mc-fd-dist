@@ -22,5 +22,16 @@ export type ShiftWithCards = Shift & {
 
 export type Submit = Outbox["submit"];
 
+// What a screen that enters cards needs for their numbers, which the server gives out. See
+// ADR 0049.
+export interface Numbering {
+  connected: boolean;
+  // Cards created on this device, by the id of the write that made them, so that a card saved
+  // while the connection was poor can show the number once it arrives.
+  madeHere: readonly { clientId: string; card: Card }[];
+  // Asks for a new number for a waiting card whose typed number was taken.
+  onRetake: (id: string) => void;
+}
+
 // Sends a change to one card. The parent handles stale writes and shows errors.
 export type UpdateCard = (card: Card, changes: CardChanges) => Promise<void>;

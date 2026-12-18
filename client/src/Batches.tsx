@@ -3,11 +3,11 @@ import { arrivalLabel, PARTNER_METHODS } from "../../server/rules.js";
 import { totalWeight } from "../../server/summary.js";
 import { api, errorText } from "./api.js";
 import { ErrorMessage, ScreenReaderText } from "./Controls.js";
-import { familyLabel, SeniorBoxAndCheese, Ticket } from "./CardActions.js";
+import { familyLabel, PendingNumber, SeniorBoxAndCheese, TakenCard } from "./CardActions.js";
 import { choosePartner, EMPTY_PARTNER_FORM, partnerFormView, preparePartnerCard } from "./forms.js";
 import type { PartnerForm } from "./forms.js";
 import type { ShiftView } from "./pending.js";
-import type { Card, Submit } from "./types.js";
+import type { Card, Numbering, Submit } from "./types.js";
 
 export function ReturnedBatches(props: { shift: ShiftView; submit: Submit }) {
   const { shift, submit } = props;
@@ -85,20 +85,25 @@ export function ReturnedBatches(props: { shift: ShiftView; submit: Submit }) {
 
 // A partner Family in the list: saved, or still waiting to be sent after an outage.
 function PartnerRow(props: {
-  card: Pick<Card, "number" | "familySize" | "arrivalMethod">;
+  card: Pick<Card, "familySize" | "arrivalMethod"> & { number: number | null };
   weight: number;
   waiting?: boolean;
+  // Given for a waiting card whose typed number was taken.
+  taken?: { id: string; onRetake: (id: string) => void };
 }) {
-  const { card, weight, waiting } = props;
+  const { card, weight, waiting, taken } = props;
   return (
     <li class={waiting ? "card-row pending-card" : "card-row"}>
-      <Ticket number={card.number} />
+      <PendingNumber number={card.number} />
       <span class="who">
         <strong class="family">{familyLabel(card)}</strong>
         <span class="details">{arrivalLabel(card.arrivalMethod)}</span>
       </span>
       <span class="weight">{weight} lb</span>
-      {waiting && <span class="status pending">waiting to send</span>}
+      {waiting && taken && (
+        <TakenCard id={taken.id} number={card.number} onRetake={taken.onRetake} />
+      )}
+      {waiting && !taken && <span class="status pending">waiting to send</span>}
     </li>
   );
 }
@@ -109,14 +114,17 @@ export function PartnerCards(props: {
   shift: ShiftView;
   submit: Submit;
   onSaved: (card: Card) => void;
+  numbering: Numbering;
 }) {
-  const { shift, submit, onSaved } = props;
+  const { shift, submit, onSaved, numbering } = props;
   const [form, setForm] = useState<PartnerForm>(EMPTY_PARTNER_FORM);
   const [error, setError] = useState("");
 
   const { partner, number, familySize, seniorBox, cheese, loads } = form;
-  const { size, bags, carts, suggested, partnerCards, pendingPartnerCards, count } =
-    partnerFormView(form, shift);
+  const { size, bags, carts, partnerCards, pendingPartnerCards, count } = partnerFormView(
+    form,
+    shift,
+  );
 
   function change(changes: Partial<PartnerForm>) {
     setForm((current) => ({ ...current, ...changes }));
@@ -124,7 +132,7 @@ export function PartnerCards(props: {
 
   async function add(event: Event) {
     event.preventDefault();
-    const prepared = preparePartnerCard(form, shift.id, suggested);
+    const prepared = preparePartnerCard(form, shift.id, numbering.connected);
     if (!prepared.ok) {
       setError(prepared.error);
       return;
@@ -172,7 +180,7 @@ export function PartnerCards(props: {
                   type="number"
                   inputmode="numeric"
                   min="1"
-                  placeholder={String(suggested)}
+                  required={!numbering.connected}
                   value={number}
                   onInput={(e) => change({ number: e.currentTarget.value })}
                 />
@@ -208,11 +216,19 @@ export function PartnerCards(props: {
               />
             )}
             <ErrorMessage text={error} />
-            <button type="submit">Add partner Family, card {Number(number) || suggested}</button>
+            <button type="submit">
+              Add partner Family{Number(number) ? `, card ${number}` : ""}
+            </button>
           </form>
           <ul class="cards">
             {pendingPartnerCards.map((card) => (
-              <PartnerRow key={card.id} card={card} weight={totalWeight(card.loads)} waiting />
+              <PartnerRow
+                key={card.id}
+                card={card}
+                weight={totalWeight(card.loads)}
+                waiting
+                taken={card.taken ? { id: card.id, onRetake: numbering.onRetake } : undefined}
+              />
             ))}
             {[...partnerCards].reverse().map((card) => (
               <PartnerRow key={card.id} card={card} weight={card.totalWeight} />

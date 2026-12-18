@@ -21,19 +21,7 @@ export async function signIn(app: FastifyInstance, username: string): Promise<st
   return `session=${cookie?.value}`;
 }
 
-// A station's live socket, once it has heard how many front desks are open: every station is
-// told that on connecting, and a test about something else would otherwise hear it first.
-export async function stationSocket(app: FastifyInstance, cookie: string) {
-  let heard: Promise<void> = Promise.resolve();
-  const socket = await app.injectWS(
-    "/api/live",
-    { headers: { cookie } },
-    {
-      onInit: (ws) => {
-        heard = new Promise((resolve) => ws.once("message", () => resolve()));
-      },
-    },
-  );
-  await heard;
-  return socket;
+// A station's live socket, connected and ready to hear changes.
+export function stationSocket(app: FastifyInstance, cookie: string) {
+  return app.injectWS("/api/live", { headers: { cookie } });
 }

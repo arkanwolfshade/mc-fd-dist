@@ -61,7 +61,7 @@ export function displayQueue(cards: Card[]): DisplayCard[] {
 // What a display hears of a change, or null when it hears nothing. A card that is not (or is no
 // longer) in the queue is announced as gone, not sent, so the display never holds its details.
 export function displayMessage(message: LiveMessage): DisplayMessage | null {
-  if (message.type === "batches" || message.type === "front-desks") return null;
+  if (message.type === "batches") return null;
   if (message.type !== "card") return message;
   return inDistributionQueue(message.card)
     ? { type: "card", card: toDisplayCard(message.card) }

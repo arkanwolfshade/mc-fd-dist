@@ -132,6 +132,30 @@ export function Ticket(props: { number: number; big?: boolean }) {
   return <span class={props.big ? "ticket big" : "ticket"}>{props.number}</span>;
 }
 
+// The number of a card waiting to send: typed from the stack while offline, or none yet because
+// the server gives it one when the card arrives. See ADR 0049.
+export function PendingNumber(props: { number: number | null }) {
+  return props.number ? <Ticket number={props.number} /> : <span class="hint">No number yet</span>;
+}
+
+// A waiting card whose typed number went to another card first. It keeps the Family's details
+// and asks the server for a new number, which the Family's card must then be swapped for.
+export function TakenCard(props: {
+  id: string;
+  number: number | null;
+  onRetake: (id: string) => void;
+}) {
+  return (
+    <>
+      <span class="status taken">Card {props.number} is taken</span>
+      <button class="primary" onClick={() => props.onRetake(props.id)}>
+        Get a new number
+        <ScreenReaderText> for the Family that was given card {props.number}</ScreenReaderText>
+      </button>
+    </>
+  );
+}
+
 export function familyLabel(card: { familySize: number }): string {
   return `Family of ${card.familySize}`;
 }

@@ -195,7 +195,7 @@ function frontDeskEntersFamilies(scene: Scene): Step[] {
   return [
     {
       station: frontDesk,
-      say: "The yellow ticket shows the next card number. Leave Card # blank to use it, or type the number on the Family's card.",
+      say: "There is no card number to type. The server gives each card its number when it is saved, so several front desks can enter cards at once.",
       target: () => fd.locator(".next-card"),
     },
     {
@@ -233,10 +233,10 @@ function frontDeskEntersFamilies(scene: Scene): Step[] {
     },
     {
       station: frontDesk,
-      say: "Saving enters the card once. The green line confirms what was saved, and the form clears for the next Family.",
-      target: () => fd.getByRole("button", { name: "Save card 1" }),
+      say: "Saving enters the card once. The green line gives the card's number to hand to the Family, and the form clears for the next Family.",
+      target: () => fd.getByRole("button", { name: "Save card" }),
       act: async () => {
-        await fd.getByRole("button", { name: "Save card 1" }).click();
+        await fd.getByRole("button", { name: "Save card" }).click();
         await expect(fd.locator(".saved")).toBeVisible();
         await highlight(fd.locator(".saved"));
       },
@@ -249,7 +249,7 @@ function frontDeskEntersFamilies(scene: Scene): Step[] {
         await type(fd.getByLabel("# in Family"), "9");
         await fd.getByRole("button", { name: "Walk", exact: true }).click();
         await fd.getByRole("button", { name: "Senior Box" }).click();
-        await fd.getByRole("button", { name: "Save card 2" }).click();
+        await fd.getByRole("button", { name: "Save card" }).click();
       },
     },
     {
@@ -268,7 +268,7 @@ function frontDeskEntersFamilies(scene: Scene): Step[] {
       target: () => fd.getByLabel("New initials"),
       act: async () => {
         await type(fd.getByLabel("New initials"), "CD");
-        await fd.getByRole("button", { name: "Save card 3" }).click();
+        await fd.getByRole("button", { name: "Save card" }).click();
       },
     },
     {
@@ -297,7 +297,7 @@ function frontDeskEntersFamilies(scene: Scene): Step[] {
         await type(fd.getByLabel("# in Family"), "6");
         await fd.getByRole("button", { name: "Other", exact: true }).click();
         await type(fd.getByLabel("Other (describe location or transport)"), "Came by taxi");
-        await fd.getByRole("button", { name: "Save card 4" }).click();
+        await fd.getByRole("button", { name: "Save card" }).click();
         await expect(fd.getByRole("heading", { name: "Cards (4)" })).toBeVisible();
       },
     },
@@ -487,9 +487,12 @@ function wifiDropout(scene: Scene): Step[] {
     },
     {
       station: frontDesk,
-      say: "The line keeps moving. A Family of 2 arrives by bus, and the card is saved on this device.",
+      say: "The line keeps moving. A Family of 2 arrives by bus. With no connection the server cannot give a number, so it is typed from the card stack, and the card is saved on this device.",
       target: () => fd.getByLabel("# in Family"),
       act: async () => {
+        // The next card in the stack, one above the highest card listed.
+        const listed = await fd.locator("li.card-row:not(.pending-card) .ticket").allTextContents();
+        await type(fd.getByLabel("Card #"), String(Math.max(0, ...listed.map(Number)) + 1));
         await type(fd.getByLabel("# in Family"), "2");
         await fd.getByRole("button", { name: "Bus", exact: true }).click();
         await infoFrom.getByRole("button", { name: "AB", exact: true }).click();
