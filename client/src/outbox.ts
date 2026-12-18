@@ -10,6 +10,9 @@ export interface QueuedWrite {
   body: Record<string, unknown>;
   label: string;
   cardId?: number;
+  // A new card whose typed number another desk was given first. It is kept for its details and
+  // not sent again until the volunteer asks for a new number. See ADR 0049.
+  taken?: boolean;
 }
 
 export type SubmitResult = { status: "sent"; data: unknown } | { status: "queued" };
@@ -34,6 +37,17 @@ export function classify(error: unknown): Outcome {
   return "rejected";
 }
 
+// Whether `error` says the number typed for a new card went to another card first.
+function isNumberTaken(write: QueuedWrite, error: unknown): boolean {
+  return (
+    write.kind === "card-create" &&
+    write.body.number !== undefined &&
+    error instanceof ApiError &&
+    error.status === 409 &&
+    error.body.reason === "number-taken"
+  );
+}
+
 // Holds writes on the device during a dropout and sends them in order afterward.
 // Creating records is safe to retry because the server recognizes a repeated clientId.
 // See ADR 0014.
@@ -55,7 +69,7 @@ export class Outbox {
 
   async submit(write: Omit<QueuedWrite, "id">): Promise<SubmitResult> {
     const item: QueuedWrite = { id: crypto.randomUUID(), ...write };
-    if (this.items.length > 0 || this.flushing) {
+    if (this.items.some((queued) => !queued.taken) || this.flushing) {
       this.enqueue(item);
       return { status: "queued" };
     }
@@ -79,7 +93,7 @@ export class Outbox {
   }
 
   private async run(): Promise<void> {
-    let next = this.items[0];
+    let next = this.items.find((item) => !item.taken);
     while (next) {
       try {
         // One at a time on purpose: writes must reach the server in the order they were made.
@@ -95,11 +109,34 @@ export class Outbox {
           this.options.onSessionEnded();
           return;
         }
-        this.remove(next);
-        this.options.onRejected(next, error as ApiError);
+        if (isNumberTaken(next, error)) {
+          this.hold(next);
+        } else {
+          this.remove(next);
+          this.options.onRejected(next, error as ApiError);
+        }
       }
-      next = this.items[0];
+      next = this.items.find((item) => !item.taken);
     }
+  }
+
+  // Gives a held card up its typed number, so the server gives it the next one. The caller
+  // flushes afterward.
+  retakeNumber(id: string): void {
+    this.items = this.items.map((item) => {
+      if (item.id !== id || !item.taken) return item;
+      const { number: _typed, ...body } = item.body;
+      const { taken: _held, ...rest } = item;
+      return { ...rest, body, label: item.label.replace(/^Card \d+/, "New card") };
+    });
+    this.changed();
+  }
+
+  private hold(item: QueuedWrite): void {
+    this.items = this.items.map((other) =>
+      other.id === item.id ? { ...other, taken: true } : other,
+    );
+    this.changed();
   }
 
   // Later changes to the same card were queued against a revision this one replaced.

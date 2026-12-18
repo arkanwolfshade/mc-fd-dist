@@ -65,7 +65,8 @@ export function checkShiftOpen(db: Database, shiftId: number, reply: FastifyRepl
 }
 
 const CARD_DETAIL_PROPERTIES = {
-  number: { type: "integer", minimum: 1 },
+  // The cap keeps a stray typed number from pushing the next number out of reach. See ADR 0049.
+  number: { type: "integer", minimum: 1, maximum: 9999 },
   familySize: { type: "integer", minimum: 1, maximum: 100 },
   arrivalMethod: { type: "string", enum: ALL_ARRIVAL_METHODS },
   seniorBox: { type: "boolean" },
@@ -81,7 +82,7 @@ const LOADS = {
 
 const NEW_CARD_BODY = {
   type: "object",
-  required: ["clientId", "number", "familySize", "arrivalMethod"],
+  required: ["clientId", "familySize", "arrivalMethod"],
   // Fields not listed here, such as status, are dropped before the handler sees them. So are the
   // extras an older version may still send from its queue of writes (ADR 0023).
   additionalProperties: false,
@@ -127,10 +128,7 @@ export type LiveMessage =
   | { type: "card"; card: Card }
   | { type: "card-deleted"; shiftId: number; cardId: number }
   | { type: "shift"; shift: Shift }
-  | { type: "batches"; shiftId: number; returnedBatches: ReturnedBatch[] }
-  // How many front-desk devices are open, so that they stop suggesting card numbers when
-  // more than one could suggest the same. See ADR 0047.
-  | { type: "front-desks"; count: number };
+  | { type: "batches"; shiftId: number; returnedBatches: ReturnedBatch[] };
 
 // A request the rules refuse, with the status code to answer it with.
 interface Refusal {
@@ -143,7 +141,7 @@ interface Refusal {
 function allowedFields(body: NewCard): NewCard {
   return {
     clientId: body.clientId,
-    number: body.number,
+    ...(body.number !== undefined ? { number: body.number } : {}),
     familySize: body.familySize,
     arrivalMethod: body.arrivalMethod,
     seniorBox: body.seniorBox,
@@ -371,7 +369,9 @@ export function registerCardRoutes(app: FastifyInstance, context: CardRouteConte
 
       const card = createCard(db, shiftId, input);
       if (card === "duplicate") {
-        return reply.code(409).send({ error: "That card number is already in use" });
+        return reply
+          .code(409)
+          .send({ error: "That card number is already in use", reason: "number-taken" });
       }
       audit(request, "card.create", { shiftId, number: card.number });
       broadcast({ type: "card", card });

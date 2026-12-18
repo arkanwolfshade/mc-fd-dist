@@ -25,7 +25,15 @@ import {
   shiftOnScreen,
 } from "./state.js";
 import { Summary } from "./Summary.js";
-import type { Card, Shift, ShiftWithCards, StationIdentity, Submit, UpdateCard } from "./types.js";
+import type {
+  Card,
+  Numbering,
+  Shift,
+  ShiftWithCards,
+  StationIdentity,
+  Submit,
+  UpdateCard,
+} from "./types.js";
 
 type View = "front_desk" | "distribution" | "summary" | "admin" | "help";
 
@@ -77,9 +85,13 @@ export function Station(props: { identity: StationIdentity; onSignedOut: () => v
   // The intake operator's initials last used at this station, kept here so that a look at
   // another tab doesn't lose them, and tied to their shift so they never carry into the next.
   const [keptInitials, setKeptInitials] = useState({ shiftId: 0, initials: "" });
-  // How many front desks are open, as last heard. One at a time may suggest card numbers, so
-  // while this station is offline the last count stands. See ADR 0047.
-  const [frontDesks, setFrontDesks] = useState(1);
+  // The cards this device created, so that a number the server gives one after a poor connection
+  // can still be shown to whoever saved it. See ADR 0049.
+  const [madeHere, setMadeHere] = useState<Numbering["madeHere"]>([]);
+  const recordMade = useCallback((clientId: unknown, card: Card) => {
+    if (typeof clientId !== "string") return;
+    setMadeHere((current) => [...current.slice(-49), { clientId, card }]);
+  }, []);
 
   // The warning goes away silently when the connection returns, so its return is said aloud.
   const [reconnected, setReconnected] = useState(false);
@@ -150,6 +162,7 @@ export function Station(props: { identity: StationIdentity; onSignedOut: () => v
           if (write.kind === "card-create" || write.kind === "card-update") {
             applyCard(data as Card);
           }
+          if (write.kind === "card-create") recordMade(write.body.clientId, data as Card);
         },
         onRejected: (write: QueuedWrite, error: ApiError) => {
           if (error.body.card) {
@@ -164,8 +177,11 @@ export function Station(props: { identity: StationIdentity; onSignedOut: () => v
       }),
     [],
   );
-  const [waiting, setWaiting] = useState<QueuedWrite[]>(outbox.items);
+  const [queued, setWaiting] = useState<QueuedWrite[]>(outbox.items);
   useEffect(() => outbox.subscribe(setWaiting), []);
+  // A card whose typed number was taken is kept, but it is not waiting to send.
+  const waiting = useMemo(() => queued.filter((write) => !write.taken), [queued]);
+  const taken = useMemo(() => queued.filter((write) => write.taken), [queued]);
 
   const loadShift = useCallback(async () => {
     const requested = date.current;
@@ -246,10 +262,6 @@ export function Station(props: { identity: StationIdentity; onSignedOut: () => v
       },
       onMessage: (message) => {
         const live = message as LiveMessage;
-        if (live.type === "front-desks") {
-          setFrontDesks(live.count);
-          return;
-        }
         // An update can arrive before this station knows the shift was opened.
         if (!latestShift.current) void loadShift();
         change(live);
@@ -341,8 +353,17 @@ export function Station(props: { identity: StationIdentity; onSignedOut: () => v
 
   const shiftView = useMemo(() => {
     const shown = shiftOnScreen(shift, today);
-    return shown ? withPending(shown, waiting) : shown;
-  }, [shift, waiting, today]);
+    return shown ? withPending(shown, queued) : shown;
+  }, [shift, queued, today]);
+
+  const numbering: Numbering = {
+    connected,
+    madeHere,
+    onRetake: (id) => {
+      outbox.retakeNumber(id);
+      void sync();
+    },
+  };
 
   return (
     <div class="station">
@@ -394,6 +415,12 @@ export function Station(props: { identity: StationIdentity; onSignedOut: () => v
               will update once they arrive.
             </p>
           )}
+          {taken.length > 0 && (
+            <p class="warning">
+              {taken.length === 1 ? "A card was" : `${taken.length} cards were`} given a number
+              another desk already used. Open the list of cards and choose Get a new number.
+            </p>
+          )}
           {reconnected && <ScreenReaderText>Connected again.</ScreenReaderText>}
         </div>
         <div class="live" role="alert">
@@ -423,7 +450,13 @@ export function Station(props: { identity: StationIdentity; onSignedOut: () => v
             today={today}
             shift={shiftView}
             connected={connected}
-            submit={(write) => outbox.submit(write)}
+            submit={async (write) => {
+              const result = await outbox.submit(write);
+              if (result.status === "sent" && write.kind === "card-create") {
+                recordMade(write.body.clientId, result.data as Card);
+              }
+              return result;
+            }}
             onSaved={applyCard}
             onUpdate={updateCard}
             onDelete={deleteCard}
@@ -432,7 +465,7 @@ export function Station(props: { identity: StationIdentity; onSignedOut: () => v
             onReopenShift={identity.role === "admin" ? reopenShift : undefined}
             keptInitials={keptInitials}
             onKeepInitials={setKeptInitials}
-            suggestNumbers={frontDesks <= 1}
+            numbering={numbering}
           />
         )}
       </main>
@@ -455,8 +488,7 @@ interface ShiftScreenProps {
   onReopenShift: ((shiftId: number) => void) | undefined;
   keptInitials: { shiftId: number; initials: string };
   onKeepInitials: (kept: { shiftId: number; initials: string }) => void;
-  // False while another front desk is open, so that card numbers are typed.
-  suggestNumbers: boolean;
+  numbering: Numbering;
 }
 
 // What the tabs that depend on today's shift show: still loading, not opened yet, closed,
@@ -539,7 +571,7 @@ function ShiftTab(props: ShiftScreenProps & { shift: ShiftView }) {
         onDelete={props.onDelete}
         keptInitials={props.keptInitials.shiftId === shift.id ? props.keptInitials.initials : ""}
         onKeepInitials={(initials) => props.onKeepInitials({ shiftId: shift.id, initials })}
-        suggestNumbers={props.suggestNumbers}
+        numbering={props.numbering}
       />
     );
   }
@@ -552,6 +584,7 @@ function ShiftTab(props: ShiftScreenProps & { shift: ShiftView }) {
         onUpdate={props.onUpdate}
         onDelete={props.onDelete}
         onCloseShift={() => props.onCloseShift(shift.id)}
+        numbering={props.numbering}
       />
     );
   }

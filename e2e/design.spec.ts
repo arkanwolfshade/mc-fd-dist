@@ -33,13 +33,15 @@ test("the header names the station and the day in words", async ({ signIn }) => 
   await expect(bar.locator(".connection")).toHaveText("Offline");
 });
 
-test("the next card number is shown as a ticket, and follows a typed number", async ({
-  signIn,
-}) => {
-  const frontDesk = await signIn("front-desk");
+test("no card number is shown before saving, but a number typed offline is", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk", { muteLive: true });
   await openShift(frontDesk);
+  await expect(frontDesk.locator(".next-card .ticket")).toHaveCount(0);
+  await expect(frontDesk.getByLabel("Card #")).toHaveCount(0);
+  await expect(frontDesk.getByText("The card's number is given when you save it.")).toBeVisible();
+
+  await frontDesk.context().setOffline(true);
   const next = frontDesk.locator(".next-card .ticket");
-  await expect(next).toHaveText("1");
   await frontDesk.getByLabel("Card #").fill("7");
   await expect(next).toHaveText("7");
   await expect(frontDesk.getByRole("button", { name: "Save card 7" })).toBeVisible();
@@ -49,7 +51,9 @@ test("a saved card is confirmed with its number and details", async ({ signIn })
   const frontDesk = await signIn("front-desk");
   await openShift(frontDesk);
   await addCard(frontDesk, { familySize: 5, method: "East", seniorBox: true });
-  await expect(frontDesk.locator(".saved")).toHaveText("1 Saved: Family of 5, East, Senior Box");
+  await expect(frontDesk.locator(".saved")).toHaveText(
+    "1 Saved: give the Family card 1. Family of 5, East, Senior Box",
+  );
 });
 
 test("each card in the line shows its ticket, family and status", async ({ signIn }) => {
@@ -86,22 +90,20 @@ test("signing out is a quiet link, not a tab", async ({ signIn }) => {
   await expect(frontDesk.locator(".bar .signout")).toHaveText("Sign out");
 });
 
-test("on a wide screen the card number, family size and TEFAP bags share a row", async ({
-  signIn,
-}) => {
+test("on a wide screen the family size and TEFAP bags share a row", async ({ signIn }) => {
   const frontDesk = await signIn("front-desk");
   await openShift(frontDesk);
-  const number = await frontDesk.getByLabel("Card #").boundingBox();
+  const size = await frontDesk.getByLabel("# in Family").boundingBox();
   const bags = await frontDesk.locator(".tefap").boundingBox();
-  expect(bags?.y).toBeLessThan((number?.y ?? 0) + (number?.height ?? 0));
+  expect(bags?.y).toBeLessThan((size?.y ?? 0) + (size?.height ?? 0));
 });
 
-test("the intake operator is asked first, under the next card number", async ({ signIn }) => {
+test("the intake operator is asked first, above the family size", async ({ signIn }) => {
   const frontDesk = await signIn("front-desk");
   await openShift(frontDesk);
   const operator = await frontDesk.getByRole("group", { name: "Intake operator" }).boundingBox();
-  const number = await frontDesk.getByLabel("Card #").boundingBox();
-  expect(operator?.y).toBeLessThan(number?.y ?? 0);
+  const size = await frontDesk.getByLabel("# in Family").boundingBox();
+  expect(operator?.y).toBeLessThan(size?.y ?? 0);
 });
 
 // The ? is on the field's name line, right after the name, not across the row (ADR 0038).
@@ -109,7 +111,6 @@ test("each help button sits right after the name of what it explains", async ({ 
   const frontDesk = await signIn("front-desk");
   await openShift(frontDesk);
   for (const [name, title] of [
-    ["Card #", "Card numbers"],
     ["Intake operator", "Whose initials to enter"],
     ["For seniors", "Boxes for seniors"],
   ]) {
@@ -150,9 +151,8 @@ test("field names in a row sit level, whether or not they have a help button", a
 }) => {
   const frontDesk = await signIn("front-desk");
   await openShift(frontDesk);
-  const number = await textMiddle(frontDesk, "Card #");
-  expect(Math.abs((await textMiddle(frontDesk, "# in Family")) - number)).toBeLessThan(2);
-  expect(Math.abs((await textMiddle(frontDesk, "TEFAP bags")) - number)).toBeLessThan(2);
+  const size = await textMiddle(frontDesk, "# in Family");
+  expect(Math.abs((await textMiddle(frontDesk, "TEFAP bags")) - size)).toBeLessThan(2);
 });
 
 test("the TEFAP bags are shown like distribution's Give line, level with the fields", async ({

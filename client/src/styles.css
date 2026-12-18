@@ -829,6 +829,16 @@ fieldset .info-from > label {
   font-weight: 400;
 }
 
+.status.taken {
+  color: var(--alert);
+  white-space: normal;
+}
+
+/* The card this desk saved last. */
+.cards > li.made-here {
+  background: var(--ticket-tint);
+}
+
 /* Help */
 .help {
   display: flex;

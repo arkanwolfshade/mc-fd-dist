@@ -38,13 +38,12 @@ test("a card entered during an outage waits on the device, then reaches distribu
   await frontDesk.context().setOffline(true);
   await expect(frontDesk.getByText("Connection lost")).toBeVisible();
 
-  await addCard(frontDesk, { familySize: 2, method: "Walk" });
+  // Offline, nothing can give the card a number, so it is typed from the stack. See ADR 0049.
+  await expect(frontDesk.getByLabel("Card #")).toHaveAttribute("required", "");
+  await addCard(frontDesk, { familySize: 2, method: "Walk", number: 2 });
   await expect(frontDesk.locator(".pending-card .ticket")).toHaveText("2");
   await expect(frontDesk.locator(".pending-card")).toContainText("waiting to send");
   await expect(frontDesk.getByText("1 entry waiting to send")).toBeVisible();
-
-  // The next suggested number accounts for the waiting card.
-  await expect(frontDesk.getByLabel("Card #")).toHaveAttribute("placeholder", "3");
 
   await frontDesk.context().setOffline(false);
   await expect(frontDesk.getByRole("heading", { name: "Cards (2)" })).toBeVisible({
@@ -62,7 +61,7 @@ test("a card waiting to send cannot be called forward yet", async ({ signIn }) =
   await openShift(frontDesk);
 
   await frontDesk.context().setOffline(true);
-  await addCard(frontDesk, { familySize: 2, method: "Walk" });
+  await addCard(frontDesk, { familySize: 2, method: "Walk", number: 1 });
   await expect(frontDesk.locator(".pending-card")).toBeVisible();
   await expect(frontDesk.getByRole("button", { name: "Call back" })).toHaveCount(0);
 });
@@ -139,7 +138,7 @@ test("the app reloads during an outage and keeps what is waiting", async ({ sign
   await waitForOfflineReady(frontDesk);
 
   await frontDesk.context().setOffline(true);
-  await addCard(frontDesk, { familySize: 2, method: "Walk" });
+  await addCard(frontDesk, { familySize: 2, method: "Walk", number: 1 });
   await expect(frontDesk.locator(".pending-card")).toBeVisible();
 
   await frontDesk.reload();
@@ -177,25 +176,59 @@ test("a reload during an outage explains when no shift has been saved on the dev
 
 test("an entry refused after reconnecting is reported with its details", async ({ signIn }) => {
   const first = await signIn("front-desk");
-  const second = await signIn("front-desk");
+  const distribution = await signIn("distribution");
   await openShift(first);
-  await expect(second.getByRole("heading", { name: "New card" })).toBeVisible();
+  await expect(distribution.getByRole("heading", { name: "Queue (0)" })).toBeVisible();
 
   await first.context().setOffline(true);
   await addCard(first, { familySize: 2, method: "Walk", number: 7 });
   await expect(first.locator(".pending-card")).toBeVisible();
 
-  await addCard(second, { familySize: 4, method: "Bus", number: 7 });
-  await expect(second.getByRole("heading", { name: "Cards (1)" })).toBeVisible();
+  await distribution.getByRole("button", { name: "Close shift" }).click();
+  await distribution.getByRole("button", { name: "Yes, close the shift" }).click();
+  await expect(distribution.getByText("This shift is closed")).toBeVisible();
 
   await first.context().setOffline(false);
   const rejected = first.locator(".rejected");
   await expect(rejected).toContainText("Card 7", { timeout: 15000 });
   await expect(rejected).toContainText("family of 2", { ignoreCase: true });
-  await expect(rejected).toContainText("That card number is already in use");
+  await expect(rejected).toContainText("This shift is closed");
 
   await rejected.getByRole("button", { name: "Dismiss" }).click();
   await expect(rejected).toHaveCount(0);
+});
+
+// Typed while offline, the number may have been given to another card by the time it is sent.
+// The card keeps the Family's details and takes the next number. See ADR 0049.
+test("an offline card whose typed number was taken keeps its details and gets a new number", async ({
+  signIn,
+}) => {
+  const first = await signIn("front-desk");
+  const second = await signIn("front-desk");
+  await openShift(first);
+  await expect(second.getByRole("heading", { name: "New card" })).toBeVisible();
+
+  await first.context().setOffline(true);
+  await addCard(first, { familySize: 2, method: "Walk", number: 1 });
+  await expect(first.locator(".pending-card .ticket")).toHaveText("1");
+
+  // The other desk, still connected, is given card 1.
+  await addCard(second, { familySize: 4, method: "Bus" });
+  await expect(second.locator(".saved .ticket")).toHaveText("1");
+
+  await first.context().setOffline(false);
+  const held = first.locator(".pending-card");
+  await expect(held).toContainText("Card 1 is taken", { timeout: 15000 });
+  await expect(held).toContainText("Family of 2");
+  await expect(first.getByText("given a number another desk already used")).toBeVisible();
+  await expect(first.locator(".rejected")).toHaveCount(0);
+
+  await held.getByRole("button", { name: "Get a new number" }).click();
+  await expect(first.getByRole("heading", { name: "Cards (2)" })).toBeVisible({ timeout: 15000 });
+  await expect(first.locator(".pending-card")).toHaveCount(0);
+  const row = first.locator("li.card-row").filter({ hasText: "Family of 2" });
+  await expect(row.locator(".ticket")).toHaveText("2");
+  await expect(row).toHaveClass(/made-here/);
 });
 
 test("a station whose live connection silently stopped still catches up", async ({ signIn }) => {

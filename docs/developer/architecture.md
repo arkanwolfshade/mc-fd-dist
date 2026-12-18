@@ -1,5 +1,5 @@
 # Architecture
-**Version 1.12.0** · mc-fd-dist · 2026-12-08 · For developers
+**Version 1.13.0** · mc-fd-dist · 2026-12-17 · For developers
 
 ---
 
@@ -15,7 +15,7 @@ Read `[NOTE]` only if the reasoning behind a design is needed; the ADRs in `docs
 
 **[SPEC]**
 - One server, one SQLite database, and an installable web app used by every station.
-- Stations write over HTTP and listen for changes on one WebSocket per station. The server also tells every station how many front-desk sockets are open (`front-desks`, ADR 0047), and the front desk types card numbers while more than one is.
+- Stations write over HTTP and listen for changes on one WebSocket per station. The server gives each new card its number, one above the highest in the shift, inside the insert (ADR 0049). A station types a number only while it is offline.
 - No personal data about Families is stored. A card number is an anonymous same-day ticket (ADR 0002). The only personal data is the intake volunteer's initials on walk-in cards (ADR 0024).
 
 | Part | Technology | Where |

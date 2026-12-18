@@ -14,7 +14,6 @@ import {
   isoDate,
   loadsForCarts,
   mergeCard,
-  nextCardNumber,
   parseLoads,
   savedShift,
   settleShiftLoad,
@@ -62,16 +61,6 @@ describe("mergeCard", () => {
       card({ revision: 2, familySize: 1 }),
     );
     expect(merged[0]?.familySize).toBe(9);
-  });
-});
-
-describe("nextCardNumber", () => {
-  it("starts at 1 for an empty shift", () => {
-    expect(nextCardNumber([])).toBe(1);
-  });
-
-  it("suggests one above the highest number", () => {
-    expect(nextCardNumber([card({ number: 1 }), card({ id: 2, number: 7 })])).toBe(8);
   });
 });
 
@@ -221,11 +210,6 @@ describe("applyToShift", () => {
 });
 
 describe("applyLiveMessage", () => {
-  it("leaves the shift alone when told how many front desks are open", () => {
-    const shift = shiftWith([card({ id: 1 })]);
-    expect(applyLiveMessage(shift, { type: "front-desks", count: 2 })).toBe(shift);
-  });
-
   it("merges a card, keeping the newer revision", () => {
     const shift = shiftWith([card({ id: 1, revision: 2, familySize: 5 })]);
     const stale = applyLiveMessage(shift, {

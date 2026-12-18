@@ -1,7 +1,7 @@
 export class ApiError extends Error {
   constructor(
     readonly status: number,
-    readonly body: { error?: string; card?: unknown; message?: string },
+    readonly body: { error?: string; card?: unknown; message?: string; reason?: string },
   ) {
     super(body.error ?? body.message ?? `Request failed (${status})`);
   }

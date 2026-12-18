@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import {
   addCard,
   addPartnerFamily,
@@ -51,7 +52,7 @@ test("distribution lists families in the order they were called, not by card num
   const distribution = await signIn("distribution");
   await openShift(frontDesk);
   for (const number of [1, 2, 3]) {
-    await addCard(frontDesk, { number, familySize: 2, method: "Walk" });
+    await addCard(frontDesk, { familySize: 2, method: "Walk" });
     await expect(frontDesk.getByRole("heading", { name: `Cards (${number})` })).toBeVisible();
   }
 
@@ -83,7 +84,7 @@ test.describe("a reload answered late", () => {
     const distribution = await signIn("distribution");
     await openShift(frontDesk);
     for (const number of [1, 2, 3]) {
-      await addCard(frontDesk, { number, familySize: 2, method: "Walk" });
+      await addCard(frontDesk, { familySize: 2, method: "Walk" });
       await expect(frontDesk.getByRole("heading", { name: `Cards (${number})` })).toBeVisible();
     }
     const queue = distribution.locator(".queue-card .ticket");
@@ -210,22 +211,52 @@ test("a new shift starts with no initials chosen", async ({ browser, serverUrl, 
   await context.close();
 });
 
-test("a duplicate card number is refused", async ({ signIn }) => {
-  const frontDesk = await signIn("front-desk");
-  await openShift(frontDesk);
-  await addCard(frontDesk, { familySize: 2, method: "West" });
-  await expect(frontDesk.getByRole("heading", { name: "Cards (1)" })).toBeVisible();
+// The service worker would hide these requests from the route that stands in for the server.
+test.describe("a save the server does not answer as usual", () => {
+  test.use({ serviceWorkers: "block" });
 
-  await addCard(frontDesk, { familySize: 2, method: "West", number: 1 });
-  await expect(frontDesk.locator(".error")).toHaveText(
-    /^Card 1 \(Family of 2, West\) was not saved: That card number is already in use$/i,
-  );
-  // The details come back, so that only the number needs changing.
-  await expect(frontDesk.getByLabel("# in Family")).toHaveValue("2");
-  await expect(frontDesk.getByRole("button", { name: "West", exact: true })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  test("a card the server refuses comes back with its details", async ({ signIn }) => {
+    const frontDesk = await signIn("front-desk");
+    await openShift(frontDesk);
+    await frontDesk.route("**/api/shifts/*/cards", (route) =>
+      route.fulfill({ status: 409, json: { error: "This shift is closed" } }),
+    );
+
+    await addCard(frontDesk, { familySize: 2, method: "West" });
+    await expect(frontDesk.locator(".error")).toHaveText(
+      /^New card \(Family of 2, West\) was not saved: This shift is closed$/i,
+    );
+    // The details come back, so that only the number needs changing.
+    await expect(frontDesk.getByLabel("# in Family")).toHaveValue("2");
+    await expect(frontDesk.getByRole("button", { name: "West", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  test("a card saved without a reply shows no number until the server's answer arrives", async ({
+    signIn,
+  }) => {
+    const frontDesk = await signIn("front-desk", { muteLive: true });
+    await openShift(frontDesk);
+    // The server saves the card, but a proxy answers 504 and the station never sees the number.
+    await frontDesk.route("**/api/shifts/*/cards", async (route) => {
+      await route.fetch();
+      await route.fulfill({ status: 504, json: { error: "Gateway timeout" } });
+    });
+
+    await addCard(frontDesk, { familySize: 2, method: "Walk" });
+    await expect(frontDesk.locator(".saved")).toContainText("no number yet");
+    await expect(frontDesk.locator(".pending-card")).toContainText("No number yet");
+    await expect(frontDesk.getByLabel("Card #")).toHaveCount(0);
+
+    // The connection returns. Sent again with the same ID, the server returns the card it made.
+    await frontDesk.unroute("**/api/shifts/*/cards");
+    await frontDesk.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect(frontDesk.locator(".saved .ticket")).toHaveText("1");
+    await expect(frontDesk.locator("li.made-here .ticket")).toHaveText("1");
+    await expect(frontDesk.getByRole("heading", { name: "Cards (1)" })).toBeVisible();
+  });
 });
 
 test("the next family can be typed while the last card is still saving", async ({ signIn }) => {
@@ -243,13 +274,11 @@ test("the next family can be typed while the last card is still saving", async (
   await addCard(frontDesk, { familySize: 5, method: "East" });
   await addCard(frontDesk, { familySize: 9, method: "Walk", seniorBox: true });
 
+  // The server numbers cards as they arrive, and the delayed one arrives second.
   await expect(frontDesk.getByRole("heading", { name: "Cards (2)" })).toBeVisible();
-  const first = cardRow(frontDesk, 1);
-  const second = cardRow(frontDesk, 2);
-  await expect(first.locator(".family")).toHaveText("Family of 5");
-  await expect(first.locator(".details")).toHaveText("East");
-  await expect(second.locator(".family")).toHaveText("Family of 9");
-  await expect(second.locator(".details")).toHaveText("Walk, Senior Box");
+  const row = (family: string) => frontDesk.locator("li.card-row").filter({ hasText: family });
+  await expect(row("Family of 5").locator(".details")).toHaveText("East");
+  await expect(row("Family of 9").locator(".details")).toHaveText("Walk, Senior Box");
 });
 
 test("a correction at distribution reaches the front desk live", async ({ signIn }) => {
@@ -470,27 +499,32 @@ test("signing out returns to the sign-in screen and stays signed out", async ({ 
   await expect(frontDesk.getByLabel("Username")).toBeVisible();
 });
 
-test("with a second front desk open, card numbers are typed, and suggested again once it closes", async ({
-  signIn,
-}) => {
+test("front desks saving at the same moment are given different numbers", async ({ signIn }) => {
   const first = await signIn("front-desk");
-  await openShift(first);
-  await expect(first.getByText("Next card number. Type another below to change it.")).toBeVisible();
-
   const second = await signIn("front-desk");
+  await openShift(first);
   await expect(second.getByRole("heading", { name: "New card" })).toBeVisible();
   for (const desk of [first, second]) {
-    await expect(desk.getByText("Another front desk is open.")).toBeVisible();
-    await expect(desk.getByLabel("Card #")).toHaveAttribute("required", "");
+    await expect(desk.getByLabel("Card #")).toHaveCount(0);
+    await expect(desk.getByText("The card's number is given when you save it.")).toBeVisible();
   }
 
-  // A number must be typed, and the one typed is used.
-  await addCard(first, { familySize: 3, method: "Walk", number: 21 });
-  await expect(cardRow(first, 21)).toBeVisible();
-  await expect(cardRow(second, 21)).toBeVisible();
+  await Promise.all([
+    addCard(first, { familySize: 3, method: "Walk" }),
+    addCard(second, { familySize: 4, method: "Bus" }),
+  ]);
 
-  await second.context().close();
-  await expect(first.getByText("Next card number. Type another below to change it.")).toBeVisible();
-  await addCard(first, { familySize: 2, method: "Walk" });
-  await expect(cardRow(first, 22)).toBeVisible();
+  // Each desk is told its own number, and the two are different.
+  const given = async (desk: Page) => Number(await desk.locator(".saved .ticket").textContent());
+  await expect(first.locator(".saved .ticket")).toBeVisible();
+  await expect(second.locator(".saved .ticket")).toBeVisible();
+  expect([await given(first), await given(second)].sort((a, b) => a - b)).toEqual([1, 2]);
+
+  // Both desks list both cards, and each highlights only the one it saved last.
+  for (const desk of [first, second]) {
+    await expect(desk.getByRole("heading", { name: "Cards (2)" })).toBeVisible();
+    await expect(desk.locator("li.made-here")).toHaveCount(1);
+  }
+  await expect(first.locator("li.made-here .family")).toHaveText("Family of 3");
+  await expect(second.locator("li.made-here .family")).toHaveText("Family of 4");
 });

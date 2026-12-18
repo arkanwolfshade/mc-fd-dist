@@ -276,6 +276,78 @@ describe("shift and card routes", () => {
         ...DETAILS,
       });
       expect(response.statusCode).toBe(409);
+      expect(response.json()).toMatchObject({
+        error: "That card number is already in use",
+        reason: "number-taken",
+      });
+    });
+
+    // The server gives out the numbers, so several front desks never pick the same one. See
+    // ADR 0049.
+    describe("a card sent without a number", () => {
+      it("gets 1 as the first card of a shift", async () => {
+        const card = await addCard(await openShift(), { number: undefined });
+        expect(card.number).toBe(1);
+      });
+
+      it("gets one above the highest number in the shift", async () => {
+        const shiftId = await openShift();
+        await addCard(shiftId, { number: 7 });
+        const card = await addCard(shiftId, { number: undefined });
+        expect(card.number).toBe(8);
+      });
+
+      it("counts partner cards, which draw from the same stack", async () => {
+        const shiftId = await openShift();
+        await addCard(shiftId, { number: 3 });
+        const response = await request("POST", `/api/shifts/${shiftId}/cards`, distribution, {
+          clientId: crypto.randomUUID(),
+          ...PARTNER_DETAILS,
+          number: undefined,
+        });
+        expect(response.statusCode).toBe(201);
+        expect(response.json().number).toBe(4);
+      });
+
+      it("gives requests sent at the same moment different numbers", async () => {
+        const shiftId = await openShift();
+        const responses = await Promise.all(
+          Array.from({ length: 5 }, () =>
+            request("POST", `/api/shifts/${shiftId}/cards`, frontDesk, {
+              clientId: crypto.randomUUID(),
+              ...DETAILS,
+              number: undefined,
+            }),
+          ),
+        );
+        expect(responses.map((response) => response.statusCode)).toEqual([201, 201, 201, 201, 201]);
+        expect(responses.map((response) => response.json().number).sort((a, b) => a - b)).toEqual([
+          1, 2, 3, 4, 5,
+        ]);
+      });
+
+      it("keeps the first number when the request is retried", async () => {
+        const shiftId = await openShift();
+        const payload = { clientId: crypto.randomUUID(), ...DETAILS, number: undefined };
+        const first = await request("POST", `/api/shifts/${shiftId}/cards`, frontDesk, payload);
+        await addCard(shiftId, { number: undefined });
+        const retry = await request("POST", `/api/shifts/${shiftId}/cards`, frontDesk, payload);
+
+        expect(retry.statusCode).toBe(200);
+        expect(retry.json().number).toBe(first.json().number);
+      });
+
+      it("goes above a number a desk typed while it was offline", async () => {
+        const shiftId = await openShift();
+        await addCard(shiftId, { number: 40 });
+        expect((await addCard(shiftId, { number: undefined })).number).toBe(41);
+      });
+    });
+
+    it("rejects a card number above the cap when a card is edited", async () => {
+      const card = await addCard(await openShift());
+      const response = await patchCard(card.id, admin, { revision: 1, number: 10000 });
+      expect(response.statusCode).toBe(400);
     });
 
     it("allows the same card number on a different shift", async () => {
@@ -377,6 +449,7 @@ describe("shift and card routes", () => {
     it.each([
       ["a family of zero", { familySize: 0 }],
       ["a card number of zero", { number: 0 }],
+      ["a card number above the cap", { number: 10000 }],
       ["an unknown arrival method", { arrivalMethod: "Helicopter" }],
       ["a partner as an arrival method", { arrivalMethod: "DD" }],
     ])("rejects %s", async (_name, overrides) => {
@@ -1029,47 +1102,18 @@ describe("shift and card routes", () => {
       socket.terminate();
     });
 
-    describe("front desks open", () => {
-      // Everything the socket hears, from the moment it connects.
-      async function listen(cookie: string) {
-        const heard: unknown[] = [];
-        const socket = await app.injectWS(
-          "/api/live",
-          { headers: { cookie } },
-          { onInit: (ws) => ws.on("message", (data) => heard.push(JSON.parse(messageText(data)))) },
-        );
-        return { socket, heard };
-      }
-      const counts = (heard: unknown[]) =>
-        heard.filter((m) => (m as { type: string }).type === "front-desks");
-
-      it("counts each open front-desk connection and tells every station", async () => {
-        const first = await listen(frontDesk);
-        await vi.waitFor(() =>
-          expect(counts(first.heard)).toEqual([{ type: "front-desks", count: 1 }]),
-        );
-
-        const second = await listen(frontDesk);
-        await vi.waitFor(() =>
-          expect(counts(first.heard).at(-1)).toEqual({ type: "front-desks", count: 2 }),
-        );
-        expect(counts(second.heard)).toEqual([{ type: "front-desks", count: 2 }]);
-
-        second.socket.terminate();
-        await vi.waitFor(() =>
-          expect(counts(first.heard).at(-1)).toEqual({ type: "front-desks", count: 1 }),
-        );
-        first.socket.terminate();
-      });
-
-      it("does not count distribution or admin connections", async () => {
-        const desk = await listen(frontDesk);
-        const others = [await listen(distribution), await listen(admin)];
-        await vi.waitFor(() => expect(counts(others[1]?.heard ?? [])).toHaveLength(1));
-        expect(counts(desk.heard).every((m) => (m as { count: number }).count === 1)).toBe(true);
-        expect(counts(others[1]?.heard ?? [])).toEqual([{ type: "front-desks", count: 1 }]);
-        for (const { socket } of [desk, ...others]) socket.terminate();
-      });
+    it("no longer announces how many front desks are open", async () => {
+      const heard: unknown[] = [];
+      const socket = await app.injectWS(
+        "/api/live",
+        { headers: { cookie: frontDesk } },
+        { onInit: (ws) => ws.on("message", (data) => heard.push(JSON.parse(messageText(data)))) },
+      );
+      await addCard(await openShift());
+      const types = () => heard.map((m) => (m as { type: string }).type);
+      await vi.waitFor(() => expect(types()).toContain("card"));
+      expect(types()).not.toContain("front-desks");
+      socket.terminate();
     });
 
     it("does not broadcast a safe retry again", async () => {

@@ -35,7 +35,9 @@ test("the card form announces a missing choice and each saved card", async ({ si
   ).toBeVisible();
 
   await addCard(frontDesk, { familySize: 4, method: "Walk" });
-  await expect(frontDesk.getByRole("status")).toContainText("Saved: Family of 4");
+  await expect(frontDesk.getByRole("status")).toContainText(
+    "Saved: give the Family card 1. Family of 4",
+  );
 });
 
 test("buttons in the card list say which card they act on", async ({ signIn }) => {

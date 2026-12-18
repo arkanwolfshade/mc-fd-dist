@@ -98,6 +98,29 @@ describe("withPending", () => {
     expect(view.pendingCards).toMatchObject([{ number: 8, familySize: 5, tefapBags: 2 }]);
   });
 
+  it("lists a waiting card that has no number yet, and one whose typed number was taken", () => {
+    const create = (id: string, extra: object) => ({
+      id,
+      kind: "card-create" as const,
+      method: "POST" as const,
+      url: "/api/shifts/1/cards",
+      body: { clientId: id, familySize: 4, arrivalMethod: "Bus" },
+      label: "New card",
+      ...extra,
+    });
+    const view = withPending(shift([]), [
+      create("a", {}),
+      create("b", {
+        taken: true,
+        body: { clientId: "b", number: 14, familySize: 4, arrivalMethod: "Bus" },
+      }),
+    ]);
+    expect(view.pendingCards).toMatchObject([
+      { id: "a", number: null, taken: false },
+      { id: "b", number: 14, taken: true },
+    ]);
+  });
+
   it("lists waiting returned batches, and partner Families as waiting cards", () => {
     const view = withPending(shift([]), [
       {

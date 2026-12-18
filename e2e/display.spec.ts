@@ -27,7 +27,6 @@ test("the wall lists the queue in the order families were called, confirmed apar
 
   for (const number of [1, 2, 3]) {
     await addCard(frontDesk, {
-      number,
       familySize: 8,
       method: "East",
       seniorBox: number === 1,
@@ -120,14 +119,14 @@ test("the wall hides the queue when it cannot be trusted, and shows it again whe
   const frontDesk = await signIn("front-desk");
   const wall = await signIn("wall", { installClock: true });
   await openShift(frontDesk);
-  await addCard(frontDesk, { number: 4, familySize: 2, method: "Walk" });
-  await frontDesk.getByRole("button", { name: "Call back card 4", exact: true }).click();
-  await expect(numbers(wall, "Called")).toHaveText(["4"]);
+  await addCard(frontDesk, { familySize: 2, method: "Walk" });
+  await frontDesk.getByRole("button", { name: "Call back card 1", exact: true }).click();
+  await expect(numbers(wall, "Called")).toHaveText(["1"]);
 
   // The wall reloads every 30 seconds. With that failing, it is forgiven for 20 seconds more.
   await wall.route("**/api/display*", (route) => route.abort());
   await wall.clock.fastForward(31_000);
-  await expect(numbers(wall, "Called")).toHaveText(["4"]);
+  await expect(numbers(wall, "Called")).toHaveText(["1"]);
   await wall.clock.fastForward(21_000);
 
   await expect(wall.getByRole("alert")).toContainText("Not connected");
@@ -137,7 +136,7 @@ test("the wall hides the queue when it cannot be trusted, and shows it again whe
   await wall.unroute("**/api/display*");
   await wall.clock.fastForward(31_000);
   await expect(wall.getByRole("alert")).toHaveCount(0);
-  await expect(numbers(wall, "Called")).toHaveText(["4"]);
+  await expect(numbers(wall, "Called")).toHaveText(["1"]);
 });
 
 test("a reload answered late does not wipe a change the wall heard while it was waiting", async ({
@@ -147,7 +146,7 @@ test("a reload answered late does not wipe a change the wall heard while it was 
   const wall = await signIn("wall");
   await openShift(frontDesk);
   for (const number of [1, 2, 3]) {
-    await addCard(frontDesk, { number, familySize: 2, method: "Walk" });
+    await addCard(frontDesk, { familySize: 2, method: "Walk" });
     await expect(frontDesk.getByRole("heading", { name: `Cards (${number})` })).toBeVisible();
   }
   await frontDesk.getByRole("button", { name: "Call back card 1", exact: true }).click();

@@ -6,13 +6,16 @@ import type { Card, CardChanges, ShiftWithCards } from "./types.js";
 
 export interface PendingCard {
   id: string;
-  number: number;
+  // Null until the server gives the card its number. See ADR 0049.
+  number: number | null;
   familySize: number;
   arrivalMethod: ArrivalMethod;
   seniorBox: boolean;
   cheese: boolean;
   tefapBags: number;
   loads: (number | null)[];
+  // Its typed number went to another card first, so it waits for a new one.
+  taken: boolean;
 }
 
 export interface ShiftView extends ShiftWithCards {
@@ -62,13 +65,14 @@ export function withPending(shift: ShiftWithCards, items: readonly QueuedWrite[]
       const familySize = body.familySize as number;
       view.pendingCards.push({
         id: item.id,
-        number: body.number as number,
+        number: (body.number as number | undefined) ?? null,
         familySize,
         arrivalMethod: body.arrivalMethod as ArrivalMethod,
         seniorBox: Boolean(body.seniorBox),
         cheese: Boolean(body.cheese),
         tefapBags: (body.tefapBags as number | undefined) ?? tefapBags(familySize),
         loads: (body.loads as (number | null)[] | undefined) ?? [],
+        taken: item.taken === true,
       });
     } else if (item.kind === "returned") {
       view.pendingReturned.push({ id: item.id, weight: body.weight as number });

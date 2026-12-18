@@ -34,7 +34,8 @@ export interface Shift {
 
 export interface NewCard {
   clientId: string;
-  number: number;
+  // Left out, the server gives the card the next number in the shift. See ADR 0049.
+  number?: number;
   familySize: number;
   arrivalMethod: ArrivalMethod;
   seniorBox: boolean;
@@ -193,12 +194,14 @@ export function createCard(db: Database, shiftId: number, input: NewCard): Card 
         `INSERT INTO card (shift_id, client_id, number, family_size, arrival_method, senior_box,
            cheese, other, tefap_bags, tefap_override, status, load_1, load_2, load_3,
            intake_initials)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, COALESCE(?, (SELECT COALESCE(MAX(number), 0) + 1 FROM card WHERE shift_id = ?)),
+           ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         shiftId,
         input.clientId,
-        input.number,
+        input.number ?? null,
+        shiftId,
         input.familySize,
         input.arrivalMethod,
         flag(input.seniorBox),

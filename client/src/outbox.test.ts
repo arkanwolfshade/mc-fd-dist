@@ -161,6 +161,101 @@ describe("Outbox", () => {
       expect(sent.map((item) => item.label)).toEqual(["first", "second"]);
     });
 
+    describe("a card whose typed number was taken", () => {
+      const TAKEN = new ApiError(409, {
+        error: "That card number is already in use",
+        reason: "number-taken",
+      });
+      const create = (label: string, number?: number) =>
+        write({
+          kind: "card-create",
+          url: "/api/shifts/1/cards",
+          body: { clientId: label, familySize: 3, ...(number ? { number } : {}) },
+          label,
+        });
+
+      async function offlineWith(...writes: Omit<QueuedWrite, "id">[]) {
+        respond = () => Promise.reject(NETWORK_DOWN);
+        const box = outbox();
+        for (const item of writes) {
+          await box.submit(item);
+        }
+        sent = [];
+        return box;
+      }
+
+      it("is kept and marked, not dropped, so the Family's details are not lost", async () => {
+        const box = await offlineWith(create("typed", 14));
+        respond = () => Promise.reject(TAKEN);
+        await box.flush();
+        expect(rejected).toEqual([]);
+        expect(box.items).toHaveLength(1);
+        expect(box.items[0]).toMatchObject({ label: "typed", taken: true });
+      });
+
+      it("does not hold up the writes behind it", async () => {
+        const box = await offlineWith(create("typed", 14), create("after"));
+        respond = (item) =>
+          item.label === "typed" ? Promise.reject(TAKEN) : Promise.resolve({ ok: true });
+        await box.flush();
+        expect(sent.map((item) => item.label)).toEqual(["typed", "after"]);
+        expect(box.items.map((item) => item.label)).toEqual(["typed"]);
+      });
+
+      it("is not sent again by a later flush", async () => {
+        const box = await offlineWith(create("typed", 14));
+        respond = () => Promise.reject(TAKEN);
+        await box.flush();
+        sent = [];
+        await box.flush();
+        expect(sent).toEqual([]);
+      });
+
+      it("does not make new writes queue behind it", async () => {
+        const box = await offlineWith(create("typed", 14));
+        respond = () => Promise.reject(TAKEN);
+        await box.flush();
+        respond = async () => ({ ok: true });
+        await expect(box.submit(write({ label: "new" }))).resolves.toMatchObject({
+          status: "sent",
+        });
+      });
+
+      it("is sent again without its number after retakeNumber", async () => {
+        const box = await offlineWith(create("typed", 14));
+        respond = () => Promise.reject(TAKEN);
+        await box.flush();
+        sent = [];
+        respond = async () => ({ number: 20 });
+        const [held] = box.items;
+        box.retakeNumber(held?.id ?? "");
+        await box.flush();
+
+        expect(sent).toHaveLength(1);
+        expect(sent[0]?.body).not.toHaveProperty("number");
+        expect(sent[0]?.body.clientId).toBe("typed");
+        expect(box.items).toEqual([]);
+      });
+
+      it("stays held across a reload", async () => {
+        const box = await offlineWith(create("typed", 14));
+        respond = () => Promise.reject(TAKEN);
+        await box.flush();
+        expect(outbox().items[0]).toMatchObject({ taken: true });
+      });
+
+      it("still drops any other refusal, and a refusal that names no taken number", async () => {
+        const box = await offlineWith(create("closed", 14), create("other"));
+        respond = (item) =>
+          Promise.reject(
+            item.label === "closed" ? new ApiError(409, { error: "This shift is closed" }) : TAKEN,
+          );
+        await box.flush();
+        expect(rejected.map((entry) => entry.label)).toEqual(["closed", "other"]);
+        expect(box.items).toEqual([]);
+      });
+    });
+
     it("stops and keeps everything if the session has ended", async () => {
       const box = await queued("first", "second");
       respond = () => Promise.reject(new ApiError(401, {}));
