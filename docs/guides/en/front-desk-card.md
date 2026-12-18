@@ -25,10 +25,8 @@ Read `[SPEC]` blocks for the steps. This card is a summary of the front desk gui
 - **Choose the intake operator's initials**: tap or type them, then Save card.
 - **Choose the Family's location or transport**: tap one, then Save card.
 - **Describe the Family's location or transport in Other**: type it in the Other box, then Save card.
-- **Type the card number from the stack**: the station is offline. Type the next card's number in Card #, then Save card.
-- **No number yet**: wait, the card is still sending. Hand out the card once its number shows.
-- **Card is taken**: tap Get a new number, then swap the Family's card.
-- **Number already in use**: empty Card #, Save card.
+- **Offline, asks for a number**: type the next card in the stack in Card #, then Save card.
+- **No number yet**: wait for it before handing out a card. **Card is taken**: tap Get a new number and swap the Family's card.
 - **A saved card is wrong**: before Call back, tap **Correct details** on it, change it, **Save correction**. After Call back, distribution corrects it.
 - **Red: yesterday's shift is still open**: ask distribution to finish and close it, then **Open today's shift**.
 - **Connection lost**: keep going. Cards wait on the device and send themselves later.
