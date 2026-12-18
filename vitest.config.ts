@@ -13,6 +13,7 @@ export default defineConfig({
       exclude: [
         "**/*.test.ts",
         "server/test-support.ts",
+        "client/src/test-support.ts",
         "server/main.ts",
         "server/cli/**",
         "tools/check-docs.ts",

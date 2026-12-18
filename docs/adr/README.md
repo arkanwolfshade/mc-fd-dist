@@ -58,3 +58,4 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0048](0048-tear-down-the-aws-proof-of-concept.md) | Tear down the AWS proof-of-concept stack | Accepted |
 | [0049](0049-let-the-server-give-out-card-numbers.md) | Let the server give out card numbers | Accepted; amended by 0050 |
 | [0050](0050-keep-deleted-cards-struck-out.md) | Keep deleted cards, struck out | Accepted |
+| [0051](0051-unit-test-station-hooks-in-a-simulated-dom.md) | Unit-test the station's hooks in a simulated DOM | Accepted |

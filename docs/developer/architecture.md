@@ -1,5 +1,5 @@
 # Architecture
-**Version 1.14.0** · mc-fd-dist · 2026-12-17 · For developers
+**Version 1.15.0** · mc-fd-dist · 2026-12-17 · For developers
 
 ---
 
@@ -59,11 +59,13 @@ Each server module and what it is responsible for:
 ## 3. Client, tools and tests
 
 **[SPEC]**
-Decision logic lives in plain `.ts` files, because there is no DOM test environment: the `.tsx` screens are covered only by the browser tests in `e2e/`. The client files and what each is responsible for:
+Decision logic lives in plain `.ts` files with unit tests, and the `.tsx` screens are covered only by the browser tests in `e2e/`. A station's hooks (`use*.ts`) are unit-tested in a simulated DOM: their test files start with `// @vitest-environment happy-dom` and run them through `renderHook` in `test-support.ts` (ADR 0051). The client files and what each is responsible for:
 
 | File in `client/src/` | Responsibility |
 |---|---|
 | `main.tsx`, `Station.tsx` | Start the app. A station sets up its outbox, live connection and timers once per sign-in |
+| `useOutbox.ts` | A station's outbox: built once per sign-in, the writes waiting and refused, and the cards made on this device |
+| `StationChrome.tsx` | The bar across the top of a station, and its connection, waiting and refusal notices |
 | `api.ts` | HTTP calls, and what to tell a volunteer about a failure |
 | `state.ts`, `pending.ts` | The shift as a station sees it: merging cards by revision, and the server's state plus writes still waiting to send |
 | `outbox.ts` | The write queue that survives dropouts (section 6) |
