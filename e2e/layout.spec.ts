@@ -102,6 +102,9 @@ async function smallTextFields(page: Page): Promise<string[]> {
 }
 
 test("every control fits its panel and the page", async ({ signIn }, testInfo) => {
+  // Three stations and every screen take about 23 s alone on a phone profile, so the default
+  // 30 s ran out when other tests shared the machine.
+  test.slow();
   const touch = Boolean(testInfo.project.use.hasTouch);
   const frontDesk = await signIn("front-desk");
   const distribution = await signIn("distribution");
