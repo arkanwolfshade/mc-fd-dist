@@ -65,7 +65,8 @@ export function checkShiftOpen(db: Database, shiftId: number, reply: FastifyRepl
 }
 
 const CARD_DETAIL_PROPERTIES = {
-  number: { type: "integer", minimum: 1 },
+  // The cap keeps a stray typed number from pushing the next number out of reach. See ADR 0049.
+  number: { type: "integer", minimum: 1, maximum: 9999 },
   familySize: { type: "integer", minimum: 1, maximum: 100 },
   arrivalMethod: { type: "string", enum: ALL_ARRIVAL_METHODS },
   seniorBox: { type: "boolean" },

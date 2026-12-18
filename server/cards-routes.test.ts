@@ -344,6 +344,12 @@ describe("shift and card routes", () => {
       });
     });
 
+    it("rejects a card number above the cap when a card is edited", async () => {
+      const card = await addCard(await openShift());
+      const response = await patchCard(card.id, admin, { revision: 1, number: 10000 });
+      expect(response.statusCode).toBe(400);
+    });
+
     it("allows the same card number on a different shift", async () => {
       const first = await openShift();
       await addCard(first);
@@ -443,6 +449,7 @@ describe("shift and card routes", () => {
     it.each([
       ["a family of zero", { familySize: 0 }],
       ["a card number of zero", { number: 0 }],
+      ["a card number above the cap", { number: 10000 }],
       ["an unknown arrival method", { arrivalMethod: "Helicopter" }],
       ["a partner as an arrival method", { arrivalMethod: "DD" }],
     ])("rejects %s", async (_name, overrides) => {

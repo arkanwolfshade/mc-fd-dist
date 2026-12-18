@@ -16,6 +16,7 @@ ADR 0047 rejected server-given numbers because a card can be written while a sta
 - **Offline, the volunteer types the number.** While a station is offline, **Card #** appears and is required, and the number comes from the card stack, as under ADR 0047. Online, the field is hidden.
 - **A save with no reply waits for its number.** A card sent while connected keeps its client ID. If the reply is lost, it stays as "no number yet" until the station sends it again and the server returns its number. The volunteer does not switch it to a typed number, because the server may already hold it.
 - **A taken number is kept.** If an offline card's typed number is taken by the time it is sent, the server answers 409 with `reason: "number-taken"`. The station keeps the card with its details, marked as taken, and **Get a new number** sends it again without a number. The Family's card must then be swapped for the new number.
+- **A card number is at most 9999.** A typed number above that is refused, so one slip cannot push every later number out of reach. ADR 0011 left numbers uncapped; this is far above any card stack.
 - **Everyone sees every card.** Every front desk lists every waiting card, and any of them may call one back. A second call on the same card is refused by the revision check (ADR 0010).
 - **The open-desk count goes.** The server no longer counts front-desk connections or sends `front-desks`, and stations no longer track it. ADR 0047 is superseded.
 
