@@ -21,6 +21,7 @@ interface Job {
   concurrency?: string | { group: string; "cancel-in-progress"?: boolean };
   permissions?: Record<string, string>;
   outputs?: Record<string, string>;
+  "timeout-minutes"?: number;
   steps?: Step[];
 }
 
@@ -170,7 +171,16 @@ describe("the Google Cloud target", () => {
     expect(textOf("aws")).not.toMatch(/vars\.GCP_/);
   });
 
-  it("does not wait for a shift to end, because no shift runs on the trial", () => {
-    expect(textOf("gcp")).not.toContain("deploy-checks.ts wait");
+  it("waits for the shift to end unless forced, before it signs in to Google", () => {
+    const steps = stepsOf("gcp");
+    const waitAt = steps.findIndex((step) => step.run?.includes("deploy-checks.ts wait"));
+    expect(waitAt, "the Google deploy no longer waits for a shift to end").toBeGreaterThan(-1);
+    expect(steps[waitAt]?.if).toBe("${{ !inputs.force }}");
+    const authAt = steps.findIndex((step) => step.uses?.startsWith("google-github-actions/auth@"));
+    expect(waitAt, "a token made before a long wait could expire").toBeLessThan(authAt);
+  });
+
+  it("can wait as long as the AWS job, with room left for the release", () => {
+    expect(jobNamed("gcp")["timeout-minutes"]).toBe(jobNamed("aws")["timeout-minutes"]);
   });
 });
