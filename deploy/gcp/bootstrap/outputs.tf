@@ -17,3 +17,8 @@ output "stack_service_account" {
 output "vm_service_account" {
   value = google_service_account.vm.email
 }
+
+output "backup_bucket" {
+  description = "BACKUP_BUCKET in the server's .env, as gs://<this>"
+  value       = google_storage_bucket.backups.name
+}

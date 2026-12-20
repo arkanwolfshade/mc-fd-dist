@@ -1,0 +1,56 @@
+# 0052. Run production on Google Cloud, with backups, a shield and a way back
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+
+## Context
+
+ADR 0037 put a trial server on Google Cloud for test data only, and ADR 0048 removed the AWS server, so the Google server is the only running copy. Before it holds a real shift it needs what ADR 0015 gave the AWS server and the trial never had:
+
+- Its backups never leave it. `BACKUP_UPLOAD=off`, and the scripts only knew S3. Losing the disk loses everything.
+- Ports 80 and 443 are open to the internet, with nothing in front to absorb a flood.
+- Nothing restarts the server if it stops, and nothing tells anyone it has.
+
+The cost target stays about where the trial is: roughly $4 a month, with a ceiling of about $10. The database is one SQLite file, which allows one writer, so a standby server is not available without a replication tool. ADR 0014 already makes paper the procedure for a long outage.
+
+## Decision
+
+**Where.** The existing project MC-FD-DIST on the maintainer's Google account, for now. The food bank is to own the project and its billing later, so that its data does not live in a volunteer's personal account; until then, every backup must restore into a different project.
+
+**Backups.** Three layers:
+
+- A nightly backup at 02:00, kept 365 days, as in ADR 0015.
+- A backup every 15 minutes during a shift (the shifts in `tools/deploy-window.ts`, plus one as each ends), so a lost server costs at most 15 minutes of cards. They are deleted 2 days after upload, not 1, so one failed nightly backup does not leave a shift uncovered.
+- A daily snapshot of the whole disk at 04:00 Phoenix, kept 7 days, in the same region, and kept after the disk is deleted.
+
+The bucket is in the bootstrap, so taking the stack down never removes it. The server's own Google account may add and read backups but not replace or delete one, so a stolen server cannot rewrite the history (the property ADR 0015 gave the AWS key). Expiry is the bucket's own lifecycle rules, never the server. `BACKUP_BUCKET=gs://...` selects Cloud Storage in `backup.sh` and `restore.sh`; a bare name still means S3.
+
+**Shield.** Cloudflare's free plan, on a subdomain of `wolfshade.org` until the handoff, reached through a Cloudflare Tunnel, so the server accepts no web traffic from the internet. The shield and the tunnel come in a later change.
+
+**Way back.** One server in an auto-healing instance group, which restarts a server that stops answering on its port, plus an uptime alert and a backup-freshness alert to the maintainer, plus a script that rebuilds the server in another zone or project from the latest snapshot and backup, rehearsed every quarter. The target is back within about 45 minutes of the alert; the front desk uses paper meanwhile. These come in later changes.
+
+**Releases.** The Google deploy waits for a window outside shift hours, as the AWS one did (ADR 0022). A later change adds it.
+
+**Not done.** No scheduled start and stop: the server and its disk are in the free tier, and a stopped server's static address costs the same. No Google load balancer or Cloud Armor, which would cost several times today's bill. No continuous replication of the database.
+
+## Alternatives considered
+
+- **Google load balancer with Cloud Armor:** the Google-native shield. Not chosen: it multiplies the monthly bill for a food bank that reads a small wall display.
+- **Cloudflare proxy with the ports left open:** simpler, but anyone who finds the address can bypass the shield.
+- **Cloudflare with an allowlist of its address ranges:** closes the ports, but the list must be kept current in the stack. The Tunnel needs no list.
+- **Litestream, streaming every write to Cloud Storage:** seconds of loss rather than 15 minutes. Not chosen: a second tool to keep running on a small server, for a gap that paper already covers.
+- **The server deletes shift-time backups itself, once the shift closes:** exact timing, but it needs delete rights, which reverses the protection above.
+- **A second server kept ready in another zone:** automatic failover for roughly doubled cost, and SQLite cannot be shared between two servers.
+
+## Consequences
+
+- Expected cost is about $4 to $4.20 a month: the static address (about $3.65, at Google's in-use rate), a few cents of storage and snapshots, and nothing for the server, the uptime check or Cloudflare. The database's size and the disk's used space were assumed, not measured; the first month's bill must be checked against these figures.
+- Recovery depends on the maintainer being reachable during the roughly 35 shift hours a week. Nobody at the food bank can rebuild the server.
+- The Tunnel makes the site depend on Cloudflare, with no direct address to fall back to. Cloudflare reads the traffic, including logins and intake initials.
+- Moving off the `wolfshade.org` subdomain at the handoff changes the site's address, so every tablet must reinstall the app, with every offline queue empty at the switch.
+- The bootstrap's account gains `roles/storage.admin` to create the bucket, so `deploy/gcp/prepare-project.sh` must run again before the stack applies.
+- The shift-time backup schedule duplicates the shift times in `tools/deploy-window.ts`. A change to one must change the other.
+- A server already running keeps its old timers, because the setup script runs only on a new server. Run it again, or rebuild the server, to get the 15-minute backups.
+- The backup bucket keeps no access logs, which Checkov and Codacy both flag; each is suppressed in `deploy/gcp/bootstrap/main.tf` with its reason. Logging would need a second bucket that nobody reads. Revisit if the data ever stops being anonymous.
+- Free-tier limits and Cloudflare's free plan can change; neither was checked beyond the pricing pages named in the cost figures.
+- Amends ADR 0037 (the server stops being a trial) and ADR 0015 (Cloud Storage replaces S3 on Google).
