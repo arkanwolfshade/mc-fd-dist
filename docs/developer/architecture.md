@@ -1,5 +1,5 @@
 # Architecture
-**Version 1.15.0** · mc-fd-dist · 2026-12-17 · For developers
+**Version 1.16.0** · mc-fd-dist · 2026-12-20 · For developers
 
 ---
 
@@ -73,7 +73,9 @@ Decision logic lives in plain `.ts` files with unit tests, and the `.tsx` screen
 | `outbox.ts` | The write queue that survives dropouts (section 6) |
 | `forms.ts`, `types.ts` | Card entry rules and shared types |
 | `Display.tsx`, `display-state.ts` | The wall display's screen (ADR 0034) and its logic: merging live messages, the two groups, how many rows fit, when the queue can no longer be trusted, and which screen to show |
-| `FrontDesk.tsx`, `Distribution.tsx`, `Batches.tsx`, `CardActions.tsx` | The two stations' screens, partner Families and returned items, and the status buttons |
+| `FrontDesk.tsx`, `NewCard.tsx`, `FrontDeskCards.tsx` | The front desk's screen: the New card form beside the list of cards |
+| `useCardForm.ts` | What the New card form does: what is typed, saving it, and bringing the details back if a save fails |
+| `Distribution.tsx`, `Batches.tsx`, `CardActions.tsx` | Distribution's screen, partner Families and returned items, and the parts and buttons the stations share |
 | `Summary.tsx`, `Admin.tsx`, `Login.tsx`, `Help.tsx`, `HelpPopout.tsx` | Shift totals, the admin screen, sign-in, the guides in the Help tab, and the help popouts |
 | `About.tsx`, `version.ts` | About at the foot of Help: the release and build, when a screen is older than the server, and the links. The wall display shows the same version in a corner |
 

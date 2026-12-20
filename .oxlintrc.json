@@ -103,15 +103,6 @@
       }
     },
     {
-      "files": ["client/src/FrontDesk.tsx"],
-      "rules": {
-        "eslint/max-lines-per-function": [
-          "error",
-          { "max": 243, "skipBlankLines": true, "skipComments": true }
-        ]
-      }
-    },
-    {
       "files": ["client/src/Help.tsx"],
       "rules": {
         "eslint/max-lines-per-function": [
