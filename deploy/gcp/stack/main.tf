@@ -72,6 +72,36 @@ resource "google_compute_address" "server" {
   labels = local.labels
 }
 
+# A daily snapshot of the whole disk, at 04:00 Phoenix after the nightly backup and the update
+# window, as Lightsail's was. They stay in the region and outlive the disk if it is deleted.
+resource "google_compute_resource_policy" "snapshots" {
+  name   = "${local.name}-daily"
+  region = var.region
+  snapshot_schedule_policy {
+    schedule {
+      daily_schedule {
+        days_in_cycle = 1
+        start_time    = "11:00" # UTC; Phoenix keeps UTC-7 all year
+      }
+    }
+    retention_policy {
+      max_retention_days    = 7
+      on_source_disk_delete = "KEEP_AUTO_SNAPSHOTS"
+    }
+    snapshot_properties {
+      labels            = local.labels
+      storage_locations = [var.region]
+    }
+  }
+}
+
+# A boot disk made with its instance has the instance's name.
+resource "google_compute_disk_resource_policy_attachment" "snapshots" {
+  name = google_compute_resource_policy.snapshots.name
+  disk = google_compute_instance.server.name
+  zone = var.zone
+}
+
 resource "google_compute_instance" "server" {
   # checkov:skip=CKV_GCP_40: a public address is how stations reach the site; SSH is closed to it.
   # checkov:skip=CKV_GCP_38: Google-managed disk encryption; a customer key adds a charge.

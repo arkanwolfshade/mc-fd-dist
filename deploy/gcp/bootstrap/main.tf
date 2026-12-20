@@ -4,7 +4,8 @@
 # - the link that lets this repository's gcp-trial environment sign in without a key;
 # - github-deploy, the account Deploy signs in as;
 # - im-stack, the narrower account Infrastructure Manager runs the stack as;
-# - mc-fd-dist-vm, the account the server runs as, with no roles (backups come later).
+# - mc-fd-dist-vm, the account the server runs as, which can add and read backups in the bucket;
+# - the backup bucket, here so that taking the stack down never removes the backups.
 # See ADR 0037.
 
 terraform {
@@ -144,4 +145,73 @@ resource "google_service_account_iam_member" "stack_attaches_vm_account" {
   service_account_id = google_service_account.vm.name
   role               = "roles/iam.serviceAccountUser"
   member             = local.stack_member
+}
+
+# Backups. The server's account can add objects and read them, never replace or delete one,
+# so a stolen server can't quietly rewrite the history (ADR 0015). Shift-time copies expire
+# after 2 days and nightly ones after a year. Versioning is on, so each expiry first archives
+# the copy, and a second rule then removes the archived one.
+resource "google_storage_bucket" "backups" {
+  # checkov:skip=CKV_GCP_62: access logs need a second bucket, and these objects are listed by the app's own server only.
+  name                        = "${var.project_id}-backups"
+  location                    = "US-WEST1" # the free tier's storage region, as the server
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+  labels                      = { app = "mc-fd-dist" }
+
+  versioning {
+    enabled = true
+  }
+
+  # Versioning already keeps what a lifecycle rule archives, so Google's 7-day soft delete
+  # would only bill the same copies twice.
+  soft_delete_policy {
+    retention_duration_seconds = 0
+  }
+
+  lifecycle_rule {
+    action {
+      type = "Delete"
+    }
+    condition {
+      age            = 2
+      matches_prefix = ["intraday/"]
+      with_state     = "LIVE"
+    }
+  }
+  lifecycle_rule {
+    action {
+      type = "Delete"
+    }
+    condition {
+      days_since_noncurrent_time = 1
+      matches_prefix             = ["intraday/"]
+    }
+  }
+  lifecycle_rule {
+    action {
+      type = "Delete"
+    }
+    condition {
+      age            = 365
+      matches_prefix = ["nightly/"]
+      with_state     = "LIVE"
+    }
+  }
+  lifecycle_rule {
+    action {
+      type = "Delete"
+    }
+    condition {
+      days_since_noncurrent_time = 365
+      matches_prefix             = ["nightly/"]
+    }
+  }
+}
+
+resource "google_storage_bucket_iam_member" "vm_backups" {
+  for_each = toset(["roles/storage.objectCreator", "roles/storage.objectViewer"])
+  bucket   = google_storage_bucket.backups.name
+  role     = each.value
+  member   = "serviceAccount:${google_service_account.vm.email}"
 }

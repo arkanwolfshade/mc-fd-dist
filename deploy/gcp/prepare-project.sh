@@ -41,7 +41,7 @@ grant() {
   done
 }
 for role in roles/config.agent roles/iam.serviceAccountAdmin \
-  roles/iam.workloadIdentityPoolAdmin roles/resourcemanager.projectIamAdmin; do
+  roles/iam.workloadIdentityPoolAdmin roles/resourcemanager.projectIamAdmin roles/storage.admin; do
   grant "$role"
 done
 

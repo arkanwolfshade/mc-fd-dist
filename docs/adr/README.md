@@ -22,7 +22,7 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0012](0012-shift-totals.md) | Define shift totals in one shared calculation | Accepted; amended by 0019, 0023 and 0050 |
 | [0013](0013-closing-shifts.md) | Close shifts by hand and automatically overnight | Accepted |
 | [0014](0014-keep-working-through-dropouts.md) | Queue writes on the device during connection dropouts | Accepted |
-| [0015](0015-deployment-and-backups.md) | Deploy with Docker Compose on Lightsail from a CloudFormation stack | Accepted; amended by 0022; AWS stack torn down by 0048 |
+| [0015](0015-deployment-and-backups.md) | Deploy with Docker Compose on Lightsail from a CloudFormation stack | Accepted; amended by 0022 and 0052; AWS stack torn down by 0048 |
 | [0016](0016-code-health-checks.md) | Enforce code health checks in CI | Accepted; amended by 0044 |
 | [0017](0017-branch-rulesets.md) | Protect main with branch rulesets | Accepted; amended by 0025, 0028 and 0044 |
 | [0018](0018-documentation.md) | Write the guides and developer docs once, in HADS Markdown | Accepted |
@@ -44,7 +44,7 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0034](0034-show-the-queue-on-a-wall-display.md) | Show the queue on a wall display | Accepted |
 | [0035](0035-publish-community-standards-files.md) | Publish a Code of Conduct, issue forms and an accessibility commitment | Accepted |
 | [0036](0036-add-free-aws-security-features-in-a-separate-stack.md) | Add free AWS security features in a stack the release pipeline cannot change | Accepted; AWS stack torn down by 0048 |
-| [0037](0037-choose-the-deploy-target-with-an-input.md) | Choose the deploy target with an input, and check a release before approval | Accepted |
+| [0037](0037-choose-the-deploy-target-with-an-input.md) | Choose the deploy target with an input, and check a release before approval | Accepted; amended by 0052 |
 | [0038](0038-show-help-popouts-from-the-guides.md) | Show help popouts taken from the guides | Accepted |
 | [0039](0039-require-a-positive-weight-for-every-cart.md) | Require a positive weight for every cart, and show stops in red | Accepted |
 | [0040](0040-one-open-shift-closed-when-every-card-is-resolved.md) | Keep one shift open at a time, and close it only when every card is resolved | Accepted |
@@ -59,3 +59,4 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0049](0049-let-the-server-give-out-card-numbers.md) | Let the server give out card numbers | Accepted; amended by 0050 |
 | [0050](0050-keep-deleted-cards-struck-out.md) | Keep deleted cards, struck out | Accepted |
 | [0051](0051-unit-test-station-hooks-in-a-simulated-dom.md) | Unit-test the station's hooks in a simulated DOM | Accepted |
+| [0052](0052-run-production-on-google-cloud.md) | Run production on Google Cloud, with backups, a shield and a way back | Accepted |

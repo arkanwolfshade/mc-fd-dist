@@ -68,6 +68,34 @@ Persistent=true
 WantedBy=timers.target
 EOF
 
+# During a shift, a backup every 15 minutes, so a lost server costs at most that much. The
+# bucket deletes them after 2 days. These are the shifts in tools/deploy-window.ts, plus a
+# final backup as each one ends; change both together.
+cat > /etc/systemd/system/mc-fd-dist-backup-intraday.service <<EOF
+[Unit]
+Description=Shift-time backup of the shift tracker database
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=$dir/backup.sh --intraday
+EOF
+
+cat > /etc/systemd/system/mc-fd-dist-backup-intraday.timer <<'EOF'
+[Unit]
+Description=Run the shift tracker backup every 15 minutes during a shift
+
+[Timer]
+OnCalendar=Mon,Tue,Thu,Fri *-*-* 07..13:00/15:00
+OnCalendar=Mon,Tue,Thu,Fri *-*-* 14:00:00
+OnCalendar=Wed *-*-* 13..19:00/15:00
+OnCalendar=Wed *-*-* 20:00:00
+
+[Install]
+WantedBy=timers.target
+EOF
+
 systemctl daemon-reload
-systemctl enable --now mc-fd-dist-backup.timer
+systemctl enable --now mc-fd-dist-backup.timer mc-fd-dist-backup-intraday.timer
 echo "Server set up from commit $commit. Fill in $dir/.env, then run: docker compose up -d"
