@@ -1,138 +1,41 @@
-// A station sets up its outbox, live connection and timers once per sign-in. The callbacks
-// they use read only state setters, refs and values fixed for that sign-in, so listing
-// them as dependencies would only reconnect and resubscribe for no reason.
-/* oxlint-disable react-hooks/exhaustive-deps */
-import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
-import type { WorkingRole } from "../../server/accounts.js";
-import type { LiveMessage } from "../../server/card-routes.js";
+import { useMemo, useRef, useState } from "preact/hooks";
 import { Admin } from "./Admin.js";
-import { ApiError, api, connectLive, errorText } from "./api.js";
-import { afterRender, ConfirmButton, focusHeading, ScreenReaderText } from "./Controls.js";
+import { ApiError, api, errorText } from "./api.js";
+import { afterRender, ConfirmButton, focusHeading } from "./Controls.js";
 import { Distribution } from "./Distribution.js";
 import { FrontDesk } from "./FrontDesk.js";
 import { Help } from "./Help.js";
-import { Outbox } from "./outbox.js";
-import type { QueuedWrite } from "./outbox.js";
 import { withPending } from "./pending.js";
 import type { ShiftView } from "./pending.js";
-import {
-  applyLiveMessage,
-  classifyLoadFailure,
-  dayInWords,
-  isoDate,
-  savedShift,
-  settleShiftLoad,
-  shiftOnScreen,
-} from "./state.js";
+import { dayInWords, shiftOnScreen } from "./state.js";
+import { StationHeader, StationNotices, VIEW_LABELS } from "./StationChrome.js";
+import type { View } from "./StationChrome.js";
 import { Summary } from "./Summary.js";
-import type {
-  Card,
-  Numbering,
-  Shift,
-  ShiftWithCards,
-  StationIdentity,
-  Submit,
-  UpdateCard,
-} from "./types.js";
-
-type View = "front_desk" | "distribution" | "summary" | "admin" | "help";
-
-const VIEW_LABELS: Record<View, string> = {
-  front_desk: "Front desk",
-  distribution: "Distribution",
-  summary: "Totals",
-  admin: "Admin",
-  help: "Help",
-};
-
-const VIEWS_BY_ROLE: Record<WorkingRole, View[]> = {
-  front_desk: ["front_desk", "summary", "help"],
-  distribution: ["distribution", "summary", "help"],
-  admin: ["front_desk", "distribution", "summary", "admin", "help"],
-};
-
-const STATION_NAMES: Record<WorkingRole, string> = {
-  front_desk: "Front desk",
-  distribution: "Distribution",
-  admin: "Admin",
-};
+import type { Card, Numbering, Shift, StationIdentity, Submit, UpdateCard } from "./types.js";
+import { useOutbox } from "./useOutbox.js";
+import { snapshotKey, useShiftSync } from "./useShiftSync.js";
+import { useShiftState } from "./useShiftState.js";
 
 // The admin and help screens don't depend on today's shift.
 const SHIFT_VIEWS: ReadonlySet<View> = new Set(["front_desk", "distribution", "summary"]);
 
-const DATE_CHECK_INTERVAL_MS = 60 * 1000;
-
-// A socket can stop delivering without closing, so stations also catch up on a timer.
-const SYNC_INTERVAL_MS = 30 * 1000;
-
-interface Rejection {
-  id: string;
-  label: string;
-  message: string;
-}
-
 export function Station(props: { identity: StationIdentity; onSignedOut: () => void }) {
   const { identity } = props;
-  const [shift, setShift] = useState<ShiftWithCards | null | undefined>(undefined);
-  const [connected, setConnected] = useState(true);
   const [notice, setNotice] = useState("");
-  const [rejections, setRejections] = useState<Rejection[]>([]);
   const [view, setView] = useState<View>(
     identity.role === "distribution" ? "distribution" : "front_desk",
   );
-  // Dedicated devices stay signed in for weeks, so "today" must keep moving.
-  const [today, setToday] = useState(() => isoDate(new Date()));
   // The intake operator's initials last used at this station, kept here so that a look at
   // another tab doesn't lose them, and tied to their shift so they never carry into the next.
   const [keptInitials, setKeptInitials] = useState({ shiftId: 0, initials: "" });
-  // The cards this device created, so that a number the server gives one after a poor connection
-  // can still be shown to whoever saved it. See ADR 0049.
-  const [madeHere, setMadeHere] = useState<Numbering["madeHere"]>([]);
-  const recordMade = useCallback((clientId: unknown, card: Card) => {
-    if (typeof clientId !== "string") return;
-    setMadeHere((current) => [...current.slice(-49), { clientId, card }]);
-  }, []);
-
-  // The warning goes away silently when the connection returns, so its return is said aloud.
-  const [reconnected, setReconnected] = useState(false);
-  const wasLost = useRef(false);
-  useEffect(() => {
-    if (!connected) {
-      wasLost.current = true;
-      setReconnected(false);
-    } else if (wasLost.current) {
-      wasLost.current = false;
-      setReconnected(true);
-    }
-  }, [connected]);
 
   // Choosing a screen moves focus to its heading, so that a screen reader says where the
   // user now is. Nothing moves when the station first loads.
   const heading = useRef<HTMLHeadingElement>(null);
-  const date = useRef(today);
-  const snapshotKey = `shift:${identity.username}`;
 
-  // The live connection's callbacks are set up once, so they read the shift through a ref.
-  const latestShift = useRef(shift);
-  latestShift.current = shift;
-
-  // Every change to the shift goes through here, whether this station made it or heard it. While
-  // a reload waits for its answer the changes are kept, because the answer may be older than
-  // they are and would erase them. Each is numbered, and a reload replays those from after it began.
-  const madeDuringReload = useRef<{ order: number; message: LiveMessage }[]>([]);
-  const changeCount = useRef(0);
-  const reloading = useRef(0);
-  const change = useCallback((message: LiveMessage) => {
-    if (reloading.current > 0) {
-      madeDuringReload.current.push({ order: changeCount.current, message });
-    }
-    changeCount.current += 1;
-    setShift((current) => applyLiveMessage(current, message));
-  }, []);
-
-  const applyCard = useCallback((card: Card) => {
-    change({ type: "card", card });
-  }, []);
+  // In this order: the outbox applies cards to the shift, and syncing sends the outbox first.
+  const shiftState = useShiftState();
+  const { shift, setShift, change, applyCard } = shiftState;
 
   // Admins only, and it needs a connection: a deletion is never queued. See ADR 0019.
   const deleteCard =
@@ -148,134 +51,19 @@ export function Station(props: { identity: StationIdentity; onSignedOut: () => v
         }
       : undefined;
 
-  const outbox = useMemo(
-    () =>
-      new Outbox({
-        storage: localStorage,
-        key: `outbox:${identity.username}`,
-        send: (write) => api(write.method, write.url, write.body),
-        onSent: (write, data) => {
-          if (write.kind === "card-create" || write.kind === "card-update") {
-            applyCard(data as Card);
-          }
-          if (write.kind === "card-create") recordMade(write.body.clientId, data as Card);
-        },
-        onRejected: (write: QueuedWrite, error: ApiError) => {
-          if (error.body.card) {
-            applyCard(error.body.card as Card);
-          }
-          setRejections((current) => [
-            ...current,
-            { id: write.id, label: write.label, message: error.message },
-          ]);
-        },
-        onSessionEnded: props.onSignedOut,
-      }),
-    [],
-  );
-  const [queued, setWaiting] = useState<QueuedWrite[]>(outbox.items);
-  useEffect(() => outbox.subscribe(setWaiting), []);
-  // A card whose typed number was taken is kept, but it is not waiting to send.
-  const waiting = useMemo(() => queued.filter((write) => !write.taken), [queued]);
-  const taken = useMemo(() => queued.filter((write) => write.taken), [queued]);
+  const { outbox, queued, waiting, taken, rejections, dismiss, madeHere, submit } = useOutbox({
+    username: identity.username,
+    applyCard,
+    onSignedOut: props.onSignedOut,
+  });
 
-  const loadShift = useCallback(async () => {
-    const requested = date.current;
-    const began = changeCount.current;
-    reloading.current += 1;
-    try {
-      const loaded = await api<ShiftWithCards>("GET", `/api/shifts?date=${requested}`);
-      // An answer for a day that has since ended must not replace the new day's shift.
-      if (requested !== date.current) return;
-      const since = madeDuringReload.current.filter((entry) => entry.order >= began);
-      setShift(
-        settleShiftLoad(
-          loaded,
-          since.map((entry) => entry.message),
-        ),
-      );
-      setConnected(true);
-    } catch (failure) {
-      if (requested !== date.current) return;
-      switch (classifyLoadFailure(failure)) {
-        case "no-shift":
-          setShift(null);
-          setConnected(true);
-          break;
-        case "sign-out":
-          props.onSignedOut();
-          break;
-        case "offline":
-          setConnected(false);
-          setShift((current) => current ?? savedShift(localStorage, snapshotKey, date.current));
-          break;
-        case "notice":
-          setNotice("Could not load the shift. Check the connection.");
-      }
-    } finally {
-      reloading.current -= 1;
-      if (reloading.current === 0) madeDuringReload.current = [];
-    }
-  }, []);
-
-  // Sends what is waiting first, so that reloading shows the result.
-  const sync = useCallback(async () => {
-    await outbox.flush();
-    await loadShift();
-  }, []);
-
-  useEffect(() => {
-    if (shift) {
-      localStorage.setItem(snapshotKey, JSON.stringify(shift));
-    }
-  }, [shift]);
-
-  useEffect(() => {
-    void sync();
-    const timer = setInterval(() => void sync(), SYNC_INTERVAL_MS);
-    const goneOffline = () => setConnected(false);
-    const backOnline = () => void sync();
-    window.addEventListener("offline", goneOffline);
-    window.addEventListener("online", backOnline);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener("offline", goneOffline);
-      window.removeEventListener("online", backOnline);
-    };
-  }, []);
-
-  useEffect(() => {
-    return connectLive({
-      onOpen: () => void sync(),
-      onClose: () => {
-        setConnected(false);
-        // The socket also closes when the session ends, such as a changed password.
-        api("GET", "/api/me").catch((failure) => {
-          if (failure instanceof ApiError && failure.status === 401) {
-            props.onSignedOut();
-          }
-        });
-      },
-      onMessage: (message) => {
-        const live = message as LiveMessage;
-        // An update can arrive before this station knows the shift was opened.
-        if (!latestShift.current) void loadShift();
-        change(live);
-      },
-    });
-  }, []);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const current = isoDate(new Date());
-      if (current !== date.current) {
-        date.current = current;
-        setToday(current);
-        void loadShift();
-      }
-    }, DATE_CHECK_INTERVAL_MS);
-    return () => clearInterval(timer);
-  }, []);
+  const { connected, reconnected, today, date, loadShift, sync } = useShiftSync({
+    username: identity.username,
+    outbox,
+    shiftState,
+    onSignedOut: props.onSignedOut,
+    setNotice,
+  });
 
   async function closeShift(shiftId: number) {
     setNotice("");
@@ -345,7 +133,7 @@ export function Station(props: { identity: StationIdentity; onSignedOut: () => v
     setNotice("");
     try {
       await api("POST", "/api/logout");
-      localStorage.removeItem(snapshotKey);
+      localStorage.removeItem(snapshotKey(identity.username));
       props.onSignedOut();
     } catch (failure) {
       setNotice(errorText(failure, "Could not sign out"));
@@ -356,6 +144,12 @@ export function Station(props: { identity: StationIdentity; onSignedOut: () => v
     const shown = shiftOnScreen(shift, today);
     return shown ? withPending(shown, queued) : shown;
   }, [shift, queued, today]);
+
+  function chooseView(option: View) {
+    if (option === view) return;
+    setView(option);
+    afterRender(() => focusHeading(heading.current));
+  }
 
   const numbering: Numbering = {
     connected,
@@ -368,79 +162,28 @@ export function Station(props: { identity: StationIdentity; onSignedOut: () => v
 
   return (
     <div class="station">
-      <header class="bar">
-        <div class="station-id">
-          <strong class="station-name">{STATION_NAMES[identity.role]}</strong>
-          <span class="station-date">{dayInWords(today)}</span>
-        </div>
-        <span class={connected ? "connection online" : "connection offline"}>
-          {connected ? "Connected" : "Offline"}
-        </span>
-        <nav class="tabs" aria-label="Screens">
-          {VIEWS_BY_ROLE[identity.role].map((option) => (
-            <button
-              key={option}
-              class={view === option ? "selected" : ""}
-              aria-current={view === option ? "page" : undefined}
-              onClick={() => {
-                if (option === view) return;
-                setView(option);
-                afterRender(() => focusHeading(heading.current));
-              }}
-            >
-              {VIEW_LABELS[option]}
-            </button>
-          ))}
-        </nav>
-        {/* Station devices stay signed in, so this is kept small and out of the way. */}
-        <button class="signout" onClick={signOut}>
-          Sign out
-        </button>
-      </header>
+      <StationHeader
+        role={identity.role}
+        today={today}
+        connected={connected}
+        view={view}
+        onChooseView={chooseView}
+        onSignOut={signOut}
+      />
 
       <main>
         <h1 class="sr-only" ref={heading}>
           {VIEW_LABELS[view]}
         </h1>
-        {/* Always present, so that screen readers read out what appears in them. */}
-        <div class="live" aria-live="polite">
-          {!connected && (
-            <p class="warning">
-              Connection lost. Entries are being kept on this device. This station can't see new
-              entries from others until it returns.
-            </p>
-          )}
-          {waiting.length > 0 && (
-            <p class="warning">
-              {waiting.length} {waiting.length === 1 ? "entry" : "entries"} waiting to send. Totals
-              will update once they arrive.
-            </p>
-          )}
-          {taken.length > 0 && (
-            <p class="warning">
-              {taken.length === 1 ? "A card was" : `${taken.length} cards were`} given a number
-              another desk already used. Open the list of cards and choose Get a new number.
-            </p>
-          )}
-          {reconnected && <ScreenReaderText>Connected again.</ScreenReaderText>}
-        </div>
-        <div class="live" role="alert">
-          {notice && <p class="error">{notice}</p>}
-          {rejections.map((rejection) => (
-            <div class="rejected" key={rejection.id}>
-              <span>
-                <strong>{rejection.label}</strong> could not be saved: {rejection.message}
-              </span>
-              <button
-                onClick={() =>
-                  setRejections((current) => current.filter((other) => other.id !== rejection.id))
-                }
-              >
-                Dismiss<ScreenReaderText> the message about {rejection.label}</ScreenReaderText>
-              </button>
-            </div>
-          ))}
-        </div>
+        <StationNotices
+          connected={connected}
+          waiting={waiting.length}
+          taken={taken.length}
+          reconnected={reconnected}
+          notice={notice}
+          rejections={rejections}
+          onDismiss={dismiss}
+        />
 
         {view === "admin" && <Admin identity={identity} />}
         {view === "help" && <Help role={identity.role} />}
@@ -451,13 +194,7 @@ export function Station(props: { identity: StationIdentity; onSignedOut: () => v
             today={today}
             shift={shiftView}
             connected={connected}
-            submit={async (write) => {
-              const result = await outbox.submit(write);
-              if (result.status === "sent" && write.kind === "card-create") {
-                recordMade(write.body.clientId, result.data as Card);
-              }
-              return result;
-            }}
+            submit={submit}
             onSaved={applyCard}
             onUpdate={updateCard}
             onDelete={deleteCard}

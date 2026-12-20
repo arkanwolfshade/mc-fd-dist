@@ -80,9 +80,12 @@ Local run: `npm run account -- pat admin` (password from stdin), then
 
 ## Testing
 
-- Unit tests sit beside sources as `*.test.ts` under `server/`, `client/`, `tools/`. There is
-  no DOM (document object model) test environment: `.tsx` screens are covered only by Playwright, so put decision
-  logic in plain `.ts` modules (e.g. `client/src/state.ts`, `pending.ts`) and unit-test it there.
+- Unit tests sit beside sources as `*.test.ts` under `server/`, `client/`, `tools/`. `.tsx`
+  screens are covered only by Playwright, so put decision logic in plain `.ts` modules (e.g.
+  `client/src/state.ts`, `pending.ts`) and unit-test it there. A station's hooks (`use*.ts`)
+  are unit-tested in a simulated DOM (document object model): start the test file with
+  `// @vitest-environment happy-dom` and use `renderHook` from `client/src/test-support.ts`
+  (ADR 0051).
 - Write the failing test first and watch it fail for the expected reason.
 - Each e2e test starts its own server and in-memory database (`e2e/fixtures.ts`). Anything a
   person does across stations or screens needs an e2e test.
