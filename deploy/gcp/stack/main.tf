@@ -108,12 +108,13 @@ resource "google_compute_firewall" "health_check" {
 }
 
 # Five minutes of silence, because a nightly update restart takes the port away for about one.
+# Google allows at most 10 failed checks in a row, so it is 10 checks, 30 seconds apart.
 resource "google_compute_health_check" "server" {
   name                = "${local.name}-port-80"
-  check_interval_sec  = 15
+  check_interval_sec  = 30
   timeout_sec         = 5
   healthy_threshold   = 2
-  unhealthy_threshold = 20
+  unhealthy_threshold = 10
   tcp_health_check {
     port = 80
   }
