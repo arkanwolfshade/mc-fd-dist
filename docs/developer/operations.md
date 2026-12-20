@@ -306,7 +306,7 @@ Making the first server:
 5. Edit `/opt/mc-fd-dist/.env` with `sudo`: `SITE_ADDRESS` (the sslip.io name), `ACME_EMAIL`, and `BACKUP_UPLOAD=off`. Leave the AWS settings empty.
 
 **[SPEC]**
-Deploying: run **Deploy** from the Actions tab with the version and **target** `gcp`, then approve it in the `gcp-trial` environment. It does not wait for shift hours. It applies `deploy/gcp/stack`, then releases through the proxy with a key made for that run. Check the site afterwards with `/api/health` and the post-release check in section 4, using test cards only.
+Deploying: run **Deploy** from the Actions tab with the version and **target** `gcp`, then approve it in the `gcp-trial` environment. If a shift is running, it waits for the shift to end (or fails at once if that is more than about 5.5 hours off; the `force` input skips the wait). It applies `deploy/gcp/stack`, then releases through the proxy with a key made for that run. Check the site afterwards with `/api/health` and the post-release check in section 4, using test cards only.
 
 **[SPEC]**
 Creating the logins, once, after the first deploy. The trial's database starts empty and the app has no default logins, so nobody can sign in until the first admin exists:
