@@ -1,5 +1,5 @@
 # Operations runbook
-**Version 1.19.0** · mc-fd-dist · 2026-12-17 · For the maintainer and the staff owner
+**Version 1.20.0** · mc-fd-dist · 2026-12-20 · For the maintainer and the staff owner
 
 ---
 
@@ -47,7 +47,7 @@ The app also has an AWS target (`deploy/aws/`, ADR 0037), with its own stacks, s
 
 **[?]**
 - No production server exists. The AWS proof of concept was torn down on 2026-12-16 (ADR 0048), and the food bank has never used the app. The only running copy is the Google Cloud trial (section 9), which holds test data only.
-- The trial is at `136-86-158-187.sslip.io` and answered `v0.14.0` on 2026-12-16. sslip.io is a free public DNS service that answers with the IP address written in the name, so Caddy can get a real certificate without any DNS set-up. It gives no guarantees, so replace it with the real hostname before going live.
+- The trial is at `136-86-158-187.sslip.io` and answered `v0.15.1` on 2026-12-20. sslip.io is a free public DNS service that answers with the IP address written in the name, so Caddy can get a real certificate without any DNS set-up. It gives no guarantees, so replace it with the real hostname before going live.
 - A restore drill onto the same AWS server was done on 2026-11-09 (section 6). A drill onto a new server has not been done.
 - Alerts for downtime and missing backups have not been set up. The only warning is the Google billing budget from section 9, if it was created.
 - Before the food bank uses the app, a production server has to be built, from the kept AWS templates or elsewhere.
