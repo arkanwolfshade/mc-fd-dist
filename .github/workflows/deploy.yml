@@ -145,7 +145,7 @@ jobs:
     env:
       GCP_PROJECT: ${{ vars.GCP_PROJECT_ID }}
       GCP_ZONE: us-west1-b
-      INSTANCE: mc-fd-dist
+      GROUP: mc-fd-dist
     steps:
       # The release's own scripts and Terraform deploy it, as they were when it was cut.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -172,8 +172,22 @@ jobs:
           COMMIT: ${{ needs.verify.outputs.commit }}
           TAG: ${{ needs.verify.outputs.tag }}
         run: deploy/gcp/update-stack.sh "$GCP_PROJECT" "$COMMIT" "$TAG"
+      # The group names its server (mc-fd-dist-<four letters>) and may have made a new one since
+      # the last release, so the name is read now. Exactly one must exist: none means it is
+      # still being made, and two would mean a release could go to the wrong one.
+      - name: Find the server
+        id: server
+        run: |
+          names="$(gcloud compute instance-groups managed list-instances "$GROUP" \
+            --zone "$GCP_ZONE" --project "$GCP_PROJECT" --format 'value(instance.basename())')"
+          if [ "$(printf '%s\n' "$names" | grep -c .)" != 1 ]; then
+            echo "Expected one server in the group $GROUP, found: ${names:-none}" >&2
+            exit 1
+          fi
+          echo "name=$names" >> "$GITHUB_OUTPUT"
       - name: Release on the server
         env:
+          INSTANCE: ${{ steps.server.outputs.name }}
           TAG: ${{ needs.verify.outputs.tag }}
           DIGEST: ${{ needs.verify.outputs.digest }}
         run: deploy/gcp/release-on-server.sh "$GCP_PROJECT" "$GCP_ZONE" "$INSTANCE" "$TAG" "$DIGEST"

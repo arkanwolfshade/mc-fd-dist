@@ -91,15 +91,16 @@ resource "google_project_iam_member" "deploy" {
   member  = local.deploy_member
 }
 
-# The project may hold other machines, so sign-in is limited to the trial server and the
-# tunnel to SSH. OS Login refuses github-deploy anywhere else.
+# The project may hold other machines, so sign-in is limited to the server and the tunnel to
+# SSH. OS Login refuses github-deploy anywhere else. The server's group names it, as the group's
+# name and four letters, so the condition matches that.
 resource "google_project_iam_member" "deploy_admin_on_server" {
   project = var.project_id
   role    = "roles/compute.osAdminLogin" # sudo on the server, as AWS's one-time key gives
   member  = local.deploy_member
   condition {
-    title      = "The trial server only"
-    expression = "resource.name == \"projects/${var.project_id}/zones/${var.zone}/instances/${var.server_name}\""
+    title      = "The server only"
+    expression = "resource.name.startsWith(\"projects/${var.project_id}/zones/${var.zone}/instances/${var.server_name}-\")"
   }
 }
 
