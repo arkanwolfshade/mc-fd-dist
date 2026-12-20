@@ -248,6 +248,18 @@ test("a station whose live connection silently stopped still catches up", async 
 test("actions needing the server explain themselves during an outage", async ({ signIn }) => {
   const distribution = await signIn("distribution");
   await expect(distribution.getByRole("button", { name: "Open today's shift" })).toBeVisible();
+  // A station loads the shift twice at first: at sign-in, and when its live connection opens. An
+  // outage that cuts off the second one replaces the button with a message.
+  await expect
+    .poll(() =>
+      distribution.evaluate(
+        () =>
+          performance
+            .getEntriesByType("resource")
+            .filter((entry) => entry.name.includes("/api/shifts")).length,
+      ),
+    )
+    .toBeGreaterThanOrEqual(2);
 
   await distribution.context().setOffline(true);
   await distribution.getByRole("button", { name: "Open today's shift" }).click();

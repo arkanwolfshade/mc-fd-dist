@@ -78,7 +78,11 @@ export const test = base.extend<Fixtures>({
       await page.goto(serverUrl);
       await page.getByLabel("Username").fill(username);
       await page.getByLabel("Password").fill(options.password ?? PASSWORD);
-      await page.getByRole("button", { name: "Sign in" }).click();
+      // Until the server answers, a reload would cancel the sign-in.
+      await Promise.all([
+        page.waitForResponse("**/api/login"),
+        page.getByRole("button", { name: "Sign in" }).click(),
+      ]);
       return page;
     });
     await Promise.all(contexts.map((context) => context.close()));
