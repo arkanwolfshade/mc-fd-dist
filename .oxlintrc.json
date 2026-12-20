@@ -29,8 +29,8 @@
     // every `ref.current = …` is reported as changing a frozen hook value (oxlint 1.95.0).
     "react/immutability": "off",
     "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
-    // Stop a function from growing a little in every change until it is hard to work in. Codacy
-    // has not reported long functions, so nothing else stops it. See ADR 0016.
+    // Stop a function from growing a little in every change until it is hard to work in. Codacy's
+    // Lizard has no function-length rule turned on, so nothing else stops it. See ADR 0016.
     "eslint/complexity": ["error", { "max": 20 }],
     "eslint/max-lines-per-function": [
       "error",

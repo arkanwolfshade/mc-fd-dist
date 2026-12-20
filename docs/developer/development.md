@@ -1,5 +1,5 @@
 # Development
-**Version 1.22.0** · mc-fd-dist · 2026-12-20 · For developers
+**Version 1.23.0** · mc-fd-dist · 2026-12-20 · For developers
 
 ---
 
@@ -153,8 +153,11 @@ Dependabot moves the two `cgr.dev` digests in the Dockerfile together, in one pu
 **[SPEC]**
 Codacy analyses every pull request and reads `.codacy.yaml` from the default branch. Each exclusion there says why. Its gate fails a pull request only for a new issue, not for an old one that gets worse.
 
+**[SPEC]**
+Codacy runs Lizard with three of its twelve rules on: a function with a complexity of 10 or more (Minor), a file of 500 lines of code or more (Medium), and a function with 8 parameters or more (Medium). They are set in the coding standard "Copy of Default coding standard" (organization Policies, then Coding standards), which only this repository uses; the repository's Code patterns page shows them but cannot change them. Until 2026-12-20 all twelve were off, which is why Codacy had reported no long or complex function, not even one of 286 lines. None of Lizard's function-length rules is on, so Oxlint is what limits a function's length (below).
+
 **[?]**
-Codacy's Lizard tool is turned on, but on 2026-12-20 Codacy had no open issue on `main`, not even for a function of 286 lines, and none was marked as ignored. Why is not known: Lizard's rules show only when signed in to Codacy, under the repository's Code patterns. Until that is checked, do not count on Codacy to report long or complex functions. Oxlint limits them (below).
+Whether Codacy counts a change to a function that already has a complexity of 10 or more as a new issue, and so fails the pull request, has not been seen yet.
 
 **[SPEC]**
 `npm run lint` fails a function over 55 lines of code or over a complexity of 20 (ADR 0016). Blank lines and comments do not count, and tests have no length limit. Files that already had a longer function have their own limit in `.oxlintrc.json`. When one of those functions gets shorter, lower its number, and remove the entry once it reaches 55. If a change goes over a limit, move code out of the function instead of raising the number. Only an urgent fix may raise it: write the reason beside the number, and lower it again in a follow-up.
