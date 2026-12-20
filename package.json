@@ -69,7 +69,7 @@
     "node-html-parser": "9.0.21"
   },
   "allowScripts": {
-    "argon2@0.45.2": true,
+    "argon2@0.45.3": true,
     "esbuild@0.28.2": true,
     "better-sqlite3": false
   }
