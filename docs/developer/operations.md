@@ -36,7 +36,7 @@ Where settings and credentials live. None of them is in the repository.
 | The app's settings | `/opt/mc-fd-dist/.env` on the server, readable by root only |
 
 **[SPEC]**
-- On the server, sign in through Google's Identity-Aware Proxy: `gcloud compute ssh mc-fd-dist --zone us-west1-b --tunnel-through-iap --project mc-fd-dist`.
+- On the server, sign in through Google's Identity-Aware Proxy. Its name is `mc-fd-dist-` and four letters, chosen by Google (section 9 shows how to find it): `gcloud compute ssh <name> --zone us-west1-b --tunnel-through-iap --project mc-fd-dist`.
 
 **[NOTE]**
 The app also has an AWS target (`deploy/aws/`, ADR 0037), with its own stacks, server and backup bucket. Its stacks, server and bucket were deleted on 2026-12-16 (ADR 0048), and the templates were kept. Sections 3, 5, 6 and 8, and the parts of section 4 marked AWS, describe that target for a rebuild.
@@ -301,10 +301,14 @@ Before the first run (once):
 Making the first server:
 1. Choose a release whose `update-stack.sh` takes a tag (v0.5.1 or later). Its commit: `git rev-list -n 1 v0.5.1`.
 2. `deploy/gcp/update-stack.sh <id> <commit> v0.5.1`. Infrastructure Manager fetches the stack from GitHub at that tag. The server sets itself up from that commit in about five minutes.
-3. Its address: `gcloud compute addresses describe mc-fd-dist --region us-west1 --project <id> --format 'value(address)'`. The site is that address with dashes for dots, followed by `.sslip.io`.
-4. Sign in through Google's proxy: `gcloud compute ssh mc-fd-dist --zone us-west1-b --tunnel-through-iap --project <id>`. When `/opt/mc-fd-dist/setup-commit` exists, setup has finished.
-5. Edit `/opt/mc-fd-dist/.env` with `sudo`: `SITE_ADDRESS` (the sslip.io name), `ACME_EMAIL`, and `BACKUP_UPLOAD=off`. Leave the AWS settings empty.
+3. Its name: `gcloud compute instance-groups managed list-instances mc-fd-dist --zone us-west1-b --project <id> --format 'value(instance.basename())'`.
+4. Its address: `gcloud compute instances describe <name> --zone us-west1-b --project <id> --format 'value(networkInterfaces[0].accessConfigs[0].natIP)'`. The site is that address with dashes for dots, followed by `.sslip.io`.
+5. Sign in through Google's proxy: `gcloud compute ssh <name> --zone us-west1-b --tunnel-through-iap --project <id>`. When `/opt/mc-fd-dist/setup-commit` exists, setup has finished.
+6. Edit `/opt/mc-fd-dist/.env` with `sudo`: `SITE_ADDRESS` (the sslip.io name), `ACME_EMAIL`, and `BACKUP_UPLOAD=off`. Leave the AWS settings empty.
+7. Run **Deploy** (below) within an hour of step 2. Until a release starts the app, nothing answers on port 80, and the group restarts a server that stays silent for an hour after it was made.
 
+**[NOTE]**
+Google's auto-healing group keeps the one server. If the server stops answering on port 80 for five minutes, the group restarts it, with the same disk and the same address, so the database and the settings survive. The group names the server (`mc-fd-dist-` and four letters), so look the name up as in step 3 rather than keeping it. A restart does not help when the disk itself is damaged: restore from a snapshot or a backup (section 6). Google advises against stateful boot disks for that reason.
 **[SPEC]**
 Deploying: run **Deploy** from the Actions tab with the version and **target** `gcp`, then approve it in the `gcp-trial` environment. If a shift is running, it waits for the shift to end (or fails at once if that is more than about 5.5 hours off; the `force` input skips the wait). It applies `deploy/gcp/stack`, then releases through the proxy with a key made for that run. Check the site afterwards with `/api/health` and the post-release check in section 4, using test cards only.
 

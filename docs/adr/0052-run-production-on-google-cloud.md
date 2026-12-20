@@ -27,7 +27,7 @@ The bucket is in the bootstrap, so taking the stack down never removes it. The s
 
 **Shield.** Cloudflare's free plan, on a subdomain of `wolfshade.org` until the handoff, reached through a Cloudflare Tunnel, so the server accepts no web traffic from the internet. The shield and the tunnel come in a later change.
 
-**Way back.** One server in an auto-healing instance group, which restarts a server that stops answering on its port, plus an uptime alert and a backup-freshness alert to the maintainer, plus a script that rebuilds the server in another zone or project from the latest snapshot and backup, rehearsed every quarter. The target is back within about 45 minutes of the alert; the front desk uses paper meanwhile. These come in later changes.
+**Way back.** One server in an auto-healing instance group, which restarts a server that stops answering on its port, plus an uptime alert and a backup-freshness alert to the maintainer, plus a script that rebuilds the server in another zone or project from the latest snapshot and backup, rehearsed every quarter. The target is back within about 45 minutes of the alert; the front desk uses paper meanwhile. The group is a single-server managed instance group. It restarts the server when nothing has answered on port 80 for five minutes, a check that a bad release cannot fail, so a release never sends it into a restart loop. It keeps the boot disk and the server's address across a restart, because the database, the settings and Docker's volumes live on that disk. The group names its server (`mc-fd-dist-` and four letters), so Deploy looks the name up, and the deploy account's sign-in right matches the prefix. The alerts and the rebuild script come in a later change.
 
 **Releases.** The Google deploy waits for a window outside shift hours, as the AWS one did (ADR 0022). A later change adds it.
 
@@ -52,5 +52,9 @@ The bucket is in the bootstrap, so taking the stack down never removes it. The s
 - The shift-time backup schedule duplicates the shift times in `tools/deploy-window.ts`. A change to one must change the other.
 - A server already running keeps its old timers, because the setup script runs only on a new server. Run it again, or rebuild the server, to get the 15-minute backups.
 - The backup bucket keeps no access logs, which Checkov and Codacy both flag; each is suppressed in `deploy/gcp/bootstrap/main.tf` with its reason. Logging would need a second bucket that nobody reads. Revisit if the data ever stops being anonymous.
+- Google advises against stateful boot disks, and warns that auto-healing cannot cure a corrupt one. Here the snapshots, the backups and the rebuild script cover that case. A separate data disk would let the group rebuild the rest from scratch, at the cost of moving Docker's data and the settings off the boot disk.
+- Turning on the group replaces the running server, and with it its disk and its address, so the site's sslip.io name changes and the accounts must be made again. Do it before any real data exists.
+- A new server needs its first release within an hour, or the group restarts it, because nothing answers on port 80 until a release starts the app.
+- The first apply of the group has not run. Google's documentation says a boot disk and an external address can be stateful; whether a zonal group reserves the address as expected was not tested.
 - Free-tier limits and Cloudflare's free plan can change; neither was checked beyond the pricing pages named in the cost figures.
 - Amends ADR 0037 (the server stops being a trial) and ADR 0015 (Cloud Storage replaces S3 on Google).

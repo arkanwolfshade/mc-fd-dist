@@ -9,6 +9,8 @@ import { parse } from "yaml";
 interface Step {
   name?: string;
   if?: string;
+  id?: string;
+  env?: Record<string, string>;
   run?: string;
   uses?: string;
   with?: Record<string, string | boolean | number>;
@@ -178,6 +180,17 @@ describe("the Google Cloud target", () => {
     expect(steps[waitAt]?.if).toBe("${{ !inputs.force }}");
     const authAt = steps.findIndex((step) => step.uses?.startsWith("google-github-actions/auth@"));
     expect(waitAt, "a token made before a long wait could expire").toBeLessThan(authAt);
+  });
+
+  it("finds the server through its group, which names it", () => {
+    const steps = stepsOf("gcp");
+    const find = steps.find((step) => step.run?.includes("instance-groups managed list-instances"));
+    expect(find, "the Google job does not look the server up").toBeDefined();
+    expect(textOf("gcp"), "the group names the server, so no fixed name may be used").not.toMatch(
+      /INSTANCE: mc-fd-dist/,
+    );
+    const release = steps.find((step) => step.run?.includes("release-on-server.sh"));
+    expect(release?.env?.INSTANCE).toBe(`\${{ steps.${find?.id}.outputs.name }}`);
   });
 
   it("can wait as long as the AWS job, with room left for the release", () => {

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Applies deploy/gcp/stack through Infrastructure Manager, which runs it as im-stack. The
 # deploy workflow runs this before each release; the maintainer runs it once by hand to make
-# the first server. A new server is set up from <release commit>; on a running server only its
-# startup script changes, which does nothing because setup has already run.
+# the first server. A new server is set up from <release commit>. A running server is left
+# alone: the group takes the new template, and its startup script, only when it makes a server,
+# and setup does nothing on a disk that already has it.
 #   update-stack.sh <project id> <release commit> <release tag>
 set -euo pipefail
 

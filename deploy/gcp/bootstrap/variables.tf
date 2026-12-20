@@ -30,7 +30,7 @@ variable "zone" {
 variable "server_name" {
   type        = string
   default     = "mc-fd-dist"
-  description = "The trial server's name, as in deploy/gcp/stack."
+  description = "The name of the server's group in deploy/gcp/stack. The group names its server this, then four letters."
 }
 
 variable "github_subject_repository" {
