@@ -64,7 +64,9 @@ Decision logic lives in plain `.ts` files with unit tests, and the `.tsx` screen
 | File in `client/src/` | Responsibility |
 |---|---|
 | `main.tsx`, `Station.tsx` | Start the app. A station sets up its outbox, live connection and timers once per sign-in |
+| `useShiftState.ts` | The shift as a station knows it, every change made or heard, and putting those changes back on top of a reload's answer |
 | `useOutbox.ts` | A station's outbox: built once per sign-in, the writes waiting and refused, and the cards made on this device |
+| `useShiftSync.ts` | Keeping the shift up to date: loading it, catching up on a timer and when the connection returns, the live connection, the copy kept on the device, and moving to the next day |
 | `StationChrome.tsx` | The bar across the top of a station, and its connection, waiting and refusal notices |
 | `api.ts` | HTTP calls, and what to tell a volunteer about a failure |
 | `state.ts`, `pending.ts` | The shift as a station sees it: merging cards by revision, and the server's state plus writes still waiting to send |
