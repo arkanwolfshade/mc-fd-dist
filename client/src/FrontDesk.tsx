@@ -2,21 +2,10 @@ import type { ComponentChildren } from "preact";
 import { useId, useState } from "preact/hooks";
 import { ARRIVAL_METHODS, arrivalLabel, tefapBags } from "../../server/rules.js";
 import { errorText } from "./api.js";
-import {
-  cardDetails,
-  cardRowClass,
-  CorrectDetails,
-  DeleteCardButton,
-  Family,
-  InitialsField,
-  PendingNumber,
-  SeniorBoxAndCheese,
-  StatusLabel,
-  TakenCard,
-  Ticket,
-} from "./CardActions.js";
+import { cardDetails, InitialsField, SeniorBoxAndCheese, Ticket } from "./CardActions.js";
 import { EMPTY_FORM, formAfterSave, frontDeskView, prepareCard, untouchedSince } from "./forms.js";
 import { ErrorMessage, ScreenReaderText } from "./Controls.js";
+import { FrontDeskCards } from "./FrontDeskCards.js";
 import { HelpPopout } from "./HelpPopout.js";
 import type { CardForm, SavedCard } from "./forms.js";
 import type { HelpTopic } from "./help-topics.js";
@@ -55,19 +44,15 @@ export function FrontDesk(props: {
   // The last card saved, confirmed under the form. Its number is the server's, so it may still
   // be on its way. See ADR 0049.
   const [saved, setSaved] = useState<{ details: SavedCard; clientId: string } | null>(null);
-  // The card whose details are open for correction, if any.
-  const [correcting, setCorrecting] = useState<number | null>(null);
   const id = useId();
   const ids = { number: `${id}-number`, operator: `${id}-operator`, boxes: `${id}-boxes` };
 
   const { number, familySize, method, initials, typedInitials, seniorBox, cheese, other } = form;
   const size = Number(familySize);
-  const { cards, count, pendingCards, knownInitials } = frontDeskView(shift);
+  const view = frontDeskView(shift);
   const typed = Number(number) || null;
   // Typed from the stack while offline, since only the server can give a number.
   const showNumberField = !numbering.connected || number !== "";
-  // The card this desk saved last, so its number is easy to find in a busy list.
-  const justSaved = numbering.madeHere.at(-1)?.card.id;
   const savedCard = saved && numbering.madeHere.find((made) => made.clientId === saved.clientId);
   const savedNumber = savedCard?.card.number ?? saved?.details.number ?? null;
 
@@ -128,7 +113,7 @@ export function FrontDesk(props: {
           </NameLine>
           <InitialsField
             nameId={ids.operator}
-            known={knownInitials}
+            known={view.knownInitials}
             initials={initials}
             typed={typedInitials}
             onChange={change}
@@ -238,62 +223,7 @@ export function FrontDesk(props: {
         </div>
       </form>
 
-      <section class="panel">
-        <h2>Cards ({count})</h2>
-        <ul class="cards">
-          {pendingCards.map((card) => (
-            <li class="card-row pending-card" key={card.id}>
-              <PendingNumber number={card.number} />
-              <Family card={card} />
-              {card.taken ? (
-                <TakenCard id={card.id} number={card.number} onRetake={numbering.onRetake} />
-              ) : (
-                <span class="status pending">waiting to send</span>
-              )}
-            </li>
-          ))}
-          {[...cards].reverse().map((card) => (
-            <li class={cardRowClass(card, justSaved)} key={card.id}>
-              <Ticket number={card.number} />
-              <Family card={card} />
-              <StatusLabel status={card.status} />
-              <span class="row-actions">
-                {/* "Call back" is the radio call to distribution. */}
-                {card.status === "entered" && (
-                  <button class="primary" onClick={() => onUpdate(card, { status: "called" })}>
-                    Call back<ScreenReaderText> card {card.number}</ScreenReaderText>
-                  </button>
-                )}
-                {/* Once called back the card is Distribution's to correct. See ADR 0024. */}
-                {card.status === "entered" && (
-                  <button
-                    aria-expanded={correcting === card.id}
-                    onClick={() => setCorrecting(correcting === card.id ? null : card.id)}
-                  >
-                    Correct details<ScreenReaderText>, card {card.number}</ScreenReaderText>
-                  </button>
-                )}
-                {card.status === "called" && (
-                  <button onClick={() => onUpdate(card, { status: "entered" })}>
-                    Undo call back<ScreenReaderText> card {card.number}</ScreenReaderText>
-                  </button>
-                )}
-                {onDelete && card.status !== "deleted" && (
-                  <DeleteCardButton card={card} onDelete={onDelete} />
-                )}
-              </span>
-              {correcting === card.id && card.status === "entered" && (
-                <CorrectDetails
-                  card={card}
-                  onUpdate={onUpdate}
-                  onDone={() => setCorrecting(null)}
-                  knownInitials={knownInitials}
-                />
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <FrontDeskCards view={view} numbering={numbering} onUpdate={onUpdate} onDelete={onDelete} />
     </div>
   );
 }
