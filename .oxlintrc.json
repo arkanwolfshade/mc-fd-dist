@@ -28,13 +28,22 @@
     // Recognises refs only when useRef comes from "react"; ours comes from "preact/hooks", so
     // every `ref.current = …` is reported as changing a frozen hook value (oxlint 1.95.0).
     "react/immutability": "off",
-    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }]
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
+    // Stop a function from growing a little in every change until it is hard to work in. Codacy
+    // reports only new problems, so it does not. See ADR 0016.
+    "eslint/complexity": ["error", { "max": 20 }],
+    "eslint/max-lines-per-function": [
+      "error",
+      { "max": 55, "skipBlankLines": true, "skipComments": true }
+    ]
   },
   "overrides": [
     {
       "files": ["**/*.test.ts", "e2e/**"],
       "rules": {
         "eslint/no-await-in-loop": "off",
+        // A describe block is one long function by nature.
+        "eslint/max-lines-per-function": "off",
         "unicorn/consistent-function-scoping": "off"
       }
     },
@@ -42,6 +51,127 @@
       "files": ["e2e/fixtures.ts"],
       "rules": {
         "eslint/no-empty-pattern": "off"
+      }
+    },
+    // The files below had a longer function when the limit was set. Each has its longest function's
+    // length on that day as its limit, so it can shrink but not grow. Lower a number when its
+    // function gets shorter, and remove the entry at 55. Move code out rather than raise one. Only
+    // an urgent fix may raise one, with the reason beside it, and a follow-up lowers it again.
+    {
+      "files": ["client/src/Admin.tsx"],
+      "rules": {
+        "eslint/max-lines-per-function": [
+          "error",
+          { "max": 102, "skipBlankLines": true, "skipComments": true }
+        ]
+      }
+    },
+    {
+      "files": ["client/src/Batches.tsx"],
+      "rules": {
+        "eslint/max-lines-per-function": [
+          "error",
+          { "max": 129, "skipBlankLines": true, "skipComments": true }
+        ]
+      }
+    },
+    {
+      "files": ["client/src/CardActions.tsx"],
+      "rules": {
+        "eslint/max-lines-per-function": [
+          "error",
+          { "max": 104, "skipBlankLines": true, "skipComments": true }
+        ]
+      }
+    },
+    {
+      "files": ["client/src/Display.tsx"],
+      "rules": {
+        "eslint/max-lines-per-function": [
+          "error",
+          { "max": 148, "skipBlankLines": true, "skipComments": true }
+        ]
+      }
+    },
+    {
+      "files": ["client/src/Distribution.tsx"],
+      "rules": {
+        "eslint/max-lines-per-function": [
+          "error",
+          { "max": 127, "skipBlankLines": true, "skipComments": true }
+        ]
+      }
+    },
+    {
+      "files": ["client/src/FrontDesk.tsx"],
+      "rules": {
+        "eslint/max-lines-per-function": [
+          "error",
+          { "max": 243, "skipBlankLines": true, "skipComments": true }
+        ]
+      }
+    },
+    {
+      "files": ["client/src/Help.tsx"],
+      "rules": {
+        "eslint/max-lines-per-function": [
+          "error",
+          { "max": 64, "skipBlankLines": true, "skipComments": true }
+        ]
+      }
+    },
+    {
+      "files": ["client/src/Login.tsx"],
+      "rules": {
+        "eslint/max-lines-per-function": [
+          "error",
+          { "max": 70, "skipBlankLines": true, "skipComments": true }
+        ]
+      }
+    },
+    {
+      "files": ["client/src/Station.tsx"],
+      "rules": {
+        "eslint/max-lines-per-function": [
+          "error",
+          { "max": 166, "skipBlankLines": true, "skipComments": true }
+        ]
+      }
+    },
+    {
+      "files": ["client/src/useShiftSync.ts"],
+      "rules": {
+        "eslint/max-lines-per-function": [
+          "error",
+          { "max": 106, "skipBlankLines": true, "skipComments": true }
+        ]
+      }
+    },
+    {
+      "files": ["server/admin-routes.ts"],
+      "rules": {
+        "eslint/max-lines-per-function": [
+          "error",
+          { "max": 286, "skipBlankLines": true, "skipComments": true }
+        ]
+      }
+    },
+    {
+      "files": ["server/app.ts"],
+      "rules": {
+        "eslint/max-lines-per-function": [
+          "error",
+          { "max": 100, "skipBlankLines": true, "skipComments": true }
+        ]
+      }
+    },
+    {
+      "files": ["server/card-routes.ts"],
+      "rules": {
+        "eslint/max-lines-per-function": [
+          "error",
+          { "max": 140, "skipBlankLines": true, "skipComments": true }
+        ]
       }
     }
   ],

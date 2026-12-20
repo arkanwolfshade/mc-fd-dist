@@ -1,5 +1,5 @@
 # Development
-**Version 1.20.0** · mc-fd-dist · 2026-12-08 · For developers
+**Version 1.21.0** · mc-fd-dist · 2026-12-20 · For developers
 
 ---
 
@@ -151,7 +151,10 @@ How Dependabot's pull requests are merged (`.github/workflows/dependabot-auto-me
 Dependabot moves the two `cgr.dev` digests in the Dockerfile together, in one pull request (first seen in #28). The `container` job fails if the final image's Node major is not the one in `package.json`'s `engines`. The build stage's major is not checked directly.
 
 **[SPEC]**
-Codacy analyses every pull request and reads `.codacy.yaml` from the default branch. Each exclusion there says why. Its Lizard tool flags a function over 55 lines of code or with a complexity over 10, so keep functions small.
+Codacy analyses every pull request and reads `.codacy.yaml` from the default branch. Each exclusion there says why. Its Lizard tool flags a function over 55 lines of code or with a complexity over 10, so keep functions small. It fails a pull request only for a new problem, not for an old one that gets worse.
+
+**[SPEC]**
+`npm run lint` fails a function over 55 lines of code or over a complexity of 20 (ADR 0016). Blank lines and comments do not count, and tests have no length limit. Files that already had a longer function have their own limit in `.oxlintrc.json`. When one of those functions gets shorter, lower its number, and remove the entry once it reaches 55. If a change goes over a limit, move code out of the function instead of raising the number. Only an urgent fix may raise it: write the reason beside the number, and lower it again in a follow-up.
 
 **[SPEC]**
 The Deploy workflow (`.github/workflows/deploy.yml`) is started by the Release workflow after it publishes, or by hand with a version and a `target`. It is not part of CI. Section 4 of `docs/developer/operations.md` describes using it. It does this (ADR 0037):
