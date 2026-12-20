@@ -151,8 +151,9 @@ resource "google_service_account_iam_member" "stack_attaches_vm_account" {
 # so a stolen server can't quietly rewrite the history (ADR 0015). Shift-time copies expire
 # after 2 days and nightly ones after a year. Versioning is on, so each expiry first archives
 # the copy, and a second rule then removes the archived one.
+# nosemgrep: terraform.gcp.security.gcp-cloud-storage-logging.gcp-cloud-storage-logging -- access logs need a second bucket that nobody would read; the data is anonymous (ADR 0002), only the server's account and the maintainer reach it, and Cloud Audit Logs record changes to the bucket itself
 resource "google_storage_bucket" "backups" {
-  # checkov:skip=CKV_GCP_62: access logs need a second bucket, and these objects are listed by the app's own server only.
+  # checkov:skip=CKV_GCP_62: access logs need a second bucket that nobody would read; see the nosemgrep line above.
   name                        = "${var.project_id}-backups"
   location                    = "US-WEST1" # the free tier's storage region, as the server
   uniform_bucket_level_access = true

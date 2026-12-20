@@ -51,5 +51,6 @@ The bucket is in the bootstrap, so taking the stack down never removes it. The s
 - The bootstrap's account gains `roles/storage.admin` to create the bucket, so `deploy/gcp/prepare-project.sh` must run again before the stack applies.
 - The shift-time backup schedule duplicates the shift times in `tools/deploy-window.ts`. A change to one must change the other.
 - A server already running keeps its old timers, because the setup script runs only on a new server. Run it again, or rebuild the server, to get the 15-minute backups.
+- The backup bucket keeps no access logs, which Checkov and Codacy both flag; each is suppressed in `deploy/gcp/bootstrap/main.tf` with its reason. Logging would need a second bucket that nobody reads. Revisit if the data ever stops being anonymous.
 - Free-tier limits and Cloudflare's free plan can change; neither was checked beyond the pricing pages named in the cost figures.
 - Amends ADR 0037 (the server stops being a trial) and ADR 0015 (Cloud Storage replaces S3 on Google).
