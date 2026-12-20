@@ -30,7 +30,7 @@
     "react/immutability": "off",
     "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
     // Stop a function from growing a little in every change until it is hard to work in. Codacy
-    // reports only new problems, so it does not. See ADR 0016.
+    // has not reported long functions, so nothing else stops it. See ADR 0016.
     "eslint/complexity": ["error", { "max": 20 }],
     "eslint/max-lines-per-function": [
       "error",
