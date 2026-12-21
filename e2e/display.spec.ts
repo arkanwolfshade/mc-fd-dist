@@ -199,6 +199,57 @@ test("a reload answered late does not wipe a change the wall heard while it was 
   await expect(numbers(wall, "Called")).toHaveText(["1", "2", "3"]);
 });
 
+test("the wall signs out only after a second answer, and covers no family while it asks", async ({
+  signIn,
+}) => {
+  const frontDesk = await signIn("front-desk");
+  const wall = await signIn("wall");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 2, method: "Walk" });
+  await callBack(frontDesk);
+  await expect(numbers(wall, "Called")).toHaveText(["1"]);
+
+  const signOut = wall.getByRole("button", { name: "Sign out", exact: true });
+  await signOut.click();
+  const question = await wall.locator(".wall-signout").boundingBox();
+  const list = await wall.locator(".wall-list").last().boundingBox();
+  expect(question!.y).toBeGreaterThanOrEqual(list!.y + list!.height - 1);
+
+  await wall.getByRole("button", { name: "Cancel" }).click();
+  await expect(signOut).toBeFocused();
+  await expect(numbers(wall, "Called")).toHaveText(["1"]);
+
+  await signOut.click();
+  await wall.getByRole("button", { name: "Yes, sign out" }).click();
+  await expect(wall.getByLabel("Username")).toBeVisible();
+  await wall.reload();
+  await expect(wall.getByLabel("Username")).toBeVisible();
+});
+
+test("a sign-out question nobody answers goes away", async ({ signIn }) => {
+  const wall = await signIn("wall", { installClock: true });
+  await wall.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(wall.getByRole("button", { name: "Cancel" })).toBeFocused();
+
+  await wall.clock.fastForward(11_000);
+  await expect(wall.getByRole("button", { name: "Yes, sign out" })).toHaveCount(0);
+  await expect(wall.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
+});
+
+test("a sign-out that fails says so and leaves the wall signed in", async ({ signIn }) => {
+  const wall = await signIn("wall", { installClock: true });
+  await expect(wall.getByText("No shift is open today")).toBeVisible();
+  await wall.route("**/api/logout", (route) => route.abort());
+  await wall.getByRole("button", { name: "Sign out", exact: true }).click();
+  await wall.getByRole("button", { name: "Yes, sign out" }).click();
+  await expect(wall.getByRole("status")).toHaveText("Could not sign out. Try again.");
+  await expect(wall.getByText("No shift is open today")).toBeVisible();
+
+  // The next reload clears it, so it does not stay on the wall.
+  await wall.clock.fastForward(31_000);
+  await expect(wall.getByRole("status")).toHaveText("");
+});
+
 test.describe("on a released server", () => {
   test.use({ release: "v9.9.9" });
 

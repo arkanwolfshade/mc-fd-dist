@@ -1108,7 +1108,7 @@ fieldset .info-from > label {
   position: absolute;
 }
 
-/* The wall display in the distribution room: read from across a room and never touched. Sizes
+/* The wall display in the distribution room: read from across a room and rarely touched. Sizes
    follow the screen's height, so a row is the same share of any screen. A row is 11vh, which
    ROW_VH in Display.tsx must match. */
 .wall {
@@ -1128,6 +1128,45 @@ fieldset .info-from > label {
   margin: 0;
   color: var(--muted);
   font-size: 1.5vh;
+}
+
+/* In the bottom padding of the wall and of its left group, so that it covers no family. */
+.wall-signout {
+  position: fixed;
+  bottom: 0;
+  left: 1vw;
+  display: flex;
+  align-items: flex-end;
+  gap: 1vw;
+  height: 3.5vh;
+  color: var(--muted);
+  font-size: 1.5vh;
+}
+
+.wall-signout > button {
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+}
+
+.wall-signout .ask {
+  flex-wrap: nowrap;
+  height: 100%;
+  padding: 0 1vw;
+  background: var(--surface);
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.wall-signout .ask button {
+  min-height: 3vh;
+  padding: 0 1vw;
+  border-width: 1px;
 }
 
 .wall-bar {

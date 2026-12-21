@@ -30,3 +30,13 @@ Distribution volunteers have to walk to the tablet to see who is waiting. A larg
 - The 20 and 70 second limits are a guess, in `client/src/display-state.ts`. Tune them after trying the wall on the real network.
 - The wall has been tried only in an emulated browser at 1920×1080 and 1100×900. A real television, its browser and its Wi-Fi are untried, so the runbook has a first-run checklist.
 - The screen is for a landscape display. A portrait display stacks the two groups, which works but has not been tried.
+
+## Amendment, 2026-12-21
+
+**No controls** above no longer holds in full: the wall has one control, a small **Sign out** in the bottom left corner (issue 159). Without it, the only ways to sign the screen out were to call the API by hand, or to turn the account off or change its password, which signs out every screen that uses it.
+
+- **It asks first:** "Sign this display out?", with **Cancel** already chosen. A question nobody answers goes away after 10 seconds, so a stray tap does not leave the wall one tap from signed out.
+- **It covers no family:** the button and its question sit in the empty space below the lists.
+- **When it fails:** the wall says so beside the button and stays signed in, and the message goes at the next successful reload.
+
+Signing the wall back in still needs a keyboard and the display's password.
