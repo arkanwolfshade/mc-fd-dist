@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import type { DisplayCard, DisplayMessage } from "../../server/display.js";
 import { cartCount } from "../../server/rules.js";
 import { loadServerBuild } from "./About.js";
+import { ConfirmButton } from "./Controls.js";
 import { SCREEN_COMMIT, wallVersion, type ServerBuild } from "./version.js";
 import { api, ApiError, connectLive } from "./api.js";
 import {
@@ -17,6 +18,7 @@ import type { DisplayShift, KnownDisplayShift, QueueGroup } from "./display-stat
 import { classifyLoadFailure, dayInWords, isoDate } from "./state.js";
 
 const SYNC_INTERVAL_MS = 30 * 1000;
+const SIGN_OUT_QUESTION_MS = 10 * 1000;
 // Each row is this share of the screen's height, which styles.css also uses (.wall-row), so a row
 // is the same size on any display and the room for rows is the same number of them.
 const ROW_VH = 11;
@@ -63,8 +65,45 @@ function Group(props: { title: string; hint: string; group: QueueGroup }) {
   );
 }
 
-// The queue on the wall of the distribution room. It only reads, so there is nothing to sign out
-// of or to tap; it is signed in once and left. See ADR 0033.
+// Below the queue: sign out on the left, the version on the right.
+function Corners(props: {
+  server: ServerBuild | null;
+  lastHeard: number;
+  onSignedOut: () => void;
+}) {
+  const [error, setError] = useState("");
+  // Nobody stands at the wall to dismiss the message, so the next good reload does.
+  useEffect(() => setError(""), [props.lastHeard]);
+
+  async function signOut() {
+    setError("");
+    try {
+      await api("POST", "/api/logout");
+      props.onSignedOut();
+    } catch {
+      setError("Could not sign out. Try again.");
+    }
+  }
+
+  return (
+    <>
+      <div class="wall-signout">
+        <ConfirmButton
+          label="Sign out"
+          question="Sign this display out?"
+          yes="Yes, sign out"
+          onYes={() => void signOut()}
+          expiresMs={SIGN_OUT_QUESTION_MS}
+        />
+        <span role="status">{error}</span>
+      </div>
+      <p class="wall-version">{wallVersion(SCREEN_COMMIT, props.server)}</p>
+    </>
+  );
+}
+
+// The queue on the wall of the distribution room. It only reads, and is signed in once and left,
+// so its one control is a small sign out in a corner. See ADR 0033 and 0034.
 export function Display(props: { onSignedOut: () => void }) {
   const [shift, setShift] = useState<KnownDisplayShift>(undefined);
   const [today, setToday] = useState(() => isoDate(new Date()));
@@ -212,7 +251,7 @@ export function Display(props: { onSignedOut: () => void }) {
         <h1>Distribution queue</h1>
         <span class="wall-date">{dayInWords(today)}</span>
       </header>
-      <p class="wall-version">{wallVersion(SCREEN_COMMIT, server)}</p>
+      <Corners server={server} lastHeard={lastHeard} onSignedOut={props.onSignedOut} />
       {screen === "queue" && (
         <div class="wall-groups" ref={groups}>
           <Group title="Confirmed" hint="Being packed" group={view.confirmed} />

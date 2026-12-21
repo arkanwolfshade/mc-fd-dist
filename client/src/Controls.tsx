@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useId, useRef, useState } from "preact/hooks";
+import { useEffect, useId, useRef, useState } from "preact/hooks";
 
 // Words for screen readers only, such as the card number a row's button acts on, which the
 // row already shows on screen.
@@ -31,6 +31,15 @@ export function afterRender(action: () => void): void {
   setTimeout(action, 0);
 }
 
+function useExpiry(active: boolean, ms: number | undefined, onExpire: () => void): void {
+  useEffect(() => {
+    if (!active || !ms) return undefined;
+    const timer = setTimeout(onExpire, ms);
+    return () => clearTimeout(timer);
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- a redraw must not restart the wait
+  }, [active, ms]);
+}
+
 // A button that asks once more before doing something hard to take back. Asking moves focus
 // to Cancel, the safe answer; Cancel puts it back on the button; Yes moves it to the heading
 // of the section, because the row may disappear.
@@ -39,11 +48,15 @@ export function ConfirmButton(props: {
   question: string;
   yes: string;
   onYes: () => void;
+  // Takes back a question nobody answers, for a screen nobody is standing at.
+  expiresMs?: number;
 }) {
   const [asking, setAsking] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const questionId = useId();
+
+  useExpiry(asking, props.expiresMs, () => setAsking(false));
 
   if (!asking) {
     return (

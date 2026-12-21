@@ -266,13 +266,14 @@ Setting up the wall display in the distribution room (ADR 0033 and 0034):
 2. On the television's computer or stick, open the app's address in a browser, sign in as `wall`, and make the page full screen. The screen needs no mouse or keyboard after that.
 3. Turn off the screen saver and sleep on that device, so that it stays on during a shift.
 4. Its session lasts 90 days. Put a reminder in the staff runbook for about every three months, and see the next block for what it looks like when it ends.
+5. To sign it out, for example before the device is used for something else, choose the small **Sign out** in the bottom left corner, then **Yes, sign out**. Signing in again needs a keyboard and the password.
 
 **[?]**
 The wall display has been tried only in an emulated browser. On the real television, check once that: the numbers can be read from the far side of the room; the queue follows the tablets within a second or two; it shows **Not connected** when the Wi-Fi is switched off for half a minute and recovers when it is switched on; and it is still on, and still signed in, after an idle night. Record the date, the television and anything that failed here.
 
 **[BUG] The wall display shows the sign-in form**
 Symptom: The screen in the distribution room asks for a username and password.
-Cause: Its session ended. Sessions last 90 days (ADR 0033), or the display's password was changed.
+Cause: Its session ended. Sessions last 90 days (ADR 0033), or the display's password was changed, or someone chose **Sign out** on it.
 Fix: Plug in a keyboard and sign in as the display account. If nobody has the password, an admin sets a new one on the Admin screen, and then the screen is signed in with that.
 
 ---
