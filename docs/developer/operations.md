@@ -23,8 +23,10 @@ Where each part of the system lives:
 | Google Cloud project | `mc-fd-dist`, on the maintainer's own Google account (ADR 0037) |
 | Region | `us-west1`, zone `us-west1-b` |
 | Infrastructure | Infrastructure Manager deployments `mc-fd-dist-bootstrap` and `mc-fd-dist-stack`, from `deploy/gcp/` |
-| Server | Compute Engine instance `mc-fd-dist`, Ubuntu 24.04, app files in `/opt/mc-fd-dist`. It holds test data only. |
-| Backups | On the server only, in the app's `/data/backups` folder, for 7 days (`BACKUP_UPLOAD=off`, section 5) |
+| Site | `https://mc.wolfshade.org`, through a Cloudflare Tunnel (section 9). No inbound web port is open on the server. |
+| Server | Compute Engine instance in the auto-healing group `mc-fd-dist`, Ubuntu 24.04, app files in `/opt/mc-fd-dist` |
+| Backups | Cloud Storage bucket `mc-fd-dist-backups`, plus a daily disk snapshot (section 5) |
+| Alerts | Email, from Cloud Monitoring (section 9) |
 
 **[SPEC]**
 Where settings and credentials live. None of them is in the repository.
@@ -33,6 +35,8 @@ Where settings and credentials live. None of them is in the repository.
 |---|---|
 | The admin's Google sign-in | `gcloud auth login` on the admin's computer |
 | What GitHub releases with | Variables `GCP_PROJECT_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_DEPLOY_SERVICE_ACCOUNT` of the GitHub `gcp-trial` environment. None is a secret. |
+| The tunnel's token | `TUNNEL_TOKEN` in `/opt/mc-fd-dist/.env` on the server, and the Cloudflare dashboard. Nowhere else. |
+| The alert address | The `ALERT_EMAIL` secret of the GitHub `gcp-trial` environment (the repository is public, so it is not in a file) |
 | The app's settings | `/opt/mc-fd-dist/.env` on the server, readable by root only |
 
 **[SPEC]**
@@ -46,18 +50,19 @@ The app also has an AWS target (`deploy/aws/`, ADR 0037), with its own stacks, s
 ## 2. Current status
 
 **[?]**
-- No production server exists. The AWS proof of concept was torn down on 2026-12-16 (ADR 0048), and the food bank has never used the app. The only running copy is the Google Cloud trial (section 9), which holds test data only.
-- The trial is at `136-86-158-187.sslip.io` and answered `v0.15.1` on 2026-12-20. sslip.io is a free public DNS service that answers with the IP address written in the name, so Caddy can get a real certificate without any DNS set-up. It gives no guarantees, so replace it with the real hostname before going live.
-- A restore drill onto the same AWS server was done on 2026-11-09 (section 6). A drill onto a new server has not been done.
-- Alerts for downtime and missing backups have not been set up. The only warning is the Google billing budget from section 9, if it was created.
-- Before the food bank uses the app, a production server has to be built, from the kept AWS templates or elsewhere.
+- The AWS proof of concept was torn down on 2026-12-16 (ADR 0048). The server on Google Cloud (section 9) is the only one, and ADR 0052 made it the production server.
+- It answered `v0.16.3` at `https://mc.wolfshade.org/api/health` on 2026-12-20. When real shifts start is the maintainer's call. Before that, wipe the test database and make real accounts with new passwords (section 9, creating the logins).
+- Backups go to Cloud Storage nightly and every 15 minutes during shifts, and a disk snapshot is taken daily (section 5). A restore from the bucket worked for both kinds during the rollout; it has not been repeated since.
+- The auto-healing group restarted a server that stopped answering, with the same disk and address, on 2026-12-20. A repair of a truly destroyed instance, and `deploy/gcp/rebuild.sh`, have not been rehearsed against real Google (section 9).
+- Two alerts exist, and a test message through the email channel arrived on 2026-12-20. Whether the backup alert stays quiet on a normal night and fires on a real gap is not yet known.
+- A restore drill onto the same AWS server was done on 2026-11-09 (section 6), before the teardown.
 
 ---
 
 ## 3. First start on a new AWS server
 
 **[?]**
-This section describes the AWS server, which was torn down on 2026-12-16 (ADR 0048). It applies only to a rebuilt AWS server. For the Google Cloud trial, see section 9.
+This section describes the AWS server, which was torn down on 2026-12-16 (ADR 0048). It applies only to a rebuilt AWS server. For the Google Cloud server, see section 9.
 
 **[SPEC]**
 1. Point the site's DNS record at the stack's `StaticIpAddress` output.
@@ -78,7 +83,7 @@ The server's launch script already installed Docker, swap, automatic security up
 **[SPEC]**
 A release is cut, then deployed (ADRs 0022 and 0029):
 1. In the Actions tab, run **Release** from `main` with the new version, for example `0.2.0`. Leave **Dry run** ticked the first time: it publishes nothing and shows the release notes. Run it again with **Dry run** unticked to publish. A published release and its version can never be changed or reused.
-2. Publishing starts **Deploy** for that version, with **target** `gcp`: the Google Cloud trial (section 9), which has been the default since 2026-11-30. An `aws` deploy needs a rebuilt AWS stack (ADR 0048) and fails at sign-in until there is one. Either way, its first job checks the release and that its image carries this repository's build attestation. Only then does the deploy wait for approval: open it in the Actions tab and choose **Review deployments**, then **Approve and deploy**.
+2. Publishing starts **Deploy** for that version, with **target** `gcp`: the Google Cloud server (section 9), which has been the default since 2026-11-30. An `aws` deploy needs a rebuilt AWS stack (ADR 0048) and fails at sign-in until there is one. Either way, its first job checks the release and that its image carries this repository's build attestation. Only then does the deploy wait for approval: open it in the Actions tab and choose **Review deployments**, then **Approve and deploy**.
 3. AWS only: an `aws` deploy does not run during shifts: Monday, Tuesday, Thursday and Friday 7am–2pm, and Wednesday 1pm–8pm, Phoenix time. If you approve during a shift, the job waits until the shift ends and then releases. A job can wait about 5 hours 40 minutes, so an approval before about 8:20am (Wednesday: 2:20pm) fails at once and says when to approve again. While a job waits, it holds the release slot: a newer commit's **Deploy** queues behind it, so the older commit goes out first and the newer one then needs its own approval. To deploy during a shift, run **Deploy** by hand from the Actions tab with the version, **target** `aws` and **force** ticked.
 4. AWS only: an `aws` deploy applies `deploy/aws/stack.yaml` to the stack, and stops if any resource would be replaced or removed.
 5. On the server, `release.sh` backs the database up to S3, runs the release's image by its digest, and goes back to the previous image if the new one is not healthy.
@@ -169,7 +174,14 @@ Fix: The next release puts them back. To fix it at once, delete the extra port 2
 ## 5. Backups
 
 **[SPEC]**
-On the Google Cloud trial, `BACKUP_UPLOAD=off`, so each backup is made and checked but stays on the server, and copies older than 7 days are deleted. Nothing is kept off the server. That is acceptable for test data and not for a production server (ADR 0037).
+On the Google Cloud server (ADR 0052), `backup.sh` makes each backup with SQLite's backup method, integrity-checks it and uploads it to the `mc-fd-dist-backups` bucket:
+- Nightly at 02:00 Phoenix time, into `nightly/`, kept for 365 days.
+- Every 15 minutes during shifts (Monday, Tuesday, Thursday, Friday 07:00 to 14:00, Wednesday 13:00 to 20:00 Phoenix time), into `intraday/`. The bucket deletes these after 2 days. The times repeat those in `tools/deploy-window.ts`, so a change to one must change the other.
+- A disk snapshot daily, kept 7 days.
+- The server's account can add and read backups but not delete or overwrite them (ADR 0015). An add of an existing name fails with 412.
+- Copies on the server are kept for 7 days.
+- To list backups: `gcloud storage ls gs://mc-fd-dist-backups/nightly/` (or `intraday/`), as an admin.
+- Data at risk: at most the last 15 minutes of a shift, and a whole day outside shifts.
 
 **[?]**
 The rest of this section describes the AWS server, which was torn down on 2026-12-16 (ADR 0048). It applies only to a rebuilt AWS server.
@@ -191,7 +203,7 @@ The backup key on the server can add and read backups, but not list or delete th
 ## 6. Restoring
 
 **[SPEC]**
-On the Google Cloud trial, a restore uses a copy still on the server: `ls` the app's `/data/backups` folder (`docker compose exec app ls /data/backups`), then run `./restore.sh <file name>` in `/opt/mc-fd-dist`. Nothing older than 7 days exists.
+On the Google Cloud server, run `./restore.sh <file name>` in `/opt/mc-fd-dist` as root. It uses a copy still on the server if there is one, and otherwise downloads the file from the bucket (`nightly/`, or `intraday/` for a file named `mc-fd-dist-intraday-...`). The app is stopped during the restore and the previous database is kept beside it. A restore of both kinds from the bucket, with no local copy, worked during the rollout. It pulls the AWS CLI image onto the server (about 150 MB) even though Google does not need it: a known leftover. To rebuild a lost server, use section 9.
 
 **[?]**
 The steps below were written for the AWS server, which was torn down on 2026-12-16 (ADR 0048), and apply to a rebuilt AWS server. The drill below was run on it.
@@ -283,10 +295,10 @@ ADR 0015 explains why one account serves as both prototype and production.
 
 ---
 
-## 9. The Google Cloud trial
+## 9. The Google Cloud server
 
 **[NOTE]**
-A trial server on Google Cloud, in the existing MC-FD-DIST project on the maintainer's own Google account (ADR 0037). It holds **test data only**: no copy of its database leaves the server. Since the AWS proof of concept was torn down on 2026-12-16 (ADR 0048) it is the only running copy, and it is not a production server. It costs about $4 a month, mostly for its static address.
+The production server, on Google Cloud in the MC-FD-DIST project on the maintainer's own Google account, until it moves to a food-bank-owned project (ADR 0052, which amends ADR 0037). It costs about $4 a month, mostly for its static address; the first bill is the check on that figure. The GitHub environment is still named `gcp-trial`, because renaming it changes the deploy's approval gate; the name is historical.
 
 **[SPEC]**
 Before the first run (once):
@@ -302,29 +314,59 @@ Making the first server:
 1. Choose a release whose `update-stack.sh` takes a tag (v0.5.1 or later). Its commit: `git rev-list -n 1 v0.5.1`.
 2. `deploy/gcp/update-stack.sh <id> <commit> v0.5.1`. Infrastructure Manager fetches the stack from GitHub at that tag. The server sets itself up from that commit in about five minutes.
 3. Its name: `gcloud compute instance-groups managed list-instances mc-fd-dist --zone us-west1-b --project <id> --format 'value(instance.basename())'`.
-4. Its address: `gcloud compute instances describe <name> --zone us-west1-b --project <id> --format 'value(networkInterfaces[0].accessConfigs[0].natIP)'`. The site is that address with dashes for dots, followed by `.sslip.io`.
+4. Its address, if you need it: `gcloud compute instances describe <name> --zone us-west1-b --project <id> --format 'value(networkInterfaces[0].accessConfigs[0].natIP)'`. Nothing answers on it: the site is reached only through the tunnel.
 5. Sign in through Google's proxy: `gcloud compute ssh <name> --zone us-west1-b --tunnel-through-iap --project <id>`. When `/opt/mc-fd-dist/setup-commit` exists, setup has finished.
-6. Edit `/opt/mc-fd-dist/.env` with `sudo`: `SITE_ADDRESS` (the sslip.io name), `ACME_EMAIL`, and `BACKUP_UPLOAD=off`. Leave the AWS settings empty.
+6. Write the settings: `TUNNEL_TOKEN=<token> ACME_EMAIL=<address> deploy/gcp/rebuild.sh <id> us-west1-b prepare`. It sets `SITE_ADDRESS=:80`, `COMPOSE_PROFILES=tunnel`, the token, `BACKUP_UPLOAD=on` and `BACKUP_BUCKET`. The token comes from the tunnel's page in the Cloudflare dashboard. Leave the AWS settings empty.
 7. Run **Deploy** (below) within an hour of step 2. Until a release starts the app, nothing answers on port 80, and the group restarts a server that stays silent for an hour after it was made.
 
 **[NOTE]**
 Google's auto-healing group keeps the one server. If the server stops answering on port 80 for five minutes, the group restarts it, with the same disk and the same address, so the database and the settings survive. The group names the server (`mc-fd-dist-` and four letters), so look the name up as in step 3 rather than keeping it. A restart does not help when the disk itself is damaged: restore from a snapshot or a backup (section 6). Google advises against stateful boot disks for that reason.
 **[SPEC]**
-Deploying: run **Deploy** from the Actions tab with the version and **target** `gcp`, then approve it in the `gcp-trial` environment. If a shift is running, it waits for the shift to end (or fails at once if that is more than about 5.5 hours off; the `force` input skips the wait). It applies `deploy/gcp/stack`, then releases through the proxy with a key made for that run. Check the site afterwards with `/api/health` and the post-release check in section 4, using test cards only.
+Deploying: run **Deploy** from the Actions tab with the version and **target** `gcp`, then approve it in the `gcp-trial` environment. If a shift is running, it waits for the shift to end (or fails at once if that is more than about 5.5 hours off; the `force` input skips the wait). It applies `deploy/gcp/stack`, then releases through the proxy with a key made for that run. Check the site afterwards at `https://mc.wolfshade.org/api/health` and the post-release check in section 4, using test cards only.
 
 **[SPEC]**
-Creating the logins, once, after the first deploy. The trial's database starts empty and the app has no default logins, so nobody can sign in until the first admin exists:
+Creating the logins, once, after the first deploy. A new database starts empty and the app has no default logins, so nobody can sign in until the first admin exists:
 1. Sign in through Google's proxy, as in step 4 above, and `cd /opt/mc-fd-dist`.
 2. Run the account command and type a password when it asks. Use `sudo`, because your sign-in is not in the server's `docker` group: `sudo docker compose exec app node dist/server/cli/account.js admin admin`
 3. Sign in to the app as that admin and add the rest under **Admin**, **Accounts**: `front-desk` (Front desk), `distribution` (Distribution) and `wall` (Wall display). The same command makes any of them on the server, with the role `front_desk`, `distribution` or `display`.
-4. Use passwords that differ from any the food bank will use, so that a leak from the trial does not open a real server.
+4. Use passwords that differ from any the food bank will use, so that a leak from a test does not open the real server.
 
 **[NOTE]**
 - The command takes a username and a role, then asks for the password. Never add the password to the command: the shell saves commands in its history (`~/.bash_history`). If one gets there, run `history -c && history -w`, and choose a different password.
 - Run these in a terminal window of your own. A command typed in Claude Code with `!` has no keyboard attached, so an SSH session there cannot take input.
 
 **[SPEC]**
-Taking the trial down: `gcloud infra-manager deployments delete projects/<id>/locations/us-west1/deployments/mc-fd-dist-stack --project <id>`, then the same for `mc-fd-dist-bootstrap`. This removes the server, its address and network, and the deploy accounts. The project, its enabled APIs and `im-bootstrap` stay; delete them by hand if you no longer want them. Remove the `gcp-trial` environment in GitHub too.
+The Cloudflare Tunnel, made once by hand in the Cloudflare dashboard (ADR 0052):
+1. Create a tunnel named `mc-fd-dist` and a public hostname `mc.wolfshade.org` that points to `http://caddy:80`. Cloudflare creates the DNS record.
+2. Put the tunnel's token in `/opt/mc-fd-dist/.env` as `TUNNEL_TOKEN`, with `COMPOSE_PROFILES=tunnel` and `SITE_ADDRESS=:80`. `rebuild.sh ... prepare` does this. The `cloudflared` container then runs beside Caddy, with a read-only filesystem and no extra privileges.
+3. The stack's firewall rules open no web port: only Google's health checks (port 80) and IAP SSH remain.
+
+**[NOTE]**
+- The token must never reach the repository, a chat or a command line. If it leaks, roll it in the Cloudflare dashboard and write the new one to `.env`.
+- Cloudflare's free plan protects against flood attacks by default, but nobody has checked that it is active on this hostname.
+- The login limit counts attempts per address, and the compose file never sets `TRUST_PROXY`, so behind Caddy every user shares one address (read from the code, not measured). Ten wrong passwords a minute from anyone would lock everyone out.
+- Cloudflare's own warning for a tunnel that goes down is not set up.
+
+**[SPEC]**
+Alerts, made by the Deploy from `deploy/gcp/stack/monitoring.tf`, to the address in the `ALERT_EMAIL` secret:
+- The health route, `https://mc.wolfshade.org/api/health`, failing from two or more places for a short while (the check runs every 5 minutes).
+- No successful upload to the backup bucket for 25 hours. A backup that runs more than an hour late on a quiet weekend would alert.
+The Deploy fails with a permission error until `deploy/gcp/prepare-project.sh <id>` has been run again after the monitoring roles were added. Alerting charges for the backup condition start no sooner than 2027-09-01 (ADR 0052).
+
+**[SPEC]**
+Rebuilding after the server or its disk is lost:
+1. If the group still exists, it makes a new instance by itself. If the whole stack is gone, run `deploy/gcp/update-stack.sh` as in "Making the first server", with `ALERT_EMAIL` set.
+2. `TUNNEL_TOKEN=<token> ACME_EMAIL=<address> deploy/gcp/rebuild.sh <id> <zone> prepare`. It waits for the one server and its setup, and writes the settings.
+3. Run **Deploy** within an hour, and approve it.
+4. `deploy/gcp/rebuild.sh <id> <zone> restore <file name>`, with a name from `gcloud storage ls gs://<id>-backups/nightly/`. It restores that backup and checks that the app answers.
+5. Paper (ADR 0014) covers the gap. Make the logins again if the restore predates them.
+
+**[NOTE]**
+- `rebuild.sh` has been tested only against a stand-in `gcloud`. Rehearse it once against Google, and then every quarter: time it, and record the date and the result here.
+- The group restarted the same instance after a stop, with the same disk and address. A repair from a destroyed instance, and a rebuild in another zone or project, have not been tried.
+
+**[SPEC]**
+Taking the server down: `gcloud infra-manager deployments delete projects/<id>/locations/us-west1/deployments/mc-fd-dist-stack --project <id>`, then the same for `mc-fd-dist-bootstrap`. This removes the server, its address and network, and the deploy accounts. The project, its enabled APIs and `im-bootstrap` stay; delete them by hand if you no longer want them. Remove the `gcp-trial` environment in GitHub too.
 
 **[BUG] A Google deploy fails at "Release on the server" with "has not published its host keys yet"**
 Symptom: The deploy stops before connecting.
