@@ -345,7 +345,7 @@ The Cloudflare Tunnel, made once by hand in the Cloudflare dashboard (ADR 0052):
 **[NOTE]**
 - The token must never reach the repository, a chat or a command line. If it leaks, roll it in the Cloudflare dashboard and write the new one to `.env`.
 - Cloudflare's documentation says its DDoS rulesets are always on for every plan and cannot be turned off. On 2026-12-21 the zone `wolfshade.org` was on the Free plan and active, the record for `mc.wolfshade.org` was proxied, and live responses came from Cloudflare. No attack has been staged, so a real mitigation has not been seen.
-- The sign-in limit (10 a minute) counts attempts per address. Behind the tunnel every request reaches the app from Caddy, so `.env` sets `CLIENT_IP_HEADER=cf-connecting-ip` and the app counts by the address Cloudflare reports. Set it only behind the tunnel, where nothing else can reach the app: on a server open to the internet a client could write that header and dodge the limit. Without it, ten wrong passwords a minute from anyone would lock everyone out.
+- The sign-in limit (10 a minute) counts attempts per address, or per /64 network for IPv6. Behind the tunnel every request reaches the app from Caddy, so `.env` sets `CLIENT_IP_HEADER=cf-connecting-ip` and the app counts by the address Cloudflare reports. Set it only behind the tunnel, where nothing else can reach the app: on a server open to the internet a client could write that header and dodge the limit. Without it, ten wrong passwords a minute from anyone would lock everyone out.
 - Cloudflare's own warning for a tunnel that goes down is not set up.
 
 **[SPEC]**

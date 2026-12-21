@@ -155,7 +155,7 @@ ADR 0014 records the reasoning and the trade-offs, including what is lost if a d
 - Cookies: `HttpOnly`, `SameSite=Strict`, `Secure` in production.
 - Sessions: shared role logins, including the wall display's, last 90 days; named admin logins last 12 hours (ADR 0007).
 - The wall display may use only the routes in `DISPLAY_ROUTES` (`server/display.ts`); every other `/api` route answers it 403 before it runs, including routes added later. It is sent the queue without initials, notes or weights (ADR 0033).
-- Sign-in is rate-limited to 10 attempts a minute per address. Behind the Cloudflare Tunnel the address comes from the header named by `CLIENT_IP_HEADER` (ADR 0052).
+- Sign-in is rate-limited to 10 attempts a minute per address (per /64 network for IPv6). Behind the Cloudflare Tunnel the address comes from the header named by `CLIENT_IP_HEADER` (ADR 0052).
 - Changing a password ends that account's sessions and closes its sockets with code 4401.
 - Every response carries a content security policy, `nosniff`, `no-referrer`, frame denial, a permissions policy and cross-origin isolation. HSTS is added when running behind HTTPS.
 - API responses are `Cache-Control: no-store`.
