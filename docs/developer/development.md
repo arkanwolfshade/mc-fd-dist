@@ -242,3 +242,13 @@ Fix: Run the test without the worker, with `test.use({ serviceWorkers: "block" }
 Symptom: A clock-based browser test passes, but the race it targets is still there.
 Cause: `clock.fastForward` runs each due timer once, often in an order that hides the race.
 Fix: Delay the specific network response with `page.route`, and assert again after the late answer arrives, as the overnight test does.
+
+**[BUG] The Google stack update fails with a 400 that `terraform validate` did not predict**
+Symptom: The Deploy fails at "Update the stack" with `Invalid value for field 'resource...': '20'. Must be less than or equal to 10` (for example on `unhealthy_threshold` of the health check).
+Cause: `terraform validate` and `fmt` check only the syntax. Google's API limits show up only when a real apply sends the request. A failed apply may already have changed the project: Terraform removes and creates resources one at a time and stops at the first error.
+Fix: Read the limit in the error and change the value in `deploy/gcp/stack/main.tf`. The health check allows at most 10 failed checks in a row, so five minutes of silence is 10 checks 30 seconds apart. Look at the revision's `tfErrors` (`gcloud infra-manager revisions describe`) to see what was and was not applied before the failure.
+
+**[BUG] The Deploy fails with `storage.objects.delete` denied after someone applied the stack by hand**
+Symptom: "Update the stack" fails with HTTP 403: `github-deploy@... does not have storage.objects.delete access` on an object under `im_source_staging/.../mc-fd-dist-stack/` in the `<project>_infra_manager_staging` bucket.
+Cause: `gcloud infra-manager deployments apply --local-source` uploads a zip to that bucket and makes the deployment read from it. The next apply from Git makes gcloud delete the old zip, and `github-deploy` is deliberately not allowed to delete (`deploy/gcp/prepare-project.sh` grants it viewing only).
+Fix: As the project owner, delete that one zip (`gcloud storage rm gs://<project>_infra_manager_staging/im_source_staging/us-west1/mc-fd-dist-stack/<file>.zip`), then re-run the failed Deploy job. Leave the bootstrap zip in the same bucket alone. Do not widen `github-deploy`; prefer fixing through a pull request and a release, and use `--local-source` only to recover from a failed apply.
