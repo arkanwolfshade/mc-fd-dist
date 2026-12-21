@@ -9,6 +9,7 @@ const app = await buildApp({
   db,
   cookieSecure: config.cookieSecure,
   trustProxy: config.trustProxy,
+  ...(config.clientIpHeader ? { clientIpHeader: config.clientIpHeader } : {}),
   logger: true,
   autoCloseTimeZone: config.timeZone,
   build: config.build,

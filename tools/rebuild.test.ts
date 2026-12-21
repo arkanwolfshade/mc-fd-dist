@@ -128,11 +128,33 @@ describe.skipIf(WINDOWS && !existsSync(BASH))("rebuild.sh", { timeout: 30_000 },
       const script = sentScript(result.calls) ?? "";
       expect(script).toContain("set_env SITE_ADDRESS ':80'");
       expect(script).toContain("set_env COMPOSE_PROFILES tunnel");
+      expect(script).toContain("set_env CLIENT_IP_HEADER cf-connecting-ip");
       expect(script).toContain(`set_env TUNNEL_TOKEN '${TOKEN}'`);
       expect(script).toContain(`set_env ACME_EMAIL '${EMAIL}'`);
       expect(script).toContain("set_env BACKUP_UPLOAD on");
       expect(script).toContain(`set_env BACKUP_BUCKET 'gs://${PROJECT}-backups'`);
       expect(result.stdout).toContain("run the Deploy");
+    });
+
+    it("replaces a setting that is in .env and adds one that is not", () => {
+      const script = sentScript(prepare().calls) ?? "";
+      const definition = script.split("\n").find((line) => line.startsWith("set_env()"));
+      const dir = mkdtempSync(join(tmpdir(), "set-env-")).replaceAll("\\", "/");
+      put(`${dir}/.env`, "KEPT=1\nCHANGED=old\n");
+      const result = spawnSync(
+        BASH,
+        ["-c", `${definition}\ncd "${dir}"\nset_env CHANGED new\nset_env ADDED yes\ncat .env`],
+        {
+          env: {
+            ...process.env,
+            PATH: [WINDOWS ? GIT_TOOLS : "", process.env.PATH ?? ""]
+              .filter(Boolean)
+              .join(delimiter),
+          },
+          encoding: "utf8",
+        },
+      );
+      expect(result.stdout.trim().split("\n")).toEqual(["KEPT=1", "CHANGED=new", "ADDED=yes"]);
     });
 
     it("never puts the token in a command in the clear, or prints it", () => {

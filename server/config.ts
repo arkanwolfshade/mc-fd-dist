@@ -7,6 +7,7 @@ export interface Config {
   host: string;
   cookieSecure: boolean;
   trustProxy: boolean;
+  clientIpHeader: string | undefined;
   clientDir: string;
   timeZone: string;
   build: { version: string; commit: string };
@@ -22,6 +23,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     host: env.HOST ?? "127.0.0.1",
     cookieSecure: env.COOKIE_SECURE !== "false",
     trustProxy: env.TRUST_PROXY === "true",
+    clientIpHeader: env.CLIENT_IP_HEADER?.trim().toLowerCase() || undefined,
     clientDir: resolve(env.CLIENT_DIR ?? "dist/client"),
     timeZone: env.TIME_ZONE ?? "America/Phoenix",
     // The deploy gives the release (deploy/release.sh); the image already holds the commit.
