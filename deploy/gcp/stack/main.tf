@@ -38,22 +38,9 @@ resource "google_compute_subnetwork" "trial" {
   private_ip_google_access = true
 }
 
-resource "google_compute_firewall" "web" {
-  # checkov:skip=CKV_GCP_106: Let's Encrypt checks the site over HTTP, and Caddy redirects the rest to HTTPS.
-  name          = "${local.name}-web"
-  network       = google_compute_network.trial.id
-  direction     = "INGRESS"
-  source_ranges = ["0.0.0.0/0"]
-  target_tags   = [local.name]
-  allow {
-    protocol = "tcp"
-    ports    = ["80", "443"]
-  }
-  allow {
-    protocol = "udp"
-    ports    = ["443"]
-  }
-}
+# No rule opens the web ports to the internet. People reach the site through the Cloudflare Tunnel,
+# which the server dials out to, and the only inbound paths are the two rules below and the health
+# check's. See ADR 0052.
 
 # SSH only from Google's Identity-Aware Proxy, never from the internet.
 resource "google_compute_firewall" "iap_ssh" {
