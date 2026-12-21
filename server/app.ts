@@ -24,6 +24,10 @@ export interface AppOptions {
   db: Database;
   cookieSecure: boolean;
   trustProxy?: boolean;
+  // Names a request header (lower case) that holds the client's address, for counting sign-in
+  // attempts. Set it only when a proxy you control, such as the Cloudflare Tunnel, always writes
+  // it: on a server reachable directly, a client could write it and dodge the limit.
+  clientIpHeader?: string;
   logger?: boolean;
   now?: () => number;
   clientDir?: string;
@@ -66,8 +70,17 @@ function registerSecurityHeaders(app: FastifyInstance, cookieSecure: boolean): v
   });
 }
 
+// What the sign-in limit counts by: the address in the named header when there is one, else the
+// connection's own address.
+function clientAddress(header: string | undefined) {
+  return (request: FastifyRequest): string => {
+    const reported = header ? request.headers[header] : undefined;
+    return typeof reported === "string" && reported !== "" ? reported : request.ip;
+  };
+}
+
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
-  const { db, cookieSecure, now = Date.now } = options;
+  const { db, cookieSecure, clientIpHeader, now = Date.now } = options;
   const app = Fastify({
     logger: options.logger ?? false,
     trustProxy: options.trustProxy ?? false,
@@ -76,7 +89,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   registerSecurityHeaders(app, cookieSecure);
 
   await app.register(cookie);
-  await app.register(rateLimit, { global: false });
+  await app.register(rateLimit, { global: false, keyGenerator: clientAddress(clientIpHeader) });
   await app.register(websocket);
   if (options.clientDir) {
     await app.register(fastifyStatic, { root: options.clientDir });

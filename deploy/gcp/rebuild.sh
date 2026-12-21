@@ -111,14 +111,15 @@ script="$(
   cat <<EOF
 set -eu
 cd $dir
-set_env() { sed -i "s|^\$1=.*|\$1=\$2|" .env; }
+set_env() { if grep -q "^\$1=" .env; then sed -i "s|^\$1=.*|\$1=\$2|" .env; else echo "\$1=\$2" >> .env; fi; }
 set_env SITE_ADDRESS ':80'
 set_env COMPOSE_PROFILES tunnel
+set_env CLIENT_IP_HEADER cf-connecting-ip
 set_env TUNNEL_TOKEN '$token'
 set_env ACME_EMAIL '$email'
 set_env BACKUP_UPLOAD on
 set_env BACKUP_BUCKET 'gs://$project-backups'
-grep -E '^(SITE_ADDRESS|COMPOSE_PROFILES|BACKUP_UPLOAD|BACKUP_BUCKET)=' .env
+grep -E '^(SITE_ADDRESS|COMPOSE_PROFILES|CLIENT_IP_HEADER|BACKUP_UPLOAD|BACKUP_BUCKET)=' .env
 echo "TUNNEL_TOKEN length: \$(grep '^TUNNEL_TOKEN=' .env | cut -c14- | wc -c)"
 EOF
 )"

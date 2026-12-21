@@ -7,6 +7,7 @@ services:
     environment:
       TIME_ZONE: ${TIME_ZONE:-America/Phoenix}
       APP_VERSION: ${APP_VERSION:-}
+      CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-}
     volumes:
       - app-data:/data
       - backups:/data/backups
