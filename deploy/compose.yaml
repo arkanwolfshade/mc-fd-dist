@@ -43,6 +43,28 @@ services:
       - caddy-config:/config
     logging: *logging
 
+  # Reaches the site through Cloudflare, so no web port has to be open to the internet. It runs only
+  # when .env sets COMPOSE_PROFILES=tunnel, and then SITE_ADDRESS is :80 (Caddy serves plain HTTP
+  # inside this host). The tunnel's route in the Cloudflare dashboard points at http://caddy:80.
+  # Pinned by digest like Caddy. The token has an empty default because Compose reads this whole
+  # file even when the service is off.
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+    profiles:
+      - tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    depends_on:
+      - caddy
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+
   # Used by the backup and restore scripts only. It sees the backups, never the live database.
   aws:
     image: amazon/aws-cli:2.43.7@sha256:7c55c4b0a46756763006bc78766dcbcbb30f1642f26a5ec73b31af255bff12bd
