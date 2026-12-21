@@ -127,8 +127,8 @@ resource "google_service_account_iam_member" "deploy_signs_in_to_vm" {
   member             = local.deploy_member
 }
 
-# im-stack can manage the server, its address, its network and its firewall, and nothing
-# that grants access. It can't create service accounts or change project IAM, so a deploy
+# im-stack can manage the server, its address, its network, its firewall and its alerts, and
+# nothing that grants access. It can't create service accounts or change project IAM, so a deploy
 # can't widen its own rights through it.
 resource "google_project_iam_member" "stack" {
   for_each = toset([
@@ -136,6 +136,9 @@ resource "google_project_iam_member" "stack" {
     "roles/compute.instanceAdmin.v1",
     "roles/compute.networkAdmin",
     "roles/compute.securityAdmin",
+    "roles/monitoring.alertPolicyEditor",
+    "roles/monitoring.uptimeCheckConfigEditor",
+    "roles/monitoring.notificationChannelEditor",
   ])
   project = var.project_id
   role    = each.value

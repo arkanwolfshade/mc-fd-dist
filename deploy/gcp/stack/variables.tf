@@ -26,3 +26,19 @@ variable "vm_service_account_email" {
   type        = string
   description = "The server's own service account, from the bootstrap deployment."
 }
+
+variable "alert_email" {
+  type        = string
+  sensitive   = true
+  description = "Where outage and backup alerts are emailed. Not committed: the Deploy passes it from a secret."
+  validation {
+    condition     = can(regex("^[^[:space:],]+@[^[:space:],]+$", var.alert_email))
+    error_message = "alert_email must be one email address."
+  }
+}
+
+variable "site_host" {
+  type        = string
+  default     = "mc.wolfshade.org"
+  description = "The public hostname the uptime check asks."
+}
