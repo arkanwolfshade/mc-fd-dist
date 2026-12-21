@@ -343,7 +343,7 @@ The Cloudflare Tunnel, made once by hand in the Cloudflare dashboard (ADR 0052):
 
 **[NOTE]**
 - The token must never reach the repository, a chat or a command line. If it leaks, roll it in the Cloudflare dashboard and write the new one to `.env`.
-- Cloudflare's free plan protects against flood attacks by default, but nobody has checked that it is active on this hostname.
+- Cloudflare's documentation says its DDoS rulesets are always on for every plan and cannot be turned off. On 2026-12-21 the zone `wolfshade.org` was on the Free plan and active, the record for `mc.wolfshade.org` was proxied, and live responses came from Cloudflare. No attack has been staged, so a real mitigation has not been seen.
 - The login limit counts attempts per address, and the compose file never sets `TRUST_PROXY`, so behind Caddy every user shares one address (read from the code, not measured). Ten wrong passwords a minute from anyone would lock everyone out.
 - Cloudflare's own warning for a tunnel that goes down is not set up.
 
