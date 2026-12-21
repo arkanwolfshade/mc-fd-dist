@@ -60,6 +60,15 @@ describe("sign-in limit by client address", { timeout: 30_000 }, () => {
     expect((await login(PASSWORD, "203.0.113.2")).statusCode).toBe(200);
   });
 
+  it("counts one IPv6 network as one visitor, so changing address does not dodge the limit", async () => {
+    await start(HEADER);
+    for (let i = 1; i <= 10; i++) {
+      await login("wrong-password-here", `2001:db8:0:1::${i}`);
+    }
+    expect((await login(PASSWORD, "2001:db8:0:1::99")).statusCode).toBe(429);
+    expect((await login(PASSWORD, "2001:db8:0:2::1")).statusCode).toBe(200);
+  });
+
   it("falls back to the connection's address when the header is missing", async () => {
     await start(HEADER);
     await fail(10);

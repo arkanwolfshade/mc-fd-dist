@@ -1,5 +1,5 @@
 import cookie from "@fastify/cookie";
-import rateLimit from "@fastify/rate-limit";
+import rateLimit, { normalizeIP } from "@fastify/rate-limit";
 import fastifyStatic from "@fastify/static";
 import websocket from "@fastify/websocket";
 import type { Database } from "better-sqlite3";
@@ -75,7 +75,8 @@ function registerSecurityHeaders(app: FastifyInstance, cookieSecure: boolean): v
 function clientAddress(header: string | undefined) {
   return (request: FastifyRequest): string => {
     const reported = header ? request.headers[header] : undefined;
-    return typeof reported === "string" && reported !== "" ? reported : request.ip;
+    // One IPv6 connection holds a whole /64 of addresses, which this counts as one visitor.
+    return normalizeIP(typeof reported === "string" && reported !== "" ? reported : request.ip);
   };
 }
 
