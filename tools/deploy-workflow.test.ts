@@ -128,8 +128,10 @@ describe("each target", () => {
     expect(new Set(groups).size).toBe(targetJobs.length);
   });
 
+  // The only secret is where alerts are emailed. It is no credential, and the repository is
+  // public, so the address cannot live in a file.
   it("signs in to its cloud without a stored key", () => {
-    expect(text).not.toMatch(/secrets\./);
+    expect(text.replaceAll("secrets.ALERT_EMAIL", "")).not.toMatch(/secrets\./);
   });
 });
 
@@ -191,6 +193,17 @@ describe("the Google Cloud target", () => {
     );
     const release = steps.find((step) => step.run?.includes("release-on-server.sh"));
     expect(release?.env?.INSTANCE).toBe(`\${{ steps.${find?.id}.outputs.name }}`);
+  });
+
+  it("gives the stack update the alert address from a secret, and only that step", () => {
+    const steps = stepsOf("gcp");
+    const update = steps.find((step) => step.run?.includes("update-stack.sh"));
+    expect(update?.env?.ALERT_EMAIL).toBe("${{ secrets.ALERT_EMAIL }}");
+    const others = steps.filter((step) => step !== update);
+    expect(
+      JSON.stringify(others),
+      "the address reaches a step that does not need it",
+    ).not.toContain("ALERT_EMAIL");
   });
 
   it("can wait as long as the AWS job, with room left for the release", () => {

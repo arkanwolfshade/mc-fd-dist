@@ -4,7 +4,9 @@
 # the first server. A new server is set up from <release commit>. A running server is left
 # alone: the group takes the new template, and its startup script, only when it makes a server,
 # and setup does nothing on a disk that already has it.
-#   update-stack.sh <project id> <release commit> <release tag>
+#   ALERT_EMAIL=<address> update-stack.sh <project id> <release commit> <release tag>
+# The alert address comes from the environment (a secret in the deploy workflow), never from
+# an argument or the repository.
 set -euo pipefail
 
 usage="Usage: update-stack.sh <project id> <release commit> <release tag>"
@@ -23,6 +25,11 @@ if ! [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
   echo "Not a release tag like v0.5.1: $tag" >&2
   exit 2
 fi
+alert_email="${ALERT_EMAIL:?Set ALERT_EMAIL to the address that receives alerts}"
+if ! [[ "$alert_email" =~ ^[^[:space:],]+@[^[:space:],]+$ ]]; then
+  echo "ALERT_EMAIL is not one email address." >&2
+  exit 2
+fi
 region=us-west1
 
 # Infrastructure Manager fetches the Terraform itself from the public repository, at the
@@ -37,5 +44,5 @@ gcloud infra-manager deployments apply \
   --git-source-directory deploy/gcp/stack \
   --git-source-ref "$tag" \
   --tf-version-constraint "=1.5.7" \
-  --input-values "project_id=$project,setup_commit=$commit,vm_service_account_email=mc-fd-dist-vm@$project.iam.gserviceaccount.com"
+  --input-values "project_id=$project,setup_commit=$commit,vm_service_account_email=mc-fd-dist-vm@$project.iam.gserviceaccount.com,alert_email=$alert_email"
 echo "The stack is updated."
