@@ -113,7 +113,13 @@ export function Distribution(props: {
         </section>
 
         <ReturnedBatches shift={shift} submit={submit} />
-        <PartnerCards shift={shift} submit={submit} onSaved={onSaved} numbering={numbering} />
+        <PartnerCards
+          shift={shift}
+          submit={submit}
+          onSaved={onSaved}
+          onDelete={onDelete}
+          numbering={numbering}
+        />
 
         <section class="panel">
           <div class="panel-head">

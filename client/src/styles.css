@@ -521,6 +521,12 @@ a.button {
   gap: 8px;
 }
 
+/* A question takes a line of its own: beside the Family it squeezed the name into the weight. */
+.card-row > .row-actions:has(.ask) {
+  grid-column: 2 / -1;
+  justify-content: flex-start;
+}
+
 /* stylelint-disable-next-line media-feature-range-notation -- range notation needs Safari 16.4 */
 @media (max-width: 560px) {
   .cards > li.card-row {

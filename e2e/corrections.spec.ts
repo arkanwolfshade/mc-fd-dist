@@ -1,9 +1,12 @@
 import {
   addCard,
+  addPartnerFamily,
   callBack,
   cardRow,
   expect,
+  openPartnerPanel,
   openShift,
+  partnerRow,
   queueCard,
   test,
   totalsRow,
@@ -180,6 +183,40 @@ test("a deleted card leaves Distribution's queue and is listed there, struck out
   // The shift can close with it there: a deleted card is not waiting.
   await distribution.getByRole("button", { name: "Close shift" }).click();
   await expect(distribution.locator(".confirm")).not.toContainText("still waiting");
+});
+
+test("an admin deletes a mistyped partner Family, and distribution enters it again", async ({
+  signIn,
+}) => {
+  const distribution = await signIn("distribution");
+  const admin = await signIn("pat");
+  await openShift(await signIn("front-desk"));
+  await admin.getByRole("button", { name: "Distribution", exact: true }).click();
+  await openPartnerPanel(distribution);
+  await openPartnerPanel(admin);
+  const family = { partner: "Door Dash", familySize: 4 } as const;
+
+  await addPartnerFamily(distribution, { ...family, number: 1, carts: ["400"] });
+  const row = partnerRow(admin, 1);
+  await expect(partnerRow(distribution, 1)).toContainText("400 lb");
+  // Only admins can delete.
+  await expect(partnerRow(distribution, 1).getByRole("button")).toHaveCount(0);
+
+  await row.getByRole("button", { name: "Delete card 1" }).click();
+  await expect(row).toContainText("Delete card #1? This cannot be undone.");
+  await row.getByRole("button", { name: "Yes, delete" }).click();
+  for (const station of [distribution, admin]) {
+    await expect(partnerRow(station, 1).locator(".status")).toHaveText("Deleted");
+    await expect(partnerRow(station, 1).getByRole("button")).toHaveCount(0);
+  }
+
+  // A deleted card's number is not given again.
+  await addPartnerFamily(distribution, { ...family, number: 2, carts: ["40"] });
+  await expect(partnerRow(distribution, 2)).toContainText("40 lb");
+  await distribution.getByRole("button", { name: "Totals", exact: true }).click();
+  await expect(totalsRow(distribution, "Deleted cards")).toContainText("1");
+  await expect(totalsRow(distribution, "Total weight")).toContainText("40 lb");
+  await expect(totalsRow(distribution, "Total weight")).not.toContainText("440");
 });
 
 test("a change to a card an admin deleted meanwhile is refused, and the card shows as deleted", async ({
