@@ -277,20 +277,25 @@ function refuseByRules(current: Card, changes: CardChanges): Refusal | null {
   return null;
 }
 
+// The details that Distribution's form leaves out, because the front desk gives them.
+function refuseFrontDeskDetails(changes: CardChanges): Refusal | null {
+  // Initials name who took the Family's details, so only the front desk and admins change them.
+  if (changes.intakeInitials !== undefined) {
+    return { code: 403, error: "Only the front desk can change the intake initials" };
+  }
+  if (changes.number !== undefined) {
+    return { code: 403, error: "Only the front desk can change the card number" };
+  }
+  return null;
+}
+
 // The rules about who may change which details.
 function refuseDetails(account: Account, changes: CardChanges): Refusal | null {
   if (changes.loads && account.role === "front_desk") {
     return { code: 403, error: "Only distribution can record weights" };
   }
-  // Initials name who took the Family's details, so only the front desk and admins change them.
-  if (changes.intakeInitials !== undefined && account.role === "distribution") {
-    return { code: 403, error: "Only the front desk can change the intake initials" };
-  }
-  // The front desk gives the number out. Distribution's form leaves it out.
-  if (changes.number !== undefined && account.role === "distribution") {
-    return { code: 403, error: "Only the front desk can change the card number" };
-  }
-  return refuseBags(account, changes);
+  const refusal = account.role === "distribution" ? refuseFrontDeskDetails(changes) : null;
+  return refusal ?? refuseBags(account, changes);
 }
 
 // The rules about who may make which change.
