@@ -1,5 +1,5 @@
 # Operations runbook
-**Version 1.25.0** · mc-fd-dist · 2026-12-22 · For the maintainer and the staff owner
+**Version 1.26.0** · mc-fd-dist · 2026-12-22 · For the maintainer and the staff owner
 
 ---
 
@@ -383,17 +383,30 @@ Fix: Run `sudo systemctl status mc-fd-dist-block-metadata.service` on the server
 **[SPEC]**
 Protection against bots, set by hand in the Cloudflare dashboard on 2026-12-21 (ADR 0052). It exists only there, so a new domain needs it added again.
 1. **Security > Security rules > Custom rules**, two rules with the action **Block** (403):
-   - `Outside the US`: `(http.host eq "mc.wolfshade.org" and ip.src.country ne "US" and http.request.uri.path ne "/api/health" and not http.cookie contains "session=")`
-   - `Bots and script tools`: the same host, health and cookie conditions, and any of: `cf.client.bot`, an empty browser name, or a browser name containing `bot`, `crawler`, `spider`, `curl/`, `wget/`, `python`, `scrapy`, `go-http-client` or `headlesschrome`.
+   - `Outside the US`: `(http.host eq "mc.wolfshade.org" and ip.src.country ne "US" and http.request.uri.path ne "/api/health" and http.request.uri.path ne "/.well-known/security.txt" and not http.cookie contains "session=")`
+   - `Bots and script tools`: the same host, health, `security.txt` and cookie conditions, and any of: `cf.client.bot`, an empty browser name, or a browser name containing `bot`, `crawler`, `spider`, `curl/`, `wget/`, `python`, `scrapy`, `go-http-client` or `headlesschrome`.
 2. **Security > Security rules > Rate limiting rules**, one rule (the Free plan allows one), `Request limit`: more than 300 requests in 10 seconds from one address blocks it for 10 seconds (429). The number allows for 15 devices behind one address reloading at once.
 3. **Security > Settings > AI Crawler and Agent access policies**: Search, Training and Agents set to **Block**.
 4. **Bot fight mode** stays off. It allows no exceptions, so it could challenge Google's health checks.
 
 **[NOTE]**
-- Keep both exceptions. Without the `/api/health` one, Google's checks from Belgium, Brazil and Singapore are refused and a false outage alert goes out. Without the `session=` one, a mistaken block answers a signed-in tablet with 403, and the app drops the card it was sending.
+- Keep all three exceptions. Without the `/api/health` one, Google's checks from Belgium, Brazil and Singapore are refused and a false outage alert goes out. Without the `session=` one, a mistaken block answers a signed-in tablet with 403, and the app drops the card it was sending. Without the `security.txt` one, a security researcher abroad or using a script tool cannot read how to report a problem.
 - If a new device is refused at the login page, look in **Security > Analytics** for the rule that did it, and switch that rule off from the three dots beside it. A signed-out device outside the US is refused on purpose.
 - Checked on the live site on 2026-12-21: requests posing as AI crawlers and script tools got 403; browser names, a request with a `session` cookie and Google's checks from abroad got 200. A fast burst from one address got 429 after about 340 requests, on every address including `/api/health`, and normal service about 10 seconds later. A visitor from outside the US has not been tried.
-- To check the site from a script, use `/api/health`. Every other address refuses `curl` with 403.
+- To check the site from a script, use `/api/health`. Every other address except `/.well-known/security.txt` refuses `curl` with 403.
+
+**[SPEC]**
+Other settings for `wolfshade.org`, set by hand in the Cloudflare dashboard on 2026-12-22. They exist only there too.
+1. **Security > Settings > Security.txt** publishes `https://mc.wolfshade.org/.well-known/security.txt`, which tells security researchers how to report a problem. **Renew it before 2027-12-01**: it expires then, so set a new Expires date.
+   - Contact: `https://github.com/arkanwolfshade/mc-fd-dist/security/advisories/new`
+   - Policy: `https://github.com/arkanwolfshade/mc-fd-dist/blob/main/SECURITY.md`
+   - Preferred languages: `en`. No email address, because the file is public.
+2. **DNS > Records**, the TXT record `_dmarc`: `v=DMARC1; p=quarantine; pct=100; rua=mailto:<Cloudflare's report address>`. It asks mail providers to put mail that falsely claims to come from `wolfshade.org` into spam. **Email > DMARC Management** added the report address and shows who sends mail as the domain.
+   - Proton is the only service allowed to send mail as the domain. Before adding another, set up its SPF and DKIM records, or its mail goes to spam.
+   - If real mail goes to spam, set `p=none` again while you look for the cause.
+   - About 2027-01-19, if the reports show no real sender but Proton, change `p=quarantine` to `p=reject`, so that false mail is refused.
+3. `wolfshade.org` itself has no address record on purpose: the app is at `mc.wolfshade.org`. The finding about it in **Security insights** is archived.
+4. **SSL/TLS > Edge Certificates**: **Always Use HTTPS** is on, so `http://` addresses redirect to `https://`, and **Minimum TLS Version** is 1.2, so only very old devices are refused.
 
 **[SPEC]**
 Alerts, made by the Deploy from `deploy/gcp/stack/monitoring.tf`, to the address in the `ALERT_EMAIL` secret:
