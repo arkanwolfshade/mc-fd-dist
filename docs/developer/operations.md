@@ -1,5 +1,5 @@
 # Operations runbook
-**Version 1.24.0** · mc-fd-dist · 2026-12-22 · For the maintainer and the staff owner
+**Version 1.25.0** · mc-fd-dist · 2026-12-22 · For the maintainer and the staff owner
 
 ---
 
@@ -36,6 +36,7 @@ Where settings and credentials live. None of them is in the repository.
 | The admin's Google sign-in | `gcloud auth login` on the admin's computer |
 | What GitHub releases with | Variables `GCP_PROJECT_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_DEPLOY_SERVICE_ACCOUNT` of the GitHub `gcp-trial` environment. None is a secret. |
 | The tunnel's token | `TUNNEL_TOKEN` in `/opt/mc-fd-dist/.env` on the server, and the Cloudflare dashboard. Nowhere else. |
+| The key that signs backups | `BACKUP_SIGNING_KEY` in `/opt/mc-fd-dist/.env` on the server, and a copy in the maintainer's password manager. Nowhere else. |
 | The alert address | The `ALERT_EMAIL` secret of the GitHub `gcp-trial` environment (the repository is public, so it is not in a file) |
 | The app's settings | `/opt/mc-fd-dist/.env` on the server, readable by root only |
 
@@ -183,7 +184,14 @@ On the Google Cloud server (ADR 0052), `backup.sh` makes each backup with SQLite
 - The server's account can add and read backups but not delete or overwrite them (ADR 0015). An add of an existing name fails with 412.
 - Copies on the server are kept for about 7 days, and shift-time ones for about 2.
 - To list backups: `gcloud storage ls gs://mc-fd-dist-backups/nightly/` (or `intraday/`), as an admin.
+- Each uploaded backup has a signature beside it, `<file name>.sig`, made with the server's `BACKUP_SIGNING_KEY` (ADR 0054). A restore refuses a downloaded backup whose signature is missing or wrong. Without the key, backups are still uploaded, unsigned, and `sudo journalctl -u mc-fd-dist-backup.service` says so.
 - Data at risk: at most the last 15 minutes of a shift, and a whole day outside shifts.
+
+**[SPEC]**
+Making the signing key, once, on the server:
+1. Sign in (section 1) and add a key to `.env`. This keeps a key that is already there: `cd /opt/mc-fd-dist && sudo sh -c 'grep -q "^BACKUP_SIGNING_KEY=." .env || { sed -i -e "/^BACKUP_SIGNING_KEY=/d" -e "\$a\\" .env; echo "BACKUP_SIGNING_KEY=$(openssl rand -hex 32)" >> .env; }'`
+2. Show it, and save it in the password manager: `sudo grep '^BACKUP_SIGNING_KEY=' .env`. Do not put it in a chat, an issue or a file in the repository. If the server and this copy are both lost, the signed backups can be restored only with `--unsigned`.
+3. Run `sudo ./backup.sh`, and check that the newest file in `nightly/` has a `.sig` beside it.
 
 **[?]**
 The rest of this section is marked AWS: it describes the AWS server, which was torn down on 2026-12-16 (ADR 0048). It applies only to a rebuilt AWS server.
@@ -206,6 +214,11 @@ The backup key on the server can add and read backups, but not list or delete th
 
 **[SPEC]**
 On the Google Cloud server, run `cd /opt/mc-fd-dist && sudo ./restore.sh <file name>`. Section 5 shows how to list the file names; during or just after a shift, the newest is under `intraday/`. It uses a copy still on the server if there is one, and otherwise downloads the file from the bucket (`nightly/`, or `intraday/` for a file named `mc-fd-dist-intraday-...`). The app is stopped during the restore and the previous database is kept beside it. A restore of both kinds from the bucket, with no local copy, worked during the rollout. It pulls the AWS CLI image onto the server (about 150 MB) even though Google does not need it: a known leftover. To rebuild a lost server, use section 9.
+
+**[BUG] A restore refuses the backup**
+Symptom: `restore.sh` says the backup has no signature, does not match its signature, or can't be checked. The app was not stopped, and nothing was changed.
+Cause: The backup was made before signing began, `BACKUP_SIGNING_KEY` in `.env` is missing or is not the key it was signed with, or someone other than the server put the file in the bucket or changed it.
+Fix: Put the key from the password manager in `.env` and try again, or choose another backup. Only if the key is lost or the backup is older than signing, check when the file was uploaded: `gcloud storage objects describe gs://mc-fd-dist-backups/nightly/<file name> --format 'value(creation_time)'`. Google sets that time, so an uploader can't choose it. It should be within a minute or so of the time in the file's name (both are UTC). If it is not, do not restore the file: tell the developer. If it is, add `--unsigned` after the file name. The bucket does not record who uploaded a file.
 
 **[SPEC]**
 After any restore, on any server:
@@ -325,7 +338,7 @@ Making the first server:
 3. Its name: `gcloud compute instance-groups managed list-instances mc-fd-dist --zone us-west1-b --project <id> --format 'value(instance.basename())'`.
 4. Its address, if you need it: `gcloud compute instances describe <name> --zone us-west1-b --project <id> --format 'value(networkInterfaces[0].accessConfigs[0].natIP)'`. Nothing answers on it: the site is reached only through the tunnel.
 5. Sign in through Google's proxy: `gcloud compute ssh <name> --zone us-west1-b --tunnel-through-iap --project <id>`. When `/opt/mc-fd-dist/setup-commit` exists, setup has finished.
-6. Write the settings: `TUNNEL_TOKEN=<token> ACME_EMAIL=<address> deploy/gcp/rebuild.sh <id> us-west1-b prepare`. It sets `SITE_ADDRESS=:80`, `COMPOSE_PROFILES=tunnel`, `CLIENT_IP_HEADER=cf-connecting-ip`, the token, `ACME_EMAIL`, `BACKUP_UPLOAD=on` and `BACKUP_BUCKET`. The token comes from the tunnel's page in the Cloudflare dashboard. Leave the AWS settings empty.
+6. Write the settings: `TUNNEL_TOKEN=<token> ACME_EMAIL=<address> BACKUP_SIGNING_KEY=<key> deploy/gcp/rebuild.sh <id> us-west1-b prepare`. It sets `SITE_ADDRESS=:80`, `COMPOSE_PROFILES=tunnel`, `CLIENT_IP_HEADER=cf-connecting-ip`, the token, `ACME_EMAIL`, `BACKUP_UPLOAD=on`, `BACKUP_BUCKET` and the key. The token comes from the tunnel's page in the Cloudflare dashboard. The key comes from the password manager; for a first server, make one with `openssl rand -hex 32` and save it there. Leave the AWS settings empty.
 7. Run **Deploy** (below) with the same version within an hour of step 2. During a shift, tick **force**. Until a release starts the app, nothing answers on port 80, and the group restarts a server that stays silent for an hour after it was made.
 
 **[NOTE]**
@@ -391,9 +404,9 @@ If the Deploy fails with a permission error on these, run `deploy/gcp/prepare-pr
 **[SPEC]**
 Rebuilding after the server or its disk is lost:
 1. If the group still exists, it should make a new instance by itself, but that has not been tried with a lost disk. If the whole stack is gone, follow steps 1 and 2 of "Making the first server".
-2. `TUNNEL_TOKEN=<token> ACME_EMAIL=<address> deploy/gcp/rebuild.sh <id> us-west1-b prepare`. It waits for the one server and its setup, and writes the settings.
+2. `TUNNEL_TOKEN=<token> ACME_EMAIL=<address> BACKUP_SIGNING_KEY=<key> deploy/gcp/rebuild.sh <id> us-west1-b prepare`. It waits for the one server and its setup, and writes the settings. The key comes from the password manager. If it is lost, make a new one with `openssl rand -hex 32`; the older backups then need `--unsigned` in step 4.
 3. Run **Deploy** within an hour, and approve it. During a shift, tick **force**, or it waits for the shift to end.
-4. `deploy/gcp/rebuild.sh <id> us-west1-b restore <file name>`, with the newest name from `gcloud storage ls gs://<id>-backups/intraday/` or `gcloud storage ls gs://<id>-backups/nightly/`. The time in the name is UTC, 7 hours ahead of Phoenix. It restores that backup and checks that the app answers. Then follow "After any restore" in section 6.
+4. `deploy/gcp/rebuild.sh <id> us-west1-b restore <file name>`, with the newest name from `gcloud storage ls gs://<id>-backups/intraday/` or `gcloud storage ls gs://<id>-backups/nightly/`. The time in the name is UTC, 7 hours ahead of Phoenix. It restores that backup and checks that the app answers. If it refuses the backup, see section 6 before adding `--unsigned` after the file name. Then follow "After any restore" in section 6.
 5. Paper (ADR 0014) covers the gap. Make the logins again if the restore predates them.
 
 **[SPEC]**
