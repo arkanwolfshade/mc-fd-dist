@@ -90,7 +90,7 @@ A release is cut, then deployed (ADRs 0022 and 0029):
 
 **[SPEC]**
 - To go back to an earlier version, run **Deploy** by hand with that release's version and **target** `gcp`. During a shift, tick **force** too, or it waits for the shift to end. An earlier version does not start on a database that a later release changed; see the bug below.
-- **Do not deploy a version before `v0.16.2` to the Google server.** A deploy also applies that release's own Terraform and server files, and nothing on Google refuses a change that removes a resource. Releases before `v0.16.0` have no server group, so deploying one would remove the group and its server. `v0.16.0` and `v0.16.1` have no tunnel, so the site would go down and the web ports would open to the internet. `v0.16.2` removes the two Google alerts, and `v0.16.2` and `v0.16.3` count everyone's sign-in attempts as one address, until a later version is deployed again.
+- **Deploy refuses a version before `v0.16.4` on `gcp`,** before anyone is asked to approve it. A deploy also applies that release's own Terraform, so an older one would remove what it does not know: the server group and its server (before `v0.16.0`), the tunnel, with the web ports opened to the internet (before `v0.16.2`), the alerts (before `v0.16.3`), or the setting that counts sign-in attempts per address (before `v0.16.4`). The oldest version allowed is `OLDEST_ON_GOOGLE` in `tools/release-version.ts`. Only the Deploy workflow checks it: `deploy/gcp/update-stack.sh` run by hand does not. Nothing on Google checks a newer release for a change that removes a resource.
 - `/opt/mc-fd-dist/release-version` holds the version and image digest now running.
 
 **[SPEC]**

@@ -106,6 +106,13 @@ describe("the release check", () => {
     );
   });
 
+  it("refuses a release too old for the target, before anyone is asked to approve it", () => {
+    const check = (jobNamed("verify").steps ?? []).find((step) => step.id === "release");
+    expect(check?.run).toContain('release-checks.ts deployable "$TARGET" "$tag"');
+    expect(check?.env?.TARGET).toBe("${{ inputs.target }}");
+    expect(check?.if, "the check can be skipped").toBeUndefined();
+  });
+
   it("needs no approval and no cloud credentials", () => {
     const verify = jobNamed("verify");
     expect(environmentOf(verify)).toBeUndefined();

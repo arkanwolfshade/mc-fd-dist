@@ -52,6 +52,25 @@ export function versionProblems(input: string, existingTags: string[]): string[]
   return [];
 }
 
+// The oldest release that can go to the Google server. A deploy applies the release's own stack,
+// so an older one would remove what it does not know: the server's group (before v0.16.0), the
+// tunnel (before v0.16.2), the alerts (before v0.16.3) or the sign-in limit's setting (before
+// v0.16.4). See issue #162.
+// shortcut: guards only against these releases. Raise it when a later release adds something to
+// the stack that going back must not remove.
+const OLDEST_ON_GOOGLE: Version = { major: 0, minor: 16, patch: 4 };
+
+// What is wrong with deploying this release to this target. AWS checks its own stack change for
+// removals (check-change-set.ts), so it is refused nothing here.
+export function deployProblems(target: string, input: string): string[] {
+  const version = parseVersion(input);
+  if (!version) return [`${input} is not a version like 0.2.0`];
+  if (target !== "gcp" || compareVersions(version, OLDEST_ON_GOOGLE) >= 0) return [];
+  return [
+    `${formatVersion(version)} is too old for the Google server: its stack lacks parts the server needs. The oldest that can be deployed is ${formatVersion(OLDEST_ON_GOOGLE)}`,
+  ];
+}
+
 export function isImageDigest(text: string): boolean {
   return DIGEST.test(text);
 }
