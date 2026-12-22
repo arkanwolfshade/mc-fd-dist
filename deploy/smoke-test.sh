@@ -84,6 +84,28 @@ if docker compose exec -T app touch /app/written 2>/dev/null; then
   exit 1
 fi
 
+if docker compose exec -T caddy touch /written 2>/dev/null; then
+  echo "Caddy's files should be read-only" >&2
+  exit 1
+fi
+
+echo "--- No cloud credentials for containers"
+# Twice, because every release runs it again.
+sudo ./block-metadata.sh
+sudo ./block-metadata.sh
+[ "$(sudo iptables -S DOCKER-USER | grep -c 169.254.169.254)" = 1 ]
+# The rule must also come back when Docker restarts. The containers restart with it.
+sudo systemctl restart docker
+wait_healthy
+[ "$(sudo iptables -S DOCKER-USER | grep -c 169.254.169.254)" = 1 ]
+# Refused at once by the rule, not merely unanswered.
+docker compose exec -T app node -e '
+  fetch("http://169.254.169.254/").then(
+    () => { console.error("A container reached the metadata address"); process.exit(1); },
+    (error) => { console.log(error.cause?.code); process.exit(error.cause?.code === "ECONNREFUSED" ? 0 : 1); },
+  );'
+curl -fsS --retry 10 --retry-delay 1 --retry-all-errors http://localhost/api/health > /dev/null
+
 echo "--- Backup and restore"
 session="$(sign_in -o /dev/null -D - | sed -n 's/^[Ss]et-[Cc]ookie: \(session=[^;]*\).*/\1/p')"
 session_status() {

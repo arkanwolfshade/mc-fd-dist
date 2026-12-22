@@ -9,7 +9,16 @@ import { parse } from "yaml";
 const compose = parse(readFileSync("deploy/compose.yaml", "utf8")) as {
   services: Record<
     string,
-    { image: string; profiles?: string[]; ports?: string[]; environment?: Record<string, string> }
+    {
+      image: string;
+      profiles?: string[];
+      ports?: string[];
+      environment?: Record<string, string>;
+      read_only?: boolean;
+      cap_drop?: string[];
+      cap_add?: string[];
+      security_opt?: string[];
+    }
   >;
 };
 
@@ -26,6 +35,16 @@ describe("deploy/compose.yaml", () => {
 
   it.each(others)("pins the %s image by version and digest", (_name, service) => {
     expect(service.image).toMatch(pinned);
+  });
+
+  // These run all the time and handle requests from the internet.
+  it.each(["app", "caddy", "cloudflared"])("gives %s no privileges it does not need", (name) => {
+    const service = compose.services[name];
+    expect(service?.read_only).toBe(true);
+    expect(service?.cap_drop).toEqual(["ALL"]);
+    expect(service?.security_opt).toEqual(["no-new-privileges:true"]);
+    // Caddy listens on ports 80 and 443.
+    expect(service?.cap_add).toEqual(name === "caddy" ? ["NET_BIND_SERVICE"] : undefined);
   });
 
   // Some of GitHub's runners already use port 443, so the CI scripts publish HTTPS elsewhere. A
