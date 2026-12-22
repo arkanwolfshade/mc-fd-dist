@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   compareVersions,
+  deployProblems,
   highestVersion,
   imageReference,
   isImageDigest,
@@ -94,6 +95,29 @@ describe("versionProblems", () => {
     expect(versionProblems("0.1.5", ["v0.1.0", "v0.2.0"])).toEqual([
       "v0.1.5 must be newer than v0.2.0",
     ]);
+  });
+});
+
+describe("deployProblems", () => {
+  it.each(["v0.5.1", "v0.15.1", "v0.16.0", "v0.16.1", "v0.16.2", "v0.16.3"])(
+    "refuses Google %s, whose stack would remove what the server needs",
+    (tag) => {
+      expect(deployProblems("gcp", tag)).toEqual([
+        `${tag} is too old for the Google server: its stack lacks parts the server needs. The oldest that can be deployed is v0.16.4`,
+      ]);
+    },
+  );
+
+  it.each(["v0.16.4", "v0.16.5", "v0.17.0", "v1.0.0"])("lets Google have %s", (tag) => {
+    expect(deployProblems("gcp", tag)).toEqual([]);
+  });
+
+  it("leaves AWS to its own check of what a stack change removes", () => {
+    expect(deployProblems("aws", "v0.5.1")).toEqual([]);
+  });
+
+  it("refuses what is not a version", () => {
+    expect(deployProblems("gcp", "latest")).toEqual(["latest is not a version like 0.2.0"]);
   });
 });
 
