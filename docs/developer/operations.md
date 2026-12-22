@@ -1,5 +1,5 @@
 # Operations runbook
-**Version 1.22.0** · mc-fd-dist · 2026-12-21 · For the maintainer and the staff owner
+**Version 1.23.0** · mc-fd-dist · 2026-12-22 · For the maintainer and the staff owner
 
 ---
 
@@ -207,6 +207,12 @@ The backup key on the server can add and read backups, but not list or delete th
 **[SPEC]**
 On the Google Cloud server, run `cd /opt/mc-fd-dist && sudo ./restore.sh <file name>`. Section 5 shows how to list the file names; during or just after a shift, the newest is under `intraday/`. It uses a copy still on the server if there is one, and otherwise downloads the file from the bucket (`nightly/`, or `intraday/` for a file named `mc-fd-dist-intraday-...`). The app is stopped during the restore and the previous database is kept beside it. A restore of both kinds from the bucket, with no local copy, worked during the rollout. It pulls the AWS CLI image onto the server (about 150 MB) even though Google does not need it: a known leftover. To rebuild a lost server, use section 9.
 
+**[SPEC]**
+After any restore, on any server:
+1. Sign every station device and the wall display in again. A restore ends all sessions, because the backup may hold some that were ended since.
+2. If a password was changed after the backup was made, change it again on the Admin screen. The restore brought the old one back, so a leaked password works again until you do.
+3. Turn off again any account that was turned off after the backup was made.
+
 **[?]**
 The steps below are marked AWS: they were written for the AWS server, which was torn down on 2026-12-16 (ADR 0048), and apply to a rebuilt AWS server. The drill below was run on it.
 
@@ -246,7 +252,7 @@ Fix: On the server, run `sudo systemctl status mc-fd-dist-backup.service` and `s
 **[BUG] A station password has leaked**
 Symptom: Someone outside the food bank knows a station password.
 Cause: The password was written down or passed on.
-Fix: An admin changes it on the Admin screen. That ends the station's sessions everywhere. Sign the station devices in again.
+Fix: An admin changes it on the Admin screen. That ends the station's sessions everywhere. Sign the station devices in again. If you later restore a backup made before the change, change the password again (section 6).
 
 **[SPEC]**
 Try the app on the real devices before the first shift, and again when the devices change. The browser tests emulate phones and tablets (ADR 0031), but they cannot show these. Do each on an iPhone or iPad in Safari, and on an Android phone in Chrome, signed in as each station:
@@ -377,7 +383,7 @@ Rebuilding after the server or its disk is lost:
 1. If the group still exists, it should make a new instance by itself, but that has not been tried with a lost disk. If the whole stack is gone, follow steps 1 and 2 of "Making the first server".
 2. `TUNNEL_TOKEN=<token> ACME_EMAIL=<address> deploy/gcp/rebuild.sh <id> us-west1-b prepare`. It waits for the one server and its setup, and writes the settings.
 3. Run **Deploy** within an hour, and approve it. During a shift, tick **force**, or it waits for the shift to end.
-4. `deploy/gcp/rebuild.sh <id> us-west1-b restore <file name>`, with the newest name from `gcloud storage ls gs://<id>-backups/intraday/` or `gcloud storage ls gs://<id>-backups/nightly/`. The time in the name is UTC, 7 hours ahead of Phoenix. It restores that backup and checks that the app answers.
+4. `deploy/gcp/rebuild.sh <id> us-west1-b restore <file name>`, with the newest name from `gcloud storage ls gs://<id>-backups/intraday/` or `gcloud storage ls gs://<id>-backups/nightly/`. The time in the name is UTC, 7 hours ahead of Phoenix. It restores that backup and checks that the app answers. Then follow "After any restore" in section 6.
 5. Paper (ADR 0014) covers the gap. Make the logins again if the restore predates them.
 
 **[SPEC]**

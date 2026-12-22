@@ -1255,6 +1255,29 @@ describe("shift and card routes", () => {
       await expect(app.injectWS("/api/live")).rejects.toThrow("401");
     });
 
+    it.each([
+      ["another site", "https://evil.example.org"],
+      ["another site on the same domain", "https://other.example.test"],
+      ["another port", "https://mc.example.test:8443"],
+      ["a page with no address of its own", "null"],
+    ])("refuses a connection from %s", async (_what, origin) => {
+      await app.ready();
+      const headers = { cookie: frontDesk, host: "mc.example.test", origin };
+      await expect(app.injectWS("/api/live", { headers })).rejects.toThrow("403");
+    });
+
+    it("accepts a connection from the app's own pages", async () => {
+      await app.ready();
+      const headers = {
+        cookie: frontDesk,
+        host: "mc.example.test",
+        origin: "https://mc.example.test",
+      };
+      const socket = await app.injectWS("/api/live", { headers });
+      expect(socket.readyState).toBe(socket.OPEN);
+      socket.terminate();
+    });
+
     it("sends a new card to a connected station straight away", async () => {
       const shiftId = await openShift();
       const socket = await stationSocket(app, distribution);

@@ -70,6 +70,17 @@ function registerSecurityHeaders(app: FastifyInstance, cookieSecure: boolean): v
   });
 }
 
+// The same-origin rule does not cover WebSockets, so a page on another site could try to listen
+// with a station's cookie. Browsers always name the page's origin on these requests. A client that
+// names none is not a browser, and still needs a session.
+async function refuseOtherOrigins(request: FastifyRequest, reply: FastifyReply) {
+  const { origin, host } = request.headers;
+  if (origin !== undefined && URL.parse(origin)?.host !== host?.toLowerCase()) {
+    return reply.code(403).send({ error: "Not allowed" });
+  }
+  return undefined;
+}
+
 // What the sign-in limit counts by: the address in the named header when there is one, else the
 // connection's own address.
 function clientAddress(header: string | undefined) {
@@ -153,7 +164,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const socketRoles = new WeakMap<object, Role>();
   app.get(
     "/api/live",
-    { websocket: true, preValidation: requireRole(...ROLES) },
+    { websocket: true, preValidation: [refuseOtherOrigins, requireRole(...ROLES)] },
     (socket, request) => {
       socketTokens.set(socket, request.cookies[SESSION_COOKIE] as string);
       socketRoles.set(socket, (currentAccount(request) as Account).role);

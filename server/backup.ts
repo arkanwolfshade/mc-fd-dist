@@ -75,6 +75,17 @@ export function describeBackup(path: string): BackupContents {
   }
 }
 
+// A backup holds the sessions of its time, including any ended since by a sign-out or a changed
+// password. So every device signs in again after a restore.
+function endSessions(path: string): void {
+  const db = new Sqlite(path, { fileMustExist: true });
+  try {
+    db.exec("DELETE FROM session");
+  } finally {
+    db.close();
+  }
+}
+
 // The server must be stopped first. The previous database is kept beside the restored
 // one, so that a restore of the wrong backup can itself be undone. Returns its path.
 export function restoreBackup(backupPath: string, databasePath: string): string | null {
@@ -85,6 +96,7 @@ export function restoreBackup(backupPath: string, databasePath: string): string 
   try {
     copyFileSync(backupPath, incoming);
     describeBackup(incoming);
+    endSessions(incoming);
   } catch (error) {
     removeWithSideFiles(incoming);
     throw error;
