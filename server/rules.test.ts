@@ -177,6 +177,16 @@ describe("canChangeStatus", () => {
     expect(canChangeStatus("distribution", "entered", "confirmed")).toBe(false);
   });
 
+  // The front desk has no screen for a day that is over. See the amendment to ADR 0040.
+  it("lets distribution call back a card still waiting once the shift's day is over", () => {
+    const dayIsOver = true;
+    expect(canChangeStatus("distribution", "entered", "called", dayIsOver)).toBe(true);
+    expect(canChangeStatus("distribution", "entered", "confirmed", dayIsOver)).toBe(false);
+    expect(canChangeStatus("distribution", "called", "entered", dayIsOver)).toBe(false);
+    expect(canChangeStatus("distribution", "deleted", "called", dayIsOver)).toBe(false);
+    expect(canChangeStatus("display", "entered", "called", dayIsOver)).toBe(false);
+  });
+
   it("does not allow skipping a step", () => {
     expect(canChangeStatus("distribution", "called", "distributed")).toBe(false);
     expect(canChangeStatus("admin", "entered", "confirmed")).toBe(false);

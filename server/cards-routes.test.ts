@@ -40,7 +40,8 @@ describe("shift and card routes", () => {
     await createAccount(db, { username: "front-desk", password: PASSWORD, role: "front_desk" });
     await createAccount(db, { username: "distribution", password: PASSWORD, role: "distribution" });
     await createAccount(db, { username: "pat", password: PASSWORD, role: "admin" });
-    app = await buildApp({ db, cookieSecure: true });
+    // During the shift's own day: Distribution may do more once it is over.
+    app = await buildApp({ db, cookieSecure: true, now: () => Date.parse(`${DATE}T18:00:00Z`) });
     frontDesk = await signIn(app, "front-desk");
     distribution = await signIn(app, "distribution");
     admin = await signIn(app, "pat");
@@ -735,6 +736,42 @@ describe("shift and card routes", () => {
       const card = await addCard(await openShift());
       const response = await patchCard(card.id, distribution, { revision: 1, status: "called" });
       expect(response.statusCode).toBe(403);
+    });
+
+    describe("calling back from distribution", () => {
+      // 5pm in Phoenix on the shift's day, when it is already the next day in UTC.
+      const SAME_DAY = Date.parse("2026-11-08T00:00:00Z");
+      const NEXT_DAY = Date.parse("2026-11-08T15:00:00Z");
+
+      async function callBackAt(instant: number) {
+        const { id } = await addCard(await openShift());
+        const later = await buildApp({
+          db,
+          cookieSecure: true,
+          now: () => instant,
+          autoCloseTimeZone: "America/Phoenix",
+        });
+        try {
+          return await later.inject({
+            method: "PATCH",
+            url: `/api/cards/${id}`,
+            headers: { cookie: await signIn(later, "distribution") },
+            payload: { revision: 1, status: "called" },
+          });
+        } finally {
+          await later.close();
+        }
+      }
+
+      it("is refused during the shift's own day, by the food bank's clock", async () => {
+        expect((await callBackAt(SAME_DAY)).statusCode).toBe(403);
+      });
+
+      it("is allowed once that day is over, so that the card can be finished", async () => {
+        const response = await callBackAt(NEXT_DAY);
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toMatchObject({ status: "called", calledOrder: 1 });
+      });
     });
 
     it("rejects a skipped step even for an admin", async () => {

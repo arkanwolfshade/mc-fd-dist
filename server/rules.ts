@@ -205,13 +205,23 @@ const STATUSES_BY_ROLE: Record<Role, readonly CardStatus[]> = {
   display: [],
 };
 
-export function canChangeStatus(role: Role, from: CardStatus, to: CardStatus): boolean {
+// dayIsOver: the card's shift is of an earlier day.
+export function canChangeStatus(
+  role: Role,
+  from: CardStatus,
+  to: CardStatus,
+  dayIsOver = false,
+): boolean {
   if (from === DELETED || to === DELETED) return false;
   const canRecordLeaving = role === "distribution" || role === "admin";
   // Any time before the family is served. Undoing it returns the card to the front desk, so
   // that only the front desk can call the family forward again.
   if (to === LEFT) return canRecordLeaving && from !== "distributed" && from !== LEFT;
   if (from === LEFT) return canRecordLeaving && to === "entered";
+
+  // The front desk has no list once the day is over, so Distribution calls the card back itself.
+  // See the amendment to ADR 0040.
+  if (dayIsOver && role === "distribution" && from === "entered" && to === "called") return true;
 
   const path: readonly CardStatus[] = CARD_STATUSES;
   const isSingleStep = Math.abs(path.indexOf(from) - path.indexOf(to)) === 1;

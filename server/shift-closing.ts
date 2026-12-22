@@ -7,8 +7,8 @@ import type { Shift } from "./cards.js";
 
 const AUTO_CLOSE_INTERVAL_MS = 60 * 60 * 1000;
 
-// The date at the food bank, as YYYY-MM-DD.
-export function localDate(instant: number, timeZone: string): string {
+// The date at the food bank, as YYYY-MM-DD. With no time zone, the computer's own is used.
+export function localDate(instant: number, timeZone: string | undefined): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone,
     year: "numeric",

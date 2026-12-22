@@ -15,7 +15,7 @@ import { registerCardRoutes } from "./card-routes.js";
 import type { LiveMessage } from "./card-routes.js";
 import { displayMessage, DISPLAY_ROUTES, registerDisplayRoutes } from "./display.js";
 import { findSessionAccount } from "./sessions.js";
-import { scheduleAutoClose } from "./shift-closing.js";
+import { localDate, scheduleAutoClose } from "./shift-closing.js";
 
 const SESSION_ENDED_CLOSE_CODE = 4401;
 const SAFE_HOST = /^[a-z0-9.-]+(:\d+)?$/i;
@@ -80,6 +80,19 @@ function clientAddress(header: string | undefined) {
   };
 }
 
+// For uptime monitoring and the container health check, so it needs no sign-in.
+function registerHealthRoute(app: FastifyInstance, db: Database, build: AppOptions["build"]): void {
+  app.get("/api/health", async (_request, reply) => {
+    try {
+      db.prepare("SELECT 1").get();
+      const { version, commit } = build ?? {};
+      return { status: "ok", ...(version ? { version } : {}), ...(commit ? { commit } : {}) };
+    } catch {
+      return reply.code(503).send({ status: "unavailable" });
+    }
+  });
+}
+
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const { db, cookieSecure, clientIpHeader, now = Date.now } = options;
   const app = Fastify({
@@ -132,16 +145,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   registerAuthRoutes(app, { db, cookieSecure, now, currentAccount, requireRole });
 
-  // For uptime monitoring and the container health check, so it needs no sign-in.
-  app.get("/api/health", async (_request, reply) => {
-    try {
-      db.prepare("SELECT 1").get();
-      const { version, commit } = options.build ?? {};
-      return { status: "ok", ...(version ? { version } : {}), ...(commit ? { commit } : {}) };
-    } catch {
-      return reply.code(503).send({ status: "unavailable" });
-    }
-  });
+  registerHealthRoute(app, db, options.build);
 
   // Stations only listen on this socket. All writes go through the HTTP routes, so
   // that validation and role checks live in one place.
@@ -188,6 +192,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     currentAccount,
     requireRole,
     broadcast,
+    today: () => localDate(now(), options.autoCloseTimeZone),
     closeEndedSockets: () => void openSocketsWithSessions(),
     audit: (request: FastifyRequest, action: string, detail?: object) => {
       const actor = currentAccount(request)?.username ?? "unknown";

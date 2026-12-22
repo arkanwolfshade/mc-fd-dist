@@ -323,6 +323,7 @@ function ShiftTab(props: ShiftScreenProps & { shift: ShiftView }) {
         onDelete={props.onDelete}
         onCloseShift={() => props.onCloseShift(shift.id)}
         numbering={props.numbering}
+        dayIsOver={shift.date < props.today}
       />
     );
   }
