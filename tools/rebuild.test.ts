@@ -22,6 +22,7 @@ const PROJECT = "mc-fd-dist";
 const ZONE = "us-west1-b";
 const TOKEN = `eyJ${"a".repeat(60)}`;
 const EMAIL = "alerts@example.org";
+const KEY = "ab".repeat(32);
 const BACKUP = "mc-fd-dist-2026-12-20T234851Z.db";
 
 // `compute instance-groups` lists the servers named in STUB_SERVERS. `compute ssh` records the
@@ -92,7 +93,7 @@ function sentScript(calls: string[]) {
 const prepare = (env: Record<string, string> = {}) =>
   rebuild({
     args: [PROJECT, ZONE, "prepare"],
-    env: { TUNNEL_TOKEN: TOKEN, ACME_EMAIL: EMAIL, ...env },
+    env: { TUNNEL_TOKEN: TOKEN, ACME_EMAIL: EMAIL, BACKUP_SIGNING_KEY: KEY, ...env },
   });
 
 // Each test starts bash and runs the script, which takes over 5 s (Vitest's default limit) on
@@ -103,7 +104,10 @@ describe.skipIf(WINDOWS && !existsSync(BASH))("rebuild.sh", { timeout: 30_000 },
     ["a zone", [PROJECT, "somewhere", "prepare"]],
     ["a step", [PROJECT, ZONE, "destroy"]],
   ])("refuses %s it does not recognize, before it touches Google", (_what, args) => {
-    const result = rebuild({ args, env: { TUNNEL_TOKEN: TOKEN, ACME_EMAIL: EMAIL } });
+    const result = rebuild({
+      args,
+      env: { TUNNEL_TOKEN: TOKEN, ACME_EMAIL: EMAIL, BACKUP_SIGNING_KEY: KEY },
+    });
     expect(result.status).toBe(2);
     expect(result.calls).toEqual([]);
   });
@@ -122,6 +126,16 @@ describe.skipIf(WINDOWS && !existsSync(BASH))("rebuild.sh", { timeout: 30_000 },
       }
     });
 
+    it.each(["", "short", `${KEY}0`, KEY.toUpperCase(), `${KEY.slice(1)}|`])(
+      "refuses the signing key '%s'",
+      (key) => {
+        const result = prepare({ BACKUP_SIGNING_KEY: key });
+        expect(result.status).not.toBe(0);
+        expect(result.stderr).toContain("BACKUP_SIGNING_KEY");
+        expect(result.calls).toEqual([]);
+      },
+    );
+
     it("writes the settings for a server behind the tunnel, with backups on", () => {
       const result = prepare();
       expect({ status: result.status, stderr: result.stderr }).toMatchObject({ status: 0 });
@@ -133,6 +147,7 @@ describe.skipIf(WINDOWS && !existsSync(BASH))("rebuild.sh", { timeout: 30_000 },
       expect(script).toContain(`set_env ACME_EMAIL '${EMAIL}'`);
       expect(script).toContain("set_env BACKUP_UPLOAD on");
       expect(script).toContain(`set_env BACKUP_BUCKET 'gs://${PROJECT}-backups'`);
+      expect(script).toContain(`set_env BACKUP_SIGNING_KEY '${KEY}'`);
       expect(result.stdout).toContain("run the Deploy");
     });
 
@@ -157,10 +172,13 @@ describe.skipIf(WINDOWS && !existsSync(BASH))("rebuild.sh", { timeout: 30_000 },
       expect(result.stdout.trim().split("\n")).toEqual(["KEPT=1", "CHANGED=new", "ADDED=yes"]);
     });
 
-    it("never puts the token in a command in the clear, or prints it", () => {
+    it.each([
+      ["token", TOKEN],
+      ["signing key", KEY],
+    ])("never puts the %s in a command in the clear, or prints it", (_what, secret) => {
       const result = prepare();
-      expect(result.calls.join("\n")).not.toContain(TOKEN);
-      expect(result.stdout + result.stderr).not.toContain(TOKEN);
+      expect(result.calls.join("\n")).not.toContain(secret);
+      expect(result.stdout + result.stderr).not.toContain(secret);
     });
 
     it("waits for the server's setup, and says so when it does not finish", () => {
@@ -184,8 +202,8 @@ describe.skipIf(WINDOWS && !existsSync(BASH))("rebuild.sh", { timeout: 30_000 },
   });
 
   describe("restore", () => {
-    const restore = (name: string, env: Record<string, string> = {}) =>
-      rebuild({ args: [PROJECT, ZONE, "restore", name], env });
+    const restore = (name: string, env: Record<string, string> = {}, ...options: string[]) =>
+      rebuild({ args: [PROJECT, ZONE, "restore", name, ...options], env });
 
     it.each(["../../etc/passwd", "backup.db", `${BACKUP}; reboot`, "mc-fd-dist-x.db"])(
       "refuses the file name %s, before it touches Google",
@@ -206,6 +224,15 @@ describe.skipIf(WINDOWS && !existsSync(BASH))("rebuild.sh", { timeout: 30_000 },
         result.calls.some((call) => call.includes("curl -fsS http://localhost/api/health")),
       ).toBe(true);
       expect(result.stdout).toContain(`Restored ${BACKUP}`);
+    });
+
+    it("passes --unsigned on, and refuses any other option before it touches Google", () => {
+      const unsigned = restore(BACKUP, {}, "--unsigned");
+      expect(unsigned.status).toBe(0);
+      expect(unsigned.calls.join("\n")).toContain(`./restore.sh '${BACKUP}' --unsigned`);
+      const other = restore(BACKUP, {}, "--unsigned; reboot");
+      expect(other.status).toBe(2);
+      expect(other.calls).toEqual([]);
     });
 
     it("stops with a pointer to the Deploy when the app is not running", () => {
