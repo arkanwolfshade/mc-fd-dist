@@ -25,3 +25,4 @@ deploy/zap/*.yaml
 
 # Terraform's local working folders, made by terraform init.
 .terraform/
+.claude-security/threat-model.md
