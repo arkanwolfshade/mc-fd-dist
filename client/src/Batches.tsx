@@ -1,9 +1,11 @@
+import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import { arrivalLabel, PARTNER_METHODS } from "../../server/rules.js";
 import { totalWeight } from "../../server/summary.js";
 import { api, errorText } from "./api.js";
 import { ErrorMessage, ScreenReaderText } from "./Controls.js";
 import {
+  DeleteCardButton,
   familyLabel,
   PendingNumber,
   SeniorBoxAndCheese,
@@ -12,7 +14,7 @@ import {
 } from "./CardActions.js";
 import { choosePartner, EMPTY_PARTNER_FORM, partnerFormView, preparePartnerCard } from "./forms.js";
 import type { PartnerForm } from "./forms.js";
-import type { ShiftView } from "./pending.js";
+import type { PendingCard, ShiftView } from "./pending.js";
 import type { Card, Numbering, Submit } from "./types.js";
 
 export function ReturnedBatches(props: { shift: ShiftView; submit: Submit }) {
@@ -97,8 +99,10 @@ function PartnerRow(props: {
   deleted?: boolean;
   // Given for a waiting card whose typed number was taken.
   taken?: { id: string; onRetake: (id: string) => void };
+  // Given for a saved card that an admin may delete.
+  deleteButton?: ComponentChildren;
 }) {
-  const { card, weight, waiting, deleted, taken } = props;
+  const { card, weight, waiting, deleted, taken, deleteButton } = props;
   const rowClass = waiting ? "card-row pending-card" : "card-row";
   return (
     <li class={deleted ? "card-row deleted" : rowClass}>
@@ -113,7 +117,43 @@ function PartnerRow(props: {
       )}
       {waiting && !taken && <span class="status pending">waiting to send</span>}
       {deleted && <StatusLabel status="deleted" />}
+      {deleteButton && <span class="row-actions">{deleteButton}</span>}
     </li>
+  );
+}
+
+// Newest first, with those not sent yet on top.
+function PartnerList(props: {
+  pending: PendingCard[];
+  cards: Card[];
+  onDelete: ((card: Card) => void) | undefined;
+  onRetake: (id: string) => void;
+}) {
+  const { pending, cards, onDelete, onRetake } = props;
+  return (
+    <ul class="cards">
+      {pending.map((card) => (
+        <PartnerRow
+          key={card.id}
+          card={card}
+          weight={totalWeight(card.loads)}
+          waiting
+          taken={card.taken ? { id: card.id, onRetake } : undefined}
+        />
+      ))}
+      {[...cards].reverse().map((card) => (
+        <PartnerRow
+          key={card.id}
+          card={card}
+          weight={card.totalWeight}
+          deleted={card.status === "deleted"}
+          deleteButton={
+            onDelete &&
+            card.status !== "deleted" && <DeleteCardButton card={card} onDelete={onDelete} />
+          }
+        />
+      ))}
+    </ul>
   );
 }
 
@@ -123,9 +163,10 @@ export function PartnerCards(props: {
   shift: ShiftView;
   submit: Submit;
   onSaved: (card: Card) => void;
+  onDelete: ((card: Card) => void) | undefined;
   numbering: Numbering;
 }) {
-  const { shift, submit, onSaved, numbering } = props;
+  const { shift, submit, onSaved, onDelete, numbering } = props;
   const [form, setForm] = useState<PartnerForm>(EMPTY_PARTNER_FORM);
   const [error, setError] = useState("");
 
@@ -229,25 +270,12 @@ export function PartnerCards(props: {
               Add partner Family{Number(number) ? `, card ${number}` : ""}
             </button>
           </form>
-          <ul class="cards">
-            {pendingPartnerCards.map((card) => (
-              <PartnerRow
-                key={card.id}
-                card={card}
-                weight={totalWeight(card.loads)}
-                waiting
-                taken={card.taken ? { id: card.id, onRetake: numbering.onRetake } : undefined}
-              />
-            ))}
-            {[...partnerCards].reverse().map((card) => (
-              <PartnerRow
-                key={card.id}
-                card={card}
-                weight={card.totalWeight}
-                deleted={card.status === "deleted"}
-              />
-            ))}
-          </ul>
+          <PartnerList
+            pending={pendingPartnerCards}
+            cards={partnerCards}
+            onDelete={onDelete}
+            onRetake={numbering.onRetake}
+          />
         </div>
       </details>
     </section>

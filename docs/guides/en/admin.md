@@ -1,5 +1,5 @@
 # Admin guide
-**Version 1.9.0** · Food bank shift tracker · 2026-12-21 · For food bank staff
+**Version 1.10.0** · Food bank shift tracker · 2026-12-21 · For food bank staff
 
 ---
 
@@ -56,7 +56,7 @@ A reopened shift does not close by itself overnight. Remember to close it once t
 ## 3. Correcting cards
 
 **[SPEC]**
-- **Delete** a card entered by mistake, such as a duplicate or a typo. It appears on each card in the **Front desk** list, and in the closing warning on **Distribution**.
+- **Delete** a card entered by mistake, such as a duplicate or a typo. It appears on each card in the **Front desk** list, and on **Distribution** in the closing warning and on each Family under **End of shift: Door Dash and Helping Hands**.
 - Deleting asks for confirmation, needs a connection, and only works while the shift is open.
 - Every station keeps the card, struck out and marked **Deleted**, so no one wonders where its number went. It has no buttons, it is not counted, and its number is not given to another Family. **Recent activity** keeps a record of what it held.
 - For a Family who left before being served, record **Left without food** from the closing warning on **Distribution** instead. That keeps the card and counts the Family separately.

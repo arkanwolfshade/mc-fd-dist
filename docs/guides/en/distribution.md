@@ -1,5 +1,5 @@
 # Distribution guide
-**Version 1.14.0** · Food bank shift tracker · 2026-12-21 · For distribution volunteers
+**Version 1.15.0** · Food bank shift tracker · 2026-12-21 · For distribution volunteers
 
 ---
 
@@ -118,6 +118,7 @@ Only distribution and staff can record this. A card entered by mistake, such as 
   5. Enter the weight of each cart shown.
   6. Tap **Add partner Family**. The Family is listed with the number the server gave it.
 - Each Family is saved as distributed and listed below the form. They never go into the queue.
+- Saved with a mistake, such as a wrong weight or Family size? Ask staff to delete the card, then enter the Family again. It gets a new number, so change the number on the Family's card to match.
 
 ![Door Dash and Helping Hands Families](../images/distribution-last-cards.png)
 
