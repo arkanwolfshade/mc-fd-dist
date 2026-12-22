@@ -28,7 +28,7 @@ wait_healthy() {
 }
 
 sign_in() {
-  curl -fsS -H 'content-type: application/json' \
+  curl -fsS "$@" -H 'content-type: application/json' \
     -d "{\"username\":\"smoke-admin\",\"password\":\"$password\"}" http://localhost/api/login
 }
 
@@ -85,9 +85,16 @@ if docker compose exec -T app touch /app/written 2>/dev/null; then
 fi
 
 echo "--- Backup and restore"
+session="$(sign_in -o /dev/null -D - | sed -n 's/^[Ss]et-[Cc]ookie: \(session=[^;]*\).*/\1/p')"
+session_status() {
+  curl -sS -o /dev/null -w '%{http_code}' -H "cookie: $session" http://localhost/api/me
+}
+[ "$(session_status)" = 200 ]
 ./backup.sh --local-only
 name="$(docker compose exec -T app ls /data/backups | grep '^mc-fd-dist-' | tail -1 | tr -d '\r')"
 ./restore.sh "$name"
+# The backup holds that session, and a restore ends it.
+[ "$(session_status)" = 401 ]
 grep -q '"role":"admin"' <<<"$(sign_in)"
 
 echo "--- Memory after sign-in, backup and restore"

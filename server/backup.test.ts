@@ -28,6 +28,13 @@ function shiftDates(path: string): string[] {
   return rows.map((row) => row.date);
 }
 
+function countRows(path: string, table: "account" | "session"): number {
+  const db = new Sqlite(path, { readonly: true });
+  const { count } = db.prepare(`SELECT count(*) AS count FROM ${table}`).get() as { count: number };
+  db.close();
+  return count;
+}
+
 describe("backups", () => {
   let dir: string;
   let source: string;
@@ -155,6 +162,23 @@ describe("backups", () => {
 
       expect(kept).toBeNull();
       expect(shiftDates(target)).toEqual(["2026-11-05"]);
+    });
+
+    // The backup's sessions may include one ended since, such as by a changed password.
+    it("signs every device out but keeps the accounts, and leaves the backup as it was", async () => {
+      const db = openDatabase(source);
+      db.exec(`
+        INSERT INTO account (id, username, password_hash, role) VALUES (1, 'pat', 'hash', 'admin');
+        INSERT INTO session (token_hash, account_id, expires_at) VALUES ('token', 1, 9999999999999);
+      `);
+      db.close();
+      await createBackup(source, backup);
+
+      restoreBackup(backup, source);
+
+      expect(countRows(source, "session")).toBe(0);
+      expect(countRows(source, "account")).toBe(1);
+      expect(countRows(backup, "session")).toBe(1);
     });
 
     it("leaves the database alone when the backup is unusable", () => {

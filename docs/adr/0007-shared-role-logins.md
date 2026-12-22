@@ -32,3 +32,7 @@ On a new installation only the first admin is made on the server. That admin mak
 
 A removed account never appears in the log, so its name can be used again without any entry changing meaning.
 
+
+## Amendment, 2026-12-22
+
+A restore from a backup now ends every session, so each station device and the wall display must be signed in again. The backup may hold sessions that a sign-out or a changed password has ended since. A restore still brings back the passwords of its time, so one changed after the backup must be changed again (`docs/developer/operations.md`, section 6).
