@@ -1,5 +1,5 @@
 # Operations runbook
-**Version 1.21.0** · mc-fd-dist · 2026-12-21 · For the maintainer and the staff owner
+**Version 1.22.0** · mc-fd-dist · 2026-12-21 · For the maintainer and the staff owner
 
 ---
 
@@ -350,6 +350,21 @@ The Cloudflare Tunnel, made once by hand in the Cloudflare dashboard (ADR 0052):
 - Cloudflare's documentation says its DDoS rulesets are always on for every plan and cannot be turned off. On 2026-12-21 the zone `wolfshade.org` was on the Free plan and active, the record for `mc.wolfshade.org` was proxied, and live responses came from Cloudflare. No attack has been staged, so a real mitigation has not been seen.
 - The sign-in limit (10 a minute) counts attempts per address, or per /64 network for IPv6. Behind the tunnel every request reaches the app from Caddy, so `.env` sets `CLIENT_IP_HEADER=cf-connecting-ip` and the app counts by the address Cloudflare reports. Set it only behind the tunnel, where nothing else can reach the app: on a server open to the internet a client could write that header and dodge the limit. Without it, ten wrong passwords a minute from anyone would lock everyone out. The grouping of IPv6 addresses is covered by unit tests but has not been confirmed on the live site.
 - Cloudflare's own tunnel health alert was set up on 2026-12-20 in the Cloudflare dashboard. It emails when the `mc-fd-dist` tunnel is down, degraded or healthy again. No message from it has been seen yet.
+
+**[SPEC]**
+Protection against bots, set by hand in the Cloudflare dashboard on 2026-12-21 (ADR 0052). It exists only there, so a new domain needs it added again.
+1. **Security > Security rules > Custom rules**, two rules with the action **Block** (403):
+   - `Outside the US`: `(http.host eq "mc.wolfshade.org" and ip.src.country ne "US" and http.request.uri.path ne "/api/health" and not http.cookie contains "session=")`
+   - `Bots and script tools`: the same host, health and cookie conditions, and any of: `cf.client.bot`, an empty browser name, or a browser name containing `bot`, `crawler`, `spider`, `curl/`, `wget/`, `python`, `scrapy`, `go-http-client` or `headlesschrome`.
+2. **Security > Security rules > Rate limiting rules**, one rule (the Free plan allows one), `Request limit`: more than 300 requests in 10 seconds from one address blocks it for 10 seconds (429). The number allows for 15 devices behind one address reloading at once.
+3. **Security > Settings > AI Crawler and Agent access policies**: Search, Training and Agents set to **Block**.
+4. **Bot fight mode** stays off. It allows no exceptions, so it could challenge Google's health checks.
+
+**[NOTE]**
+- Keep both exceptions. Without the `/api/health` one, Google's checks from Belgium, Brazil and Singapore are refused and a false outage alert goes out. Without the `session=` one, a mistaken block answers a signed-in tablet with 403, and the app drops the card it was sending.
+- If a new device is refused at the login page, look in **Security > Analytics** for the rule that did it, and switch that rule off from the three dots beside it. A signed-out device outside the US is refused on purpose.
+- Checked on the live site on 2026-12-21: requests posing as AI crawlers and script tools got 403; browser names, a request with a `session` cookie and Google's checks from abroad got 200. A fast burst from one address got 429 after about 340 requests, on every address including `/api/health`, and normal service about 10 seconds later. A visitor from outside the US has not been tried.
+- To check the site from a script, use `/api/health`. Every other address refuses `curl` with 403.
 
 **[SPEC]**
 Alerts, made by the Deploy from `deploy/gcp/stack/monitoring.tf`, to the address in the `ALERT_EMAIL` secret:
