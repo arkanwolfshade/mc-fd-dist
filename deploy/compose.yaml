@@ -33,8 +33,9 @@ services:
         condition: service_healthy
     ports:
       - "80:80"
-      - "443:443"
-      - "443:443/udp"
+      # Only the CI scripts set HTTPS_PORT, because some of GitHub's runners already use 443.
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env}
       ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}

@@ -10,6 +10,7 @@ cat > .env <<EOF
 APP_IMAGE=$image
 APP_VERSION=v0.0.0
 SITE_ADDRESS=:80
+HTTPS_PORT=8443
 ACME_EMAIL=ci@example.test
 TIME_ZONE=America/Phoenix
 EOF
