@@ -36,7 +36,8 @@ docker compose up -d
 wait_healthy
 
 echo "--- Health and headers through the proxy"
-health="$(curl -fsS http://localhost/api/health)"
+# The proxy has only just started and may drop connections until it is ready.
+health="$(curl -fsS --retry 10 --retry-delay 1 --retry-all-errors http://localhost/api/health)"
 grep -q '"status":"ok"' <<<"$health"
 grep -q '"version":"v0.0.0"' <<<"$health"
 grep -Eq '"commit":"[0-9a-f]{40}"' <<<"$health"
