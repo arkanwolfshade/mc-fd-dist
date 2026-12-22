@@ -67,8 +67,8 @@ describe("shift and card routes", () => {
     return response.json().id;
   }
 
-  async function addCard(shiftId: number, overrides: object = {}) {
-    const response = await request("POST", `/api/shifts/${shiftId}/cards`, frontDesk, {
+  async function addCard(shiftId: number, overrides: object = {}, cookie = frontDesk) {
+    const response = await request("POST", `/api/shifts/${shiftId}/cards`, cookie, {
       clientId: crypto.randomUUID(),
       ...DETAILS,
       ...overrides,
@@ -264,9 +264,20 @@ describe("shift and card routes", () => {
       });
     });
 
-    it("keeps a TEFAP override when one is given", async () => {
-      const card = await addCard(await openShift(), { tefapBags: 0 });
+    it("keeps a TEFAP override when an admin gives one", async () => {
+      const card = await addCard(await openShift(), { tefapBags: 0 }, admin);
       expect(card).toMatchObject({ tefapBags: 0, tefapOverride: true });
+    });
+
+    it("refuses a TEFAP override from the front desk", async () => {
+      const shiftId = await openShift();
+      const response = await request("POST", `/api/shifts/${shiftId}/cards`, frontDesk, {
+        clientId: crypto.randomUUID(),
+        ...DETAILS,
+        tefapBags: 0,
+      });
+      expect(response.statusCode).toBe(403);
+      expect(response.json().error).toBe("Only an admin can set the TEFAP bags");
     });
 
     it("rejects a duplicate card number within a shift", async () => {
@@ -537,6 +548,16 @@ describe("shift and card routes", () => {
       });
     });
 
+    it("refuses TEFAP bags set by hand from distribution, but not from an admin", async () => {
+      const shiftId = await openShift();
+      const refused = await addPartnerCard(shiftId, distribution, { tefapBags: 0 });
+      expect(refused.statusCode).toBe(403);
+      expect(refused.json().error).toBe("Only an admin can set the TEFAP bags");
+      const allowed = await addPartnerCard(shiftId, admin, { tefapBags: 0 });
+      expect(allowed.statusCode).toBe(201);
+      expect(allowed.json()).toMatchObject({ tefapBags: 0, tefapOverride: true });
+    });
+
     it("lets an admin enter one too", async () => {
       const response = await addPartnerCard(await openShift(), admin, { arrivalMethod: "HH" });
       expect(response.statusCode).toBe(201);
@@ -617,19 +638,39 @@ describe("shift and card routes", () => {
     });
 
     it("does not recalculate TEFAP bags over an override", async () => {
-      const card = await addCard(await openShift(), { tefapBags: 0 });
+      const card = await addCard(await openShift(), { tefapBags: 0 }, admin);
       const response = await patchCard(card.id, distribution, { revision: 1, familySize: 9 });
       expect(response.json()).toMatchObject({ tefapBags: 0, tefapOverride: true });
     });
 
-    it("returns to the size rule when a TEFAP override is cleared", async () => {
-      const card = await addCard(await openShift(), { tefapBags: 0 });
-      const response = await patchCard(card.id, distribution, {
+    it("returns to the size rule when an admin clears a TEFAP override", async () => {
+      const card = await addCard(await openShift(), { tefapBags: 0 }, admin);
+      const response = await patchCard(card.id, admin, {
         revision: 1,
         familySize: 9,
         tefapBags: null,
       });
       expect(response.json()).toMatchObject({ tefapBags: 3, tefapOverride: false });
+    });
+
+    it.each([0, null])("refuses TEFAP bags of %s from either station", async (tefapBags) => {
+      const card = await addCard(await openShift());
+      for (const station of [frontDesk, distribution]) {
+        const response = await patchCard(card.id, station, { revision: 1, tefapBags });
+        expect(response.statusCode).toBe(403);
+        expect(response.json().error).toBe("Only an admin can set the TEFAP bags");
+      }
+    });
+
+    it("lets the front desk and an admin correct the card number, but not distribution", async () => {
+      const card = await addCard(await openShift());
+      const refused = await patchCard(card.id, distribution, { revision: 1, number: 7 });
+      expect(refused.statusCode).toBe(403);
+      expect(refused.json().error).toBe("Only the front desk can change the card number");
+      const byFrontDesk = await patchCard(card.id, frontDesk, { revision: 1, number: 7 });
+      expect(byFrontDesk.json()).toMatchObject({ number: 7, revision: 2 });
+      const byAdmin = await patchCard(card.id, admin, { revision: 2, number: 8 });
+      expect(byAdmin.json()).toMatchObject({ number: 8, revision: 3 });
     });
 
     it("rejects a stale write and returns the current card", async () => {
@@ -826,7 +867,7 @@ describe("shift and card routes", () => {
       });
 
       it("ignores TEFAP bags set by hand when counting carts", async () => {
-        const card = await addCard(await openShift(), { familySize: 4, tefapBags: 3 });
+        const card = await addCard(await openShift(), { familySize: 4, tefapBags: 3 }, admin);
         const response = await patchCard(card.id, distribution, {
           revision: 1,
           loads: [9, 8, null],
