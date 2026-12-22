@@ -6,6 +6,7 @@ import {
   canChangeStatus,
   cartCount,
   getsExtras,
+  isLateCallBack,
   isPartnerMethod,
   missesOtherText,
   normalizeInitials,
@@ -148,6 +149,18 @@ describe("tefapBags", () => {
   });
 });
 
+// The front desk has no screen for a day that is over. See the amendment to ADR 0040.
+describe("isLateCallBack", () => {
+  it("is distribution calling back a card still waiting, and nothing else", () => {
+    expect(isLateCallBack("distribution", "entered", "called")).toBe(true);
+    expect(isLateCallBack("distribution", "entered", "confirmed")).toBe(false);
+    expect(isLateCallBack("distribution", "called", "entered")).toBe(false);
+    expect(isLateCallBack("distribution", "deleted", "called")).toBe(false);
+    expect(isLateCallBack("distribution", "entered", undefined)).toBe(false);
+    expect(isLateCallBack("display", "entered", "called")).toBe(false);
+  });
+});
+
 describe("canChangeStatus", () => {
   it("lets the front desk call a family forward", () => {
     expect(canChangeStatus("front_desk", "entered", "called")).toBe(true);
@@ -175,16 +188,6 @@ describe("canChangeStatus", () => {
   it("stops distribution acting on a card that has not been called", () => {
     expect(canChangeStatus("distribution", "entered", "called")).toBe(false);
     expect(canChangeStatus("distribution", "entered", "confirmed")).toBe(false);
-  });
-
-  // The front desk has no screen for a day that is over. See the amendment to ADR 0040.
-  it("lets distribution call back a card still waiting once the shift's day is over", () => {
-    const dayIsOver = true;
-    expect(canChangeStatus("distribution", "entered", "called", dayIsOver)).toBe(true);
-    expect(canChangeStatus("distribution", "entered", "confirmed", dayIsOver)).toBe(false);
-    expect(canChangeStatus("distribution", "called", "entered", dayIsOver)).toBe(false);
-    expect(canChangeStatus("distribution", "deleted", "called", dayIsOver)).toBe(false);
-    expect(canChangeStatus("display", "entered", "called", dayIsOver)).toBe(false);
   });
 
   it("does not allow skipping a step", () => {

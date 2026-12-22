@@ -28,6 +28,7 @@ import {
   DOOR_DASH_RULE,
   fitsCarts,
   INITIALS_RULE,
+  isLateCallBack,
   isPartnerMethod,
   missesOtherText,
   normalizeInitials,
@@ -265,12 +266,7 @@ function refuseByRules(current: Card, changes: CardChanges): Refusal | null {
 }
 
 // The rules about who may make which change.
-function refuseByRole(
-  account: Account,
-  current: Card,
-  changes: CardChanges,
-  dayIsOver: boolean,
-): Refusal | null {
+function refuseByRole(account: Account, current: Card, changes: CardChanges): Refusal | null {
   if (changes.loads && account.role === "front_desk") {
     return { code: 403, error: "Only distribution can record weights" };
   }
@@ -286,7 +282,7 @@ function refuseByRole(
   if (
     changes.status &&
     changes.status !== current.status &&
-    !canChangeStatus(account.role, current.status, changes.status, dayIsOver)
+    !canChangeStatus(account.role, current.status, changes.status)
   ) {
     return { code: 403, error: "That status change is not allowed" };
   }
@@ -300,7 +296,12 @@ function refuseChanges(
   changes: CardChanges,
   dayIsOver: boolean,
 ): Refusal | null {
-  return refuseByRules(current, changes) ?? refuseByRole(account, current, changes, dayIsOver);
+  const { status, ...otherChanges } = changes;
+  const lateCallBack = dayIsOver && isLateCallBack(account.role, current.status, status);
+  return (
+    refuseByRules(current, changes) ??
+    refuseByRole(account, current, lateCallBack ? otherChanges : changes)
+  );
 }
 
 // Whether a card's shift is of an earlier day than today at the food bank.

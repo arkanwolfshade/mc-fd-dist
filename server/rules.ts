@@ -205,13 +205,7 @@ const STATUSES_BY_ROLE: Record<Role, readonly CardStatus[]> = {
   display: [],
 };
 
-// dayIsOver: the card's shift is of an earlier day.
-export function canChangeStatus(
-  role: Role,
-  from: CardStatus,
-  to: CardStatus,
-  dayIsOver = false,
-): boolean {
+export function canChangeStatus(role: Role, from: CardStatus, to: CardStatus): boolean {
   if (from === DELETED || to === DELETED) return false;
   const canRecordLeaving = role === "distribution" || role === "admin";
   // Any time before the family is served. Undoing it returns the card to the front desk, so
@@ -219,12 +213,14 @@ export function canChangeStatus(
   if (to === LEFT) return canRecordLeaving && from !== "distributed" && from !== LEFT;
   if (from === LEFT) return canRecordLeaving && to === "entered";
 
-  // The front desk has no list once the day is over, so Distribution calls the card back itself.
-  // See the amendment to ADR 0040.
-  if (dayIsOver && role === "distribution" && from === "entered" && to === "called") return true;
-
   const path: readonly CardStatus[] = CARD_STATUSES;
   const isSingleStep = Math.abs(path.indexOf(from) - path.indexOf(to)) === 1;
   const allowed = STATUSES_BY_ROLE[role];
   return isSingleStep && allowed.includes(from) && allowed.includes(to);
+}
+
+// Once a shift's day is over the front desk has no list of its cards, so Distribution calls one
+// still waiting back itself. See the amendment to ADR 0040.
+export function isLateCallBack(role: Role, from: CardStatus, to: CardStatus | undefined): boolean {
+  return role === "distribution" && from === "entered" && to === "called";
 }
