@@ -68,3 +68,22 @@ The bucket is in the bootstrap, so taking the stack down never removes it. The s
 - The changes described above as coming later are in: the wait for a shift to end, the alerts and the rebuild script (`deploy/gcp/rebuild.sh`).
 - The rebuild script does less than "Way back" says. It restores a backup file and has no step for a snapshot. It cannot rebuild in another zone by itself: its zone argument only finds the server, and the Deploy, the stack and the bootstrap all fix the zone to `us-west1-b`. Another zone needs a code change and a release; another project needs its own bootstrap and a copy of the backup. The operations runbook, section 9, has the details.
 - The script has not been run against Google yet, so the 45-minute target is untested.
+
+## Amendment, 2026-12-21: keeping bots out
+
+The login page answered anyone, including AI crawlers. They added nothing to the bill, but a flood could slow the server during a shift. The shield now also refuses, at Cloudflare and at no cost:
+
+- visitors outside the US;
+- known bots, script tools and visitors that send no browser name;
+- AI search, training and agent crawlers, through Cloudflare's own policies;
+- an address that sends more than 300 requests in 10 seconds, for 10 seconds.
+
+The first two rules leave out the health route, which Google checks from abroad, and any request with a `session` cookie. They answer 403, and the app drops a queued write on a 403, so a mistaken block must not reach a signed-in tablet. Anyone can send a made-up cookie to pass those two rules; it gains them only the login page that everyone saw before.
+
+Not chosen:
+
+- **A human check (challenge page):** it could strand a tablet or the unattended wall display.
+- **Bot Fight Mode:** it allows no exceptions, so it could challenge the health checks.
+- **A second sign-in through Cloudflare Access:** another login for volunteers to manage.
+
+What remains: a disguised bot in the US that goes slowly still sees the login page, where the limit of 10 sign-in attempts a minute applies. A signed-out device abroad cannot sign in. The settings live only in Cloudflare; the operations runbook, section 9, lists them.
