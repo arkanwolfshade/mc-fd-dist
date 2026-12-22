@@ -30,3 +30,5 @@ What stays: `deploy/aws/`, the `aws` job of the Deploy workflow, and the runbook
 - No production server exists. The only running copy is the Google Cloud trial, which holds test data only and keeps its backups on the server for 7 days (ADR 0037). Before the food bank uses the app, a production target has to be built, on AWS from the kept templates or elsewhere, and the restore drill onto a new server (runbook section 6) still has to be done.
 - The stack's CloudFormation role cannot delete the server, the static address or the backup user's policy, by design. Deleting the stack therefore needed an administrator's own credentials to remove those by hand, and `--retain-resources` for the backup user. A rebuilt stack will need the same.
 - `docs/project-plan.md` still describes the original AWS plan and has not been revised.
+
+*Amended 2026-12-21:* the Google Cloud server is now the production server, and its backups go to Cloud Storage ([ADR 0052](0052-run-production-on-google-cloud.md)).

@@ -1,6 +1,6 @@
 # 0015. Deploy with Docker Compose on Lightsail from a CloudFormation stack
 
-- **Status:** Accepted; the AWS stack was torn down by [0048](0048-tear-down-the-aws-proof-of-concept.md)
+- **Status:** Accepted; amended by [0052](0052-run-production-on-google-cloud.md), which backs up to Cloud Storage on Google; the AWS stack was torn down by [0048](0048-tear-down-the-aws-proof-of-concept.md)
 - **Date:** 2026-11-07
 
 ## Context

@@ -1,6 +1,6 @@
 # 0037. Choose the deploy target with an input, and check a release before approval
 
-- **Status:** Accepted
+- **Status:** Accepted; amended by [0052](0052-run-production-on-google-cloud.md), which makes the Google server production, with backups and the shift-hours guard
 - **Date:** 2026-11-24
 
 ## Context

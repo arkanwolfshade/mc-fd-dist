@@ -229,7 +229,13 @@ const password = randomBytes(18).toString("base64url");
 await createAccount(db, { username: "front-desk", password, role: "front_desk" });
 await createAccount(db, { username: "distribution", password, role: "distribution" });
 await createAccount(db, { username: "pat", password, role: "admin" });
-const app = await buildApp({ db, cookieSecure: false, clientDir: resolve("dist/client") });
+const app = await buildApp({
+  db,
+  cookieSecure: false,
+  clientDir: resolve("dist/client"),
+  // Recent activity shows the server's time, so it is fixed too.
+  now: () => SHIFT_TIME.getTime(),
+});
 await app.listen({ port: 0, host: "127.0.0.1" });
 const { port } = app.server.address() as AddressInfo;
 
