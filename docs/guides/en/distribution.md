@@ -1,5 +1,5 @@
 # Distribution guide
-**Version 1.13.0** · Food bank shift tracker · 2026-12-21 · For distribution volunteers
+**Version 1.14.0** · Food bank shift tracker · 2026-12-21 · For distribution volunteers
 
 ---
 
@@ -179,7 +179,7 @@ A card entered at the front desk counts as a Family even before it is distribute
 **[BUG] Yesterday's shift is shown in red, and today's can't be opened**
 Symptom: A red message says yesterday's shift is still open, above its queue.
 Cause: Only one shift can be open at a time, and yesterday's did not close overnight, because a card is still waiting or because staff had reopened it.
-Fix: Finish the cards in the queue. Then tap **Close shift**, record **Left without food** for each listed Family who left, and tap **Yes, close the shift**. **Open today's shift** then appears. A card marked **Waiting** can't be called back once its day is over, so it can't be marked distributed. If that Family was served, ask the staff member on duty what to do.
+Fix: Finish the cards in the queue. Then tap **Close shift**. For each card listed as **Waiting**, tap **Call back** if the Family was served, then finish the card in the queue: the front desk can't call it back once its day is over. Tap **Left without food** for each Family who left. When none is left, tap **Yes, close the shift**. **Open today's shift** then appears.
 
 **[BUG] Something needs fixing after the shift was closed**
 Symptom: The screens say **This shift is closed**, and nothing can be changed.

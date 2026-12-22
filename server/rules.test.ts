@@ -6,6 +6,7 @@ import {
   canChangeStatus,
   cartCount,
   getsExtras,
+  isLateCallBack,
   isPartnerMethod,
   missesOtherText,
   normalizeInitials,
@@ -145,6 +146,18 @@ describe("tefapBags", () => {
     [20, 3],
   ])("gives a family of %i people %i bags", (familySize, bags) => {
     expect(tefapBags(familySize)).toBe(bags);
+  });
+});
+
+// The front desk has no screen for a day that is over. See the amendment to ADR 0040.
+describe("isLateCallBack", () => {
+  it("is distribution calling back a card still waiting, and nothing else", () => {
+    expect(isLateCallBack("distribution", "entered", "called")).toBe(true);
+    expect(isLateCallBack("distribution", "entered", "confirmed")).toBe(false);
+    expect(isLateCallBack("distribution", "called", "entered")).toBe(false);
+    expect(isLateCallBack("distribution", "deleted", "called")).toBe(false);
+    expect(isLateCallBack("distribution", "entered", undefined)).toBe(false);
+    expect(isLateCallBack("display", "entered", "called")).toBe(false);
   });
 });
 

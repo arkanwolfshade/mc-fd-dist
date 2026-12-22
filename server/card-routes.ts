@@ -28,6 +28,7 @@ import {
   DOOR_DASH_RULE,
   fitsCarts,
   INITIALS_RULE,
+  isLateCallBack,
   isPartnerMethod,
   missesOtherText,
   normalizeInitials,
@@ -121,6 +122,8 @@ export interface CardRouteContext {
     ...roles: Role[]
   ) => (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
   broadcast: (message: LiveMessage) => void;
+  // The date at the food bank, as YYYY-MM-DD.
+  today: () => string;
   closeEndedSockets: () => void;
   audit: (request: FastifyRequest, action: string, detail?: object) => void;
 }
@@ -287,8 +290,23 @@ function refuseByRole(account: Account, current: Card, changes: CardChanges): Re
 }
 
 // Says why `account` may not make `changes` to `current`, or null if it may.
-function refuseChanges(account: Account, current: Card, changes: CardChanges): Refusal | null {
-  return refuseByRules(current, changes) ?? refuseByRole(account, current, changes);
+function refuseChanges(
+  account: Account,
+  current: Card,
+  changes: CardChanges,
+  dayIsOver: boolean,
+): Refusal | null {
+  const { status, ...otherChanges } = changes;
+  const lateCallBack = dayIsOver && isLateCallBack(account.role, current.status, status);
+  return (
+    refuseByRules(current, changes) ??
+    refuseByRole(account, current, lateCallBack ? otherChanges : changes)
+  );
+}
+
+// Whether a card's shift is of an earlier day than today at the food bank.
+function isDayOver({ db, today }: CardRouteContext, card: Card): boolean {
+  return (findShift(db, card.shiftId) as Shift).date < today();
 }
 
 export function registerCardRoutes(app: FastifyInstance, context: CardRouteContext): void {
@@ -400,7 +418,7 @@ export function registerCardRoutes(app: FastifyInstance, context: CardRouteConte
       if (current.status === DELETED) {
         return reply.code(409).send({ error: "This card was deleted", card: current });
       }
-      const refusal = refuseChanges(account, current, changes);
+      const refusal = refuseChanges(account, current, changes, isDayOver(context, current));
       if (refusal) {
         return reply.code(refusal.code).send({ error: refusal.error });
       }

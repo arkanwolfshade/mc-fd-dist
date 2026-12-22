@@ -218,3 +218,9 @@ export function canChangeStatus(role: Role, from: CardStatus, to: CardStatus): b
   const allowed = STATUSES_BY_ROLE[role];
   return isSingleStep && allowed.includes(from) && allowed.includes(to);
 }
+
+// Once a shift's day is over the front desk has no list of its cards, so Distribution calls one
+// still waiting back itself. See the amendment to ADR 0040.
+export function isLateCallBack(role: Role, from: CardStatus, to: CardStatus | undefined): boolean {
+  return role === "distribution" && from === "entered" && to === "called";
+}

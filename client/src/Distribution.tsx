@@ -36,8 +36,10 @@ export function Distribution(props: {
   onDelete: ((card: Card) => void) | undefined;
   onCloseShift: () => void;
   numbering: Numbering;
+  // The shift is of an earlier day, so the front desk can't call its cards back. See ADR 0040.
+  dayIsOver: boolean;
 }) {
-  const { shift, submit, onSaved, onUpdate, onDelete, onCloseShift, numbering } = props;
+  const { shift, submit, onSaved, onUpdate, onDelete, onCloseShift, numbering, dayIsOver } = props;
   const [confirmClose, setConfirmClose] = useState(false);
   // Asking moves focus to "Keep it open", the safe answer; keeping it open puts it back.
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -125,21 +127,12 @@ export function Distribution(props: {
               {unserved.length > 0 && (
                 <>
                   <p class="stop">{waitingCardsRule(unserved.map((card) => card.number))}</p>
-                  <ul class="unserved">
-                    {unserved.map((card) => (
-                      <li key={card.id}>
-                        <span class="unserved-card">
-                          <Ticket number={card.number} />
-                          <span class="family">{familyLabel(card)}</span>
-                          <StatusLabel status={card.status} />
-                        </span>
-                        <span class="choices">
-                          <LeftWithoutFoodButton card={card} onUpdate={onUpdate} />
-                          {onDelete && <DeleteCardButton card={card} onDelete={onDelete} />}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+                  <WaitingCards
+                    cards={unserved}
+                    dayIsOver={dayIsOver}
+                    onUpdate={onUpdate}
+                    onDelete={onDelete}
+                  />
                 </>
               )}
               {unserved.length === 0 && <p>Close this shift? Only an admin can reopen it.</p>}
@@ -160,6 +153,38 @@ export function Distribution(props: {
         </section>
       </div>
     </div>
+  );
+}
+
+// The cards that keep the shift from closing, each with the ways to resolve it.
+function WaitingCards(props: {
+  cards: Card[];
+  dayIsOver: boolean;
+  onUpdate: UpdateCard;
+  onDelete: ((card: Card) => void) | undefined;
+}) {
+  const { cards, dayIsOver, onUpdate, onDelete } = props;
+  return (
+    <ul class="unserved">
+      {cards.map((card) => (
+        <li key={card.id}>
+          <span class="unserved-card">
+            <Ticket number={card.number} />
+            <span class="family">{familyLabel(card)}</span>
+            <StatusLabel status={card.status} />
+          </span>
+          <span class="choices">
+            {dayIsOver && card.status === "entered" && (
+              <button onClick={() => onUpdate(card, { status: "called" })}>
+                Call back<ScreenReaderText>, card {card.number}</ScreenReaderText>
+              </button>
+            )}
+            <LeftWithoutFoodButton card={card} onUpdate={onUpdate} />
+            {onDelete && <DeleteCardButton card={card} onDelete={onDelete} />}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
