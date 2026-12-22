@@ -9,7 +9,7 @@ import { parse } from "yaml";
 const compose = parse(readFileSync("deploy/compose.yaml", "utf8")) as {
   services: Record<
     string,
-    { image: string; profiles?: string[]; environment?: Record<string, string> }
+    { image: string; profiles?: string[]; ports?: string[]; environment?: Record<string, string> }
   >;
 };
 
@@ -26,6 +26,19 @@ describe("deploy/compose.yaml", () => {
 
   it.each(others)("pins the %s image by version and digest", (_name, service) => {
     expect(service.image).toMatch(pinned);
+  });
+
+  // Some of GitHub's runners already use port 443, so the CI scripts publish HTTPS elsewhere. A
+  // server sets nothing and gets 443. See actions/runner-images#15496.
+  it("publishes HTTPS on 443 unless told otherwise, as both CI scripts do", () => {
+    expect(compose.services.caddy?.ports).toEqual([
+      "80:80",
+      "${HTTPS_PORT:-443}:443",
+      "${HTTPS_PORT:-443}:443/udp",
+    ]);
+    expect(readFileSync("deploy/smoke-test.sh", "utf8")).toMatch(/^HTTPS_PORT=8443$/m);
+    expect(readFileSync("deploy/dast.sh", "utf8")).toMatch(/^HTTPS_PORT=8443$/m);
+    expect(readFileSync("deploy/.env.example", "utf8")).not.toContain("HTTPS_PORT");
   });
 
   // Compose reads the whole file even for a service that is switched off, so a required variable

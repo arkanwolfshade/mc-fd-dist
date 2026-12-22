@@ -11,6 +11,7 @@ zap="ghcr.io/zaproxy/zaproxy@sha256:9624669db72f54d86c4b46a7064518bd9bf79d8c61a4
 cat > .env <<EOF
 APP_IMAGE=$image
 SITE_ADDRESS=:80
+HTTPS_PORT=8443
 ACME_EMAIL=ci@example.test
 EOF
 trap 'docker compose down -v; rm -f .env' EXIT
