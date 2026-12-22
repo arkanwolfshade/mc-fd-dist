@@ -39,6 +39,12 @@ case "$1 $2" in
 esac
 `;
 
+// Stands in for the script that changes the server's firewall. It notes which image .env named.
+const BLOCK_METADATA = `#!/usr/bin/env bash
+[ "\${BLOCK:-works}" = works ] || { echo "no firewall chain" >&2; exit 1; }
+grep '^APP_IMAGE=' .env > blocked-while
+`;
+
 // Every path written here is inside the temporary folder this test has just made, and none comes
 // from outside it.
 function put(path: string, text: string) {
@@ -52,6 +58,7 @@ interface Run {
   previousVersion?: string;
   version?: string;
   digest?: string;
+  block?: "works" | "fails";
 }
 
 function release({
@@ -60,6 +67,7 @@ function release({
   previousVersion,
   version = VERSION,
   digest = RELEASED,
+  block = "works",
 }: Run) {
   const dir = mkdtempSync(join(tmpdir(), "release-")).replaceAll("\\", "/");
   const bin = `${dir}/bin`;
@@ -67,6 +75,8 @@ function release({
   put(`${bin}/docker`, DOCKER);
   chmodSync(`${bin}/docker`, 0o755);
   copyFileSync("deploy/release.sh", `${dir}/release.sh`);
+  put(`${dir}/block-metadata.sh`, BLOCK_METADATA);
+  chmodSync(`${dir}/block-metadata.sh`, 0o755);
   const versionLine = previousVersion ? `APP_VERSION=${previousVersion}\n` : "";
   put(`${dir}/.env`, `APP_IMAGE=${previous}\n${versionLine}`);
   // Left by a release made before versions.
@@ -77,7 +87,7 @@ function release({
     .join(delimiter);
   const result = spawnSync(BASH, [`${dir}/release.sh`, version, digest], {
     cwd: dir,
-    env: { ...process.env, PATH: path, FAILING: failing },
+    env: { ...process.env, PATH: path, FAILING: failing, BLOCK: block },
     encoding: "utf8",
   });
   const read = (file: string) =>
@@ -87,6 +97,7 @@ function release({
     env: read(".env"),
     releaseVersion: read("release-version"),
     releaseCommit: read("release-commit"),
+    blockedWhile: read("blocked-while"),
   };
 }
 
@@ -105,6 +116,19 @@ describe.skipIf(WINDOWS && !existsSync(BASH))("release.sh", { timeout: 30_000 },
     const result = release({ failing: "no-such-image" });
     expect(result.env).toContain(`@${RELEASED}`);
     expect(result.releaseCommit).toBeUndefined();
+  });
+
+  it("keeps containers from the server's credentials before it changes the image", () => {
+    const result = release({ failing: "no-such-image" });
+    expect(result.blockedWhile).toBe(`APP_IMAGE=${PREVIOUS}`);
+  });
+
+  it("leaves the running version alone when it cannot do that", () => {
+    const result = release({ failing: "no-such-image", block: "fails" });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("no firewall chain");
+    expect(result.env).toBe(`APP_IMAGE=${PREVIOUS}`);
+    expect(result.releaseVersion).toBeUndefined();
   });
 
   it("goes back to the previous image when the new one cannot start", () => {
@@ -144,5 +168,27 @@ describe.skipIf(WINDOWS && !existsSync(BASH))("release.sh", { timeout: 30_000 },
     expect(result.status).toBe(2);
     expect(result.env).toBe(`APP_IMAGE=${PREVIOUS}`);
     expect(result.releaseVersion).toBeUndefined();
+  });
+});
+
+// A new server downloads its files in server-setup.sh, and a release copies them again.
+describe("the files a server gets", () => {
+  const read = (script: "server-setup" | "push-release") =>
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- one of two fixed names
+    readFileSync(`deploy/${script}.sh`, "utf8");
+  const listed = (text: string) => text.match(/^for file in (.+); do$/m)?.[1]?.split(" ");
+
+  it("are the same from its setup and from a release, and include every script release.sh runs", () => {
+    const files = listed(read("push-release"));
+    expect(listed(read("server-setup"))).toEqual(files);
+    const run = readFileSync("deploy/release.sh", "utf8").matchAll(/^\s*\.\/(\S+\.sh)/gm);
+    expect(files).toEqual(expect.arrayContaining([...run].map(([, name]) => name)));
+  });
+
+  it("are all copied by a release", () => {
+    const text = read("push-release");
+    const copied = text.match(/^scp [^"]*"[^"]*" ((?:.|\\\n)*?) "\$destination/m)?.[1];
+    const names = copied?.split(/[\s\\]+/).map((path) => path.replace("deploy/", ""));
+    expect(names).toEqual(listed(text));
   });
 });

@@ -43,6 +43,13 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE # to listen on ports 80 and 443
+    security_opt:
+      - no-new-privileges:true
     logging: *logging
 
   # Reaches the site through Cloudflare, so no web port has to be open to the internet. It runs only

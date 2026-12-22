@@ -87,3 +87,11 @@ Not chosen:
 - **A second sign-in through Cloudflare Access:** another login for volunteers to manage.
 
 What remains: a disguised bot in the US that goes slowly still sees the login page, where the limit of 10 sign-in attempts a minute applies. A signed-out device abroad cannot sign in. The settings live only in Cloudflare; the operations runbook, section 9, lists them.
+
+## Amendment, 2026-12-22: containers and the server's own access
+
+- **Containers cannot reach Google's metadata address,** except for DNS. Anything that can reach it gets the server's access token, which reads and adds backups. A flaw in one container would otherwise be enough to read them all. Only the backup and restore scripts need the token, and they run outside the containers.
+- **Every release puts the rule in place,** because a running server never repeats its first setup. A release stops, with the running version untouched, if it cannot.
+- **Caddy runs with a read-only filesystem and one privilege,** listening on ports 80 and 443, like the other containers.
+
+Not chosen: blocking the address completely, because Google answers DNS there and the tunnel needs DNS.

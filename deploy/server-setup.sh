@@ -35,13 +35,14 @@ Unattended-Upgrade::Automatic-Reboot-Time "03:30";
 EOF
 
 mkdir -p "$dir"
-for file in compose.yaml Caddyfile backup.sh restore.sh release.sh .env.example; do
+for file in compose.yaml Caddyfile backup.sh restore.sh release.sh block-metadata.sh .env.example; do
   curl -fsSL "$source/$file" -o "$dir/$file"
 done
 chmod +x "$dir"/*.sh
 if [ ! -f "$dir/.env" ]; then
   install -m 600 "$dir/.env.example" "$dir/.env"
 fi
+"$dir/block-metadata.sh"
 echo "$commit" > "$dir/setup-commit"
 
 cat > /etc/systemd/system/mc-fd-dist-backup.service <<EOF
