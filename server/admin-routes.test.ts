@@ -46,8 +46,8 @@ describe("admin and closing routes", () => {
     return response.json().id;
   }
 
-  async function addCard(shiftId: number, overrides: object = {}) {
-    const response = await request("POST", `/api/shifts/${shiftId}/cards`, frontDesk, {
+  async function addCard(shiftId: number, overrides: object = {}, cookie = frontDesk) {
+    const response = await request("POST", `/api/shifts/${shiftId}/cards`, cookie, {
       clientId: crypto.randomUUID(),
       number: 1,
       familySize: 5,
@@ -199,7 +199,7 @@ describe("admin and closing routes", () => {
 
     it("exports the daily recap as a CSV attachment", async () => {
       const shiftId = await openShift("2026-11-02");
-      await addCard(shiftId, { tefapBags: 2 });
+      await addCard(shiftId, { tefapBags: 2 }, admin);
       db.prepare("UPDATE shift SET status = 'closed' WHERE id = ?").run(shiftId);
       const response = await request(
         "GET",
@@ -231,14 +231,14 @@ describe("admin and closing routes", () => {
       const close = (id: number) =>
         db.prepare("UPDATE shift SET status = 'closed' WHERE id = ?").run(id);
       const first = await openShift("2026-11-07");
-      await addCard(first, { tefapBags: 2 });
+      await addCard(first, { tefapBags: 2 }, admin);
       close(first);
       const second = await openShift("2026-11-14");
-      await addCard(second, { tefapBags: 1 });
-      await addCard(second, { number: 2, tefapBags: 3 });
+      await addCard(second, { tefapBags: 1 }, admin);
+      await addCard(second, { number: 2, tefapBags: 3 }, admin);
       close(second);
       const outside = await openShift("2026-12-01");
-      await addCard(outside, { tefapBags: 9 });
+      await addCard(outside, { tefapBags: 9 }, admin);
 
       const response = await request(
         "GET",
@@ -257,7 +257,7 @@ describe("admin and closing routes", () => {
 
     it("exports shift totals as a CSV attachment", async () => {
       const shiftId = await openShift("2026-11-07");
-      await addCard(shiftId, { tefapBags: 2 });
+      await addCard(shiftId, { tefapBags: 2 }, admin);
       const response = await request(
         "GET",
         "/api/admin/reports/shifts.csv?from=2026-11-01&to=2026-11-30",

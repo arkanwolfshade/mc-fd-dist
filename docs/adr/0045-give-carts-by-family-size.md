@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-07
+- **Amended:** 2026-12-22. The server now refuses TEFAP bags set by hand from anyone but an admin, on a new card or a change. Before, any station login could set them through the API. It also refuses a card number changed by Distribution, whose form never offered it.
 
 ## Context
 

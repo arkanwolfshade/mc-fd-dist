@@ -157,6 +157,16 @@ function allowedFields(body: NewCard): NewCard {
   };
 }
 
+// The bags follow the Family's size, and only an admin may set them by hand. See ADR 0045.
+function refuseBags(
+  account: Account,
+  { tefapBags }: Pick<CardChanges, "tefapBags">,
+): Refusal | null {
+  return tefapBags !== undefined && account.role !== "admin"
+    ? { code: 403, error: "Only an admin can set the TEFAP bags" }
+    : null;
+}
+
 // A Door Dash or Helping Hands Family: entered by Distribution, already served, no initials.
 function settlePartner(account: Account, input: NewCard): Refusal | null {
   if (account.role === "front_desk") {
@@ -197,9 +207,11 @@ export function newCardFrom(account: Account, body: NewCard): NewCard | Refusal 
     return { code: 400, error: OTHER_TEXT_RULE };
   }
   const input = allowedFields(body);
-  const refusal = isPartnerMethod(input.arrivalMethod)
-    ? settlePartner(account, input)
-    : settleWalkIn(account, input);
+  const refusal =
+    refuseBags(account, input) ??
+    (isPartnerMethod(input.arrivalMethod)
+      ? settlePartner(account, input)
+      : settleWalkIn(account, input));
   if (refusal) {
     return refusal;
   }
@@ -265,14 +277,27 @@ function refuseByRules(current: Card, changes: CardChanges): Refusal | null {
   return null;
 }
 
-// The rules about who may make which change.
-function refuseByRole(account: Account, current: Card, changes: CardChanges): Refusal | null {
+// The rules about who may change which details.
+function refuseDetails(account: Account, changes: CardChanges): Refusal | null {
   if (changes.loads && account.role === "front_desk") {
     return { code: 403, error: "Only distribution can record weights" };
   }
   // Initials name who took the Family's details, so only the front desk and admins change them.
   if (changes.intakeInitials !== undefined && account.role === "distribution") {
     return { code: 403, error: "Only the front desk can change the intake initials" };
+  }
+  // The front desk gives the number out. Distribution's form leaves it out.
+  if (changes.number !== undefined && account.role === "distribution") {
+    return { code: 403, error: "Only the front desk can change the card number" };
+  }
+  return refuseBags(account, changes);
+}
+
+// The rules about who may make which change.
+function refuseByRole(account: Account, current: Card, changes: CardChanges): Refusal | null {
+  const refusal = refuseDetails(account, changes);
+  if (refusal) {
+    return refusal;
   }
   // Once the Family is called back, Distribution holds the card. See ADR 0024.
   const changesDetails = Object.keys(changes).some((field) => field !== "status");
