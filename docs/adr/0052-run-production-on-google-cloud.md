@@ -62,3 +62,9 @@ The bucket is in the bootstrap, so taking the stack down never removes it. The s
 - Google's alerting charge for metric conditions, $0.35 a month per metric reference plus a small per-point fee, starts no sooner than 2027-09-01. Alerts on uptime metrics are not charged.
 - Behind the tunnel the app sees every request from Caddy, so the sign-in limit counted all users as one address. The setting `CLIENT_IP_HEADER=cf-connecting-ip` makes the app count by the address Cloudflare reports. It is trusted only because the tunnel is the one way in, which Cloudflare's guidance names as a safe setup; the setting must stay empty on any server open to the internet. Cloudflare's documentation does not say outright what it does with a header a client sends. On the live site on 2026-12-21 it refused all 11 such requests (403, error 1000) before they reached the app, and the eleventh plain attempt from one IPv4 address got 429. IPv6 addresses are counted by /64 network, because one connection usually holds a whole one and could otherwise change address to dodge the limit.
 - Amends ADR 0037 (the server stops being a trial) and ADR 0015 (Cloud Storage replaces S3 on Google).
+
+## Amendment, 2026-12-21
+
+- The changes described above as coming later are in: the wait for a shift to end, the alerts and the rebuild script (`deploy/gcp/rebuild.sh`).
+- The rebuild script does less than "Way back" says. It restores a backup file and has no step for a snapshot. It cannot rebuild in another zone by itself: its zone argument only finds the server, and the Deploy, the stack and the bootstrap all fix the zone to `us-west1-b`. Another zone needs a code change and a release; another project needs its own bootstrap and a copy of the backup. The operations runbook, section 9, has the details.
+- The script has not been run against Google yet, so the 45-minute target is untested.

@@ -1,5 +1,5 @@
 # Admin guide
-**Version 1.8.0** · Food bank shift tracker · 2026-12-17 · For food bank staff
+**Version 1.9.0** · Food bank shift tracker · 2026-12-21 · For food bank staff
 
 ---
 
@@ -41,7 +41,7 @@ Station sign-ins are shared, so the app records changes by station, not by perso
   - A day with no shift shows `x`. A shift that is still open leaves its day blank, and is not in the Total row.
   - The **Month** at the top is the month of the **From** date, so choose one month at a time.
 - **Download shift totals (CSV)**: one row per shift, for a spreadsheet. The last column, `cards_deleted`, counts the cards staff deleted.
-- **Download cards (CSV)**: one row per card, including Door Dash and Helping Hands Families and deleted cards, whose `status` is `deleted`. Leave those rows out when adding up Families. Among its columns:
+- **Download cards (CSV)**: one row per card, including Door Dash and Helping Hands Families and deleted cards, whose `status` is `deleted`. Leave those rows out when adding up Families, and rows whose `status` is `left`, for Families who left without food. Among its columns:
   - `cart_1`, `cart_2`, `cart_3`: the weight of each cart, in pounds;
   - `intake_initials`: the initials of the intake operator who typed in the details. Door Dash and Helping Hands cards have none.
 
@@ -69,12 +69,17 @@ Deleting cannot be undone. When in doubt, record the Family as left without food
 ## 4. Accounts
 
 **[SPEC]**
-- **Add account** to make a new sign-in: type a username and a password, choose its role (**Front desk**, **Distribution**, **Wall display** or **Admin**), then tap **Add account**. On a new installation, the first admin sets up the station sign-ins and the wall display this way. <!-- help:accounts -->
+- **Add account** to make a new sign-in: type a username and a password of at least 10 characters, choose its role (**Front desk**, **Distribution**, **Wall display** or **Admin**), then tap **Add account**. On a new installation, the first admin sets up the station sign-ins and the wall display this way. <!-- help:accounts -->
 - **Change password** for any account. Changing a password signs that account out on every device. <!-- help:accounts -->
 - **Turn off** an account that has been used, such as the sign-in of a lost tablet. It is signed out on every device at once, and it can't sign in until you tap **Turn on**. Its name stays in **Recent activity**. <!-- help:accounts -->
 - **Remove** an account that was added by mistake and never used. You cannot turn off or remove yourself. <!-- help:accounts -->
 
 ![Accounts](../images/admin-accounts.png)
+
+**[SPEC]**
+- The wall display stays signed in for 90 days, then shows the sign-in screen. Sign it in again with a keyboard and its password.
+- To sign it out, for example before the device is used for something else, tap the small **Sign out** in its bottom left corner, then **Yes, sign out**. If it says **Could not sign out. Try again.**, it is still signed in.
+- A wall display's account shows **Remove**, not **Turn off**, because it never changes anything. Removing it signs the display out.
 
 **[NOTE]**
 Stations can share one sign-in, or each tablet can have its own, such as **front-desk-1** and **front-desk-2**. With one each, a lost tablet is turned off without signing out the others.

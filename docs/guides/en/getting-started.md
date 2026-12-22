@@ -1,5 +1,5 @@
 # Getting started
-**Version 1.7.0** · Food bank shift tracker · 2026-12-08 · For volunteers and staff
+**Version 1.8.0** · Food bank shift tracker · 2026-12-21 · For volunteers and staff
 
 ---
 
@@ -15,7 +15,7 @@ Read `[NOTE]` only if the reason behind a step is needed.
 
 **[SPEC]**
 - The app replaces the two paper sheets: the front desk sheet and the distribution sheet.
-- Each station uses its own device: one at the front desk, one at distribution.
+- Each station uses its own device. The front desk can use several at once.
 - A Family's details are entered once, at the front desk. Distribution sees them straight away.
 - Door Dash and Helping Hands Families are entered by distribution at the end of the shift.
 - Totals for the shift are worked out for you. Nobody adds up pages by hand.
@@ -51,8 +51,8 @@ Keep the station passwords to yourselves. If a password is shared outside the fo
 
 **[BUG] The sign-in screen appears in the middle of a shift**
 Symptom: The station shows the sign-in screen instead of the cards.
-Cause: Staff changed that station's password, or the sign-in expired.
-Fix: Ask staff for the current password and sign in again. Anything typed while signed out is kept on the device and sent once you sign in.
+Cause: Staff changed that station's password or turned its sign-in off, someone tapped **Sign out**, or the sign-in expired.
+Fix: Ask staff for the current password and sign in again with the same username. Saved entries still **waiting to send** are kept on the device and sent once you do. A card you were still typing is not kept, so type it again.
 
 ---
 
@@ -87,7 +87,7 @@ Fix: Ask staff for the current password and sign in again. Anything typed while 
 ![The front desk during a Wi-Fi dropout](../images/front-desk-offline.png)
 
 **[NOTE]**
-Opening or closing a shift, and signing out, need a connection. The app tells you if you try one of them during a dropout.
+Opening or closing a shift, removing a returned weight, and signing out need a connection. The app tells you if you try one of them during a dropout.
 
 **[BUG] The connection is down for a long time**
 Symptom: **Connection lost** stays on screen for more than a few minutes.
@@ -102,7 +102,7 @@ Fix: Tell staff. If they say so, switch to the paper sheets for the rest of the 
 - Before you sign in, tap **Help** on the sign-in screen to read this guide. **Back to sign in** returns you.
 - Once signed in, tap **Help** at the top of the screen to read the guide for your station.
 - Tap a round **?** button on a screen for a short note about what is beside it. Tap **Close** to go back. Nothing you have typed is lost.
-- The guides work without a connection.
+- The guides work without a connection. A picture this device has not shown before may be replaced by its description.
 - **Help** is also where you choose light or dark colors, under **Colors on this device**. **Same as this device** follows the device's own setting. Turn on **Color-blind friendly colors** to see blue instead of green and orange instead of red. Both choices are kept on that device only.
 - At the bottom of **Help**, **About** shows which release is running and links to the project's pages. If it says **This screen is older than the server**, reload the page.
 - **Report a problem** in **About** opens a public page. Never write anything about a Family there.

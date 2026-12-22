@@ -1,5 +1,5 @@
 # Front desk guide
-**Version 1.8.0** · Food bank shift tracker · 2026-12-17 · For front desk volunteers
+**Version 1.9.0** · Food bank shift tracker · 2026-12-21 · For front desk volunteers
 
 ---
 
@@ -74,7 +74,7 @@ Cause: Only one shift can be open at a time. Yesterday's had a Family still wait
 Fix: Ask distribution or staff to finish yesterday's cards and close it. **Open today's shift** then appears.
 
 **[BUG] The card says to type the number from the stack**
-Symptom: A message says **Type the card number from the stack: this station is offline.** and **Save card** is refused until **Card #** is filled in.
+Symptom: The top of the form says **Offline: type the number from the card stack below.** and **Save card** does not save until **Card #** is filled in.
 Cause: The station has lost its connection, so the server cannot give the card a number.
 Fix: Take the next card from the stack, type its number in **Card #**, then **Save card**. The card is sent when the connection returns.
 
@@ -106,7 +106,7 @@ Fix: Empty **Card #** and **Save card** again, so the server gives the next numb
 
 **[SPEC]**
 - Something wrong on a card you have not called back yet? Tap **Correct details** on it. You can change the card number, the intake operator's initials, the Family size, the location or transport, Senior Box, Cheese and **Other**. Then tap **Save correction**.
-- Once you call a card back, **Correct details** goes from it, and distribution corrects it instead. Distribution can't change the card number or the initials. To fix either, tap **Undo call back**, correct the card, then call it back again.
+- Once you call a card back, **Correct details** goes from it, and distribution corrects it instead. Distribution can't change the card number or the initials. To fix either, tap **Undo call back**, correct the card, then call it back again. If distribution has already confirmed the card, ask them to tap **Undo confirm** first.
 
 **[SPEC]**
 Each card shows where it is:

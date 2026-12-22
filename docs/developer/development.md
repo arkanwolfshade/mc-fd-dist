@@ -1,5 +1,5 @@
 # Development
-**Version 1.23.0** · mc-fd-dist · 2026-12-20 · For developers
+**Version 1.24.0** · mc-fd-dist · 2026-12-21 · For developers
 
 ---
 
@@ -129,7 +129,7 @@ The `quality` job uploads coverage to Codacy:
 **[SPEC]**
 Dependabot (`.github/dependabot.yml`) covers these dependencies:
 
-- Weekly, Sunday 03:00 Phoenix time, so no pull request arrives during a shift. It checks npm (`/`), the Dockerfile (`/`, which pins Chainguard's two node images by digest, ADR 0027), `deploy/compose.yaml` (`/deploy`, the Caddy and aws-cli images, which are pinned by version and digest, ADR 0029) and GitHub Actions (`/`).
+- Weekly, Sunday 03:00 Phoenix time, so no pull request arrives during a shift. It checks npm (`/`), the Dockerfile (`/`, which pins Chainguard's two node images by digest, ADR 0027), `deploy/compose.yaml` (`/deploy`, the Caddy, cloudflared and aws-cli images, which are pinned by version and digest, ADR 0029) and GitHub Actions (`/`).
 - Minor and patch updates are one pull request per ecosystem. A major update is its own pull request. Titles are `chore(deps): ...`, or `ci: ...` for Actions.
 - Dependabot rewrites a pinned action's commit and the version in the comment on the same line, so keep that comment on the `uses:` line.
 - It cannot update the gitleaks image digest in `ci.yml`, the ZAP digest in `deploy/dast.sh` or the CloudFormation templates. Bump those by hand.
@@ -151,7 +151,7 @@ How Dependabot's pull requests are merged (`.github/workflows/dependabot-auto-me
 Dependabot moves the two `cgr.dev` digests in the Dockerfile together, in one pull request (first seen in #28). The `container` job fails if the final image's Node major is not the one in `package.json`'s `engines`. The build stage's major is not checked directly.
 
 **[SPEC]**
-Codacy analyses every pull request and reads `.codacy.yaml` from the default branch. Each exclusion there says why. Its gate fails a pull request only for a new issue, not for an old one that gets worse.
+Codacy analyzes every pull request and reads `.codacy.yaml` from the default branch. Each exclusion there says why. Its gate fails a pull request only for a new issue, not for an old one that gets worse.
 
 **[SPEC]**
 Codacy runs Lizard with three of its twelve rules on: a function with a complexity of 10 or more (Minor), a file of 500 lines of code or more (Medium), and a function with 8 parameters or more (Medium). They are set in the coding standard "Copy of Default coding standard" (organization Policies, then Coding standards), which only this repository uses; the repository's Code patterns page shows them but cannot change them. Until 2026-12-20 all twelve were off, which is why Codacy had reported no long or complex function, not even one of 286 lines. None of Lizard's function-length rules is on, so Oxlint is what limits a function's length (below).
@@ -166,10 +166,10 @@ Whether Codacy counts a change to a function that already has a complexity of 10
 The Deploy workflow (`.github/workflows/deploy.yml`) is started by the Release workflow after it publishes, or by hand with a version and a `target`. It is not part of CI. Section 4 of `docs/developer/operations.md` describes using it. It does this (ADR 0037):
 
 - The `verify` job checks the release with `gh release verify` and the image's build attestation (which must come from `ci.yml` on `main`, for the commit the release's tag names), and takes the image's digest from the release's `image.txt`. It needs no approval and no cloud credentials.
-- Then only the chosen target's job runs. `target` defaults to `gcp` (since 2026-11-30), and the Release workflow's deploy always uses that default, so an automatic deploy goes to the Google Cloud trial. Production is deployed by hand with `aws`. Each target's job has its own GitHub environment, so a reviewer must approve it, and its own concurrency group.
+- Then only the chosen target's job runs. `target` defaults to `gcp` (since 2026-11-30), and the Release workflow's deploy always uses that default, so an automatic deploy goes to the Google Cloud server, which is production (ADR 0052). `aws` has no server to deploy to until its stack is rebuilt (ADR 0048). Each target's job has its own GitHub environment, so a reviewer must approve it, and its own concurrency group.
 - The `aws` job runs in the `aws` environment. It waits for a window outside shift hours, and fails at once if the window is more than 340 minutes away (ADR 0022). It then checks out the release's own commit, so the release's scripts and templates do the deploy, applies the stack, and releases the image on the server through `deploy/push-release.sh`.
 - The `gcp` job deploys to the Google Cloud server (section 9 of `docs/developer/operations.md`). It runs in the `gcp-trial` environment, signs in through workload identity with no stored key, applies `deploy/gcp/stack` through Infrastructure Manager, and releases through Google's Identity-Aware Proxy. Like the `aws` job it waits for a running shift to end before it signs in (the same limit applies: an approval more than 340 minutes before the window opens fails at once), and `force` skips the wait.
-- `tools/deploy-workflow.test.ts` checks these rules: one job per target, each with its own environment and queue, the default of `gcp`, the shift guard on `aws` only, and keyless sign-in on `gcp`.
+- `tools/deploy-workflow.test.ts` checks these rules: one job per target, each with its own environment and queue, the default of `gcp`, the shift guard on both, and keyless sign-in on `gcp`.
 
 **[SPEC]**
 The Release workflow (`.github/workflows/release.yml`) is run by hand from `main` (ADR 0029):
@@ -221,7 +221,7 @@ Fix: Run `npx husky`, then check that `git config core.hooksPath` prints `.husky
 **[BUG] `npm ci` fails on Windows while building better-sqlite3**
 Symptom: `npm ci` ends with `gyp ERR! find VS` and `node-gyp rebuild` failing for `better-sqlite3`, and leaves `node_modules` empty.
 Cause: npm runs `node-gyp rebuild` for the package because it has a `binding.gyp`, and that needs Visual Studio's C++ tools. The package already contains prebuilt binaries for Windows, macOS and Linux, so the build is not needed.
-Fix: Run `npm ci --ignore-scripts`, which installs everything and uses the prebuilt binary. CI and the container build compile it on Linux, where the compiler is present.
+Fix: Run `npm ci --ignore-scripts`, which installs everything and uses the prebuilt binary. CI and the container build use the prebuilt binary too.
 
 **[BUG] A new shell script fails in CI with exit code 126**
 Symptom: CI reports exit code 126 when running a script in `deploy/`.

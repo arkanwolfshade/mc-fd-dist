@@ -14,7 +14,7 @@ Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md). Issues u
 
 `npm install` sets up hooks with husky:
 
-- **Before each commit:** formats and lints the staged files, then scans the staged changes for secrets with [gitleaks](https://github.com/gitleaks/gitleaks).
+- **Before each commit:** formats and lints the staged files, runs the unit tests with the coverage floor, then scans the staged changes for secrets with [gitleaks](https://github.com/gitleaks/gitleaks).
 - **Before each push:** runs the type checks and unit tests.
 
 Check that the hooks are installed with `git config core.hooksPath`, which should print `.husky/_`. If it prints nothing, run `npx husky`. Until then git runs no hooks at all, so a failing test or a formatting error is only found by CI.
@@ -41,7 +41,7 @@ Merge pull requests with **Squash and merge**. GitHub signs that commit, but not
 - Write a failing test before changing behavior, and watch it fail for the expected reason.
 - Before each commit, run `npm run format:check`, `npm run lint`, `npm run typecheck` and `npm run test:coverage`. Run `npm run test:e2e` too when a change affects the screens. `npm run format` fixes formatting.
 - Add an end-to-end test for anything a person does across stations or screens. Unit tests cannot catch a browser refusing a form or a station missing an update.
-- CI runs these on every push, along with the security scans listed in [ADR 0016](docs/adr/0016-code-health-checks.md). A finding blocks the build. If a rule truly does not apply, turn it off where it applies and say why, rather than ignoring it.
+- CI runs these on every pull request and every push to `main`, along with the security scans listed in [ADR 0016](docs/adr/0016-code-health-checks.md). A finding blocks the build. If a rule truly does not apply, turn it off where it applies and say why, rather than ignoring it.
 - Pin any new GitHub Action or scanner image to a full commit or digest, with the version in a comment.
 
 ## Releases

@@ -7,7 +7,7 @@
 [![Codacy grade](https://app.codacy.com/project/badge/Grade/65201efe5dfe4e299d5d29c519ae6422)](https://app.codacy.com/gh/arkanwolfshade/mc-fd-dist/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
 [![Codacy coverage](https://app.codacy.com/project/badge/Coverage/65201efe5dfe4e299d5d29c519ae6422)](https://app.codacy.com/gh/arkanwolfshade/mc-fd-dist/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_coverage)
 
-Distribution tracker for a food bank. It replaces the printed front-desk and distribution sheets with a web app that shares one live record between the two stations, stores it permanently, and produces reports.The project is in early development and is not yet in use.
+Distribution tracker for a food bank. It replaces the printed front-desk and distribution sheets with a web app that shares one live record between the two stations, stores it permanently, and produces reports. It runs at `https://mc.wolfshade.org` ([ADR 0052](docs/adr/0052-run-production-on-google-cloud.md)), but is not yet used for real shifts.
 
 ## Documentation
 
@@ -86,6 +86,8 @@ The server reads these environment variables:
 | `CLIENT_DIR` | `dist/client` | Location of the built client |
 | `TIME_ZONE` | `America/Phoenix` | The food bank's time zone, used to close old shifts overnight |
 | `TRUST_PROXY` | `false` | Set to `true` behind the HTTPS proxy, so that login limits see the real client address |
+| `CLIENT_IP_HEADER` | none | Request header that login limits read the client address from. Set it only behind a proxy that always writes it, such as the Cloudflare Tunnel |
+| `APP_VERSION`, `APP_COMMIT` | none | The release and commit shown in **About** and `/api/health`. The deploy and the image set them |
 
 ## License
 

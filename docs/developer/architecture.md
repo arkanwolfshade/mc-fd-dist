@@ -1,5 +1,5 @@
 # Architecture
-**Version 1.16.0** · mc-fd-dist · 2026-12-20 · For developers
+**Version 1.17.0** · mc-fd-dist · 2026-12-21 · For developers
 
 ---
 
@@ -28,7 +28,7 @@ Read `[NOTE]` only if the reasoning behind a design is needed; the ADRs in `docs
 | Hosting | Docker Compose behind Caddy, on a Google Compute Engine server behind a Cloudflare Tunnel (ADRs 0037 and 0052); the AWS Lightsail target is torn down and its templates kept (ADR 0048) | `deploy/`, `deploy/aws/`, `deploy/gcp/` |
 
 **[NOTE]**
-The app replaces two paper sheets, MC-FD and MC-Dist. The design favours one small server that a single maintainer can understand completely over anything distributed. See ADRs 0004 to 0006.
+The app replaces two paper sheets, MC-FD and MC-Dist. The design favors one small server that a single maintainer can understand completely over anything distributed. See ADRs 0004 to 0006.
 
 ---
 
@@ -50,7 +50,7 @@ Each server module and what it is responsible for:
 | `rules.ts` | TEFAP bags, cart count, which sizes get extras, intake initials pattern, arrival and partner methods, allowed status changes by role |
 | `summary.ts` | `shiftSummary`, the one calculation of shift totals (ADR 0012) |
 | `shift-closing.ts` | Closing shifts by hand and automatically overnight (ADR 0013) |
-| `audit.ts`, `csv.ts` | Activity log and spreadsheet-safe CSV |
+| `audit.ts`, `csv.ts`, `recap.ts` | Activity log, spreadsheet-safe CSV, and the Daily Numbers Recap export |
 | `backup.ts`, `cli/` | Verified backup and restore, and account creation |
 | `db.ts` | Opens the database and applies migrations in order |
 
@@ -77,6 +77,7 @@ Decision logic lives in plain `.ts` files with unit tests, and the `.tsx` screen
 | `useCardForm.ts` | What the New card form does: what is typed, saving it, and bringing the details back if a save fails |
 | `Distribution.tsx`, `Batches.tsx`, `CardActions.tsx` | Distribution's screen, partner Families and returned items, and the parts and buttons the stations share |
 | `Summary.tsx`, `Admin.tsx`, `Login.tsx`, `Help.tsx`, `HelpPopout.tsx` | Shift totals, the admin screen, sign-in, the guides in the Help tab, and the help popouts |
+| `Controls.tsx`, `scheme.ts`, `help-topics.ts` | Shared accessible controls, the light or dark and color-blind friendly choices, and the list of help popouts |
 | `About.tsx`, `version.ts` | About at the foot of Help: the release and build, when a screen is older than the server, and the links. The wall display shows the same version in a corner |
 
 **[SPEC]**
@@ -85,7 +86,8 @@ The tools in `tools/` run in CI, in the Deploy workflow or at build time:
 | File | Responsibility |
 |---|---|
 | `deploy-checks.ts`, `deploy-window.ts` | The Deploy workflow's wait for a window outside shift hours (ADR 0022), and the shift times it uses |
-| `check-change-set.ts` | Refuses a release whose stack change replaces or removes a resource |
+| `release-checks.ts`, `release-version.ts` | The Release and Deploy workflows' checks of a version and an image's name (ADR 0029) |
+| `check-change-set.ts` | AWS only: refuses a release whose stack change replaces or removes a resource |
 | `check-docs.ts`, `hads.ts`, `links.ts` | `npm run docs:check`: HADS format, links and pictures |
 | `guides.ts`, `vite-guides.ts`, `guides-pdf.ts` | Turn the volunteer guides into the Help tab's HTML, the help popouts and the printable PDFs |
 | `check-licenses.ts`, `licenses.ts`, `vite-notices.ts` | The license allowlist and `third-party-notices.txt` (ADR 0026) |
@@ -99,7 +101,7 @@ The tables and what each holds:
 
 | Table | Holds |
 |---|---|
-| `account` | Username, Argon2 hash, role (`front_desk`, `distribution`, `admin`) |
+| `account` | Username, Argon2 hash, role (`front_desk`, `distribution`, `admin`, `display`), whether it is turned off |
 | `session` | Hash of the session token, account, expiry |
 | `shift` | Date (unique), status (`open`, `closed`; at most one open, and closed only with no card waiting, ADR 0040), whether it was reopened |
 | `card` | Shift, number (unique per shift), family size, arrival method (including `DD` and `HH` for partner Families, and `Other`, described in other, ADR 0046), senior box, cheese, other, TEFAP bags and override, status, up to three cart weights (`load_1` to `load_3`, one per cart the Family's size gives, ADR 0045), extras added and note (unused since extras stopped being recorded, ADR 0023), intake initials, call order (`called_order`, ADR 0032), revision, client ID |
@@ -132,7 +134,7 @@ The tables and what each holds:
 
 ---
 
-## 6. Offline behaviour
+## 6. Offline behavior
 
 **[SPEC]**
 - The service worker keeps the app's own files for offline use. It never handles `/api`.
@@ -169,7 +171,7 @@ ADR 0014 records the reasoning and the trade-offs, including what is lost if a d
 ## 8. Known limits
 
 **[?]**
-- Phone and tablet layouts, tap-target and text sizes, and offline reloads are checked in emulated iPhone, iPad and Android profiles (ADR 0031). Install and offline behaviour on real iPhones, iPads and Android devices has not been tested, and the two offline tests that need a closed WebSocket do not run on WebKit.
+- Phone and tablet layouts, tap-target and text sizes, and offline reloads are checked in emulated iPhone, iPad and Android profiles (ADR 0031). Install and offline behavior on real iPhones, iPads and Android devices has not been tested, and the two offline tests that need a closed WebSocket do not run on WebKit.
 - Guide pictures are saved on a device only once seen. Offline before that, a station shows each picture's description instead.
-- The $5 server (0.5 GB) has been measured only in CI: the app used about 45 MB and Caddy about 11 MB. Docker and Ubuntu were not measured, and nothing has been load-tested.
+- Memory use has been measured only in CI, not on the Google server (an e2-micro): the app used about 45 MB and Caddy about 11 MB. Docker and Ubuntu were not measured, and nothing has been load-tested.
 - Two tabs signed in as the same station on one device would each keep their own queue and overwrite each other's saved copy.

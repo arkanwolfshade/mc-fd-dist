@@ -171,7 +171,7 @@ function startingTheShift(scene: Scene): Step[] {
   return [
     {
       station: frontDesk,
-      say: "This walkthrough follows one whole shift with made-up data. The left window is the front desk and the right window is distribution, as if on two separate devices.",
+      say: "This walkthrough follows one whole shift with made-up data. The front desk and distribution each have their own screen, as if on two separate devices.",
     },
     signIn(frontDesk, "front-desk", stationSignIn),
     signIn(distribution, "distribution", stationSignIn),
@@ -200,6 +200,24 @@ function frontDeskEntersFamilies(scene: Scene): Step[] {
     },
     {
       station: frontDesk,
+      say: "Each ? opens a few lines of help about that part of the screen. This one says whose initials to enter.",
+      target: () => fd.getByRole("button", { name: "Help: Whose initials to enter" }),
+      act: async () => {
+        await fd.getByRole("button", { name: "Help: Whose initials to enter" }).click();
+        const help = fd.getByRole("dialog", { name: "Whose initials to enter" });
+        await expect(help).toBeVisible();
+        await pause(STEP_MS);
+        await help.getByRole("button", { name: "Close" }).click();
+      },
+    },
+    {
+      station: frontDesk,
+      say: "Intake operator records who types a Family's details in at the intake computer, by their initials only. It is required. AB is new this shift, so it is typed.",
+      target: () => infoFrom,
+      act: () => type(fd.getByLabel("New initials"), "AB"),
+    },
+    {
+      station: frontDesk,
       say: "A Family of 5 arrives. TEFAP bags are worked out from the size: 1 to 4 people get 1 bag, 5 to 8 get 2, and 9 or more get 3.",
       target: () => fd.getByLabel("# in Family"),
       act: () => type(fd.getByLabel("# in Family"), "5"),
@@ -224,12 +242,6 @@ function frontDeskEntersFamilies(scene: Scene): Step[] {
       say: "Other is for anything distribution should know. It will stand out on their card as a note from the front desk.",
       target: () => fd.getByLabel("Other"),
       act: () => type(fd.getByLabel("Other"), "Needs help carrying to the car"),
-    },
-    {
-      station: frontDesk,
-      say: "Intake operator records who typed these details in at the intake computer, by their initials only. It is required. AB is new this shift, so it is typed.",
-      target: () => infoFrom,
-      act: () => type(fd.getByLabel("New initials"), "AB"),
     },
     {
       station: frontDesk,
@@ -425,7 +437,7 @@ function correctionAndStop(scene: Scene): Step[] {
     },
     {
       station: distribution,
-      say: "Card 3 is a Family of 6, so its Give list also reminds Distribution of extra meat, deli or bakery. There is nothing to tick.",
+      say: "Card 3 is a Family of 6, so its Give list also reminds distribution of extra meat, deli or bakery. There is nothing to tick.",
       target: () => queueCard(3).locator(".give"),
     },
     {
@@ -448,7 +460,7 @@ function adminRemovesDuplicate(scene: Scene): Step[] {
     signIn(
       admin,
       "pat",
-      "Staff have their own admin sign-in. An admin window opens over the front desk to remove the duplicate card 4.",
+      "Staff have their own admin sign-in. Here an admin signs in to remove the duplicate card 4.",
     ),
     {
       station: admin,
@@ -560,7 +572,7 @@ function partnerFamilies(scene: Scene): Step[] {
   return [
     {
       station: distribution,
-      say: "At the end of the shift, distribution opens End of shift and enters each Door Dash and Helping Hands Family as a card, from the same card stack. This one came through Door Dash.",
+      say: "At the end of the shift, distribution opens End of shift and enters each Door Dash and Helping Hands Family as a card. This one came through Door Dash.",
       target: () => partners,
       act: async () => {
         await partners.locator("summary").click();
@@ -569,33 +581,31 @@ function partnerFamilies(scene: Scene): Step[] {
     },
     {
       station: distribution,
-      say: "Door Dash Families get no Senior Box, so choosing Door Dash turns that button off. This Family of 4 has card 50 and one cart.",
+      say: "Door Dash Families get no Senior Box, so choosing Door Dash turns that button off. This Family of 4 has one cart. Card # stays blank, so the server gives the next number.",
       target: () => partners.getByRole("button", { name: "Senior Box" }),
       act: async () => {
-        await type(partners.getByLabel("Card #"), "50");
         await type(partners.getByLabel("# in Family"), "4");
         await type(partners.getByLabel("Cart 1 (lb)"), "40");
         await partners.getByRole("button", { name: "Add partner Family" }).click();
-        await expect(partnerRow(50)).toBeVisible();
+        await expect(partnerRow(6)).toBeVisible();
       },
     },
     {
       station: distribution,
-      say: "A Helping Hands Family of 6 has card 51, two TEFAP bags and one cart.",
+      say: "A Helping Hands Family of 6 has two TEFAP bags and one cart.",
       target: () => partners.getByRole("button", { name: "Add partner Family" }),
       act: async () => {
         await partners.getByRole("button", { name: "Helping Hands", exact: true }).click();
-        await type(partners.getByLabel("Card #"), "51");
         await type(partners.getByLabel("# in Family"), "6");
         await type(partners.getByLabel("Cart 1 (lb)"), "35");
         await partners.getByRole("button", { name: "Add partner Family" }).click();
-        await expect(partnerRow(51)).toBeVisible();
+        await expect(partnerRow(7)).toBeVisible();
       },
     },
     {
       station: distribution,
-      say: "Both partner Families are listed here. They never pass the front desk, so they stay off its list.",
-      target: () => partnerRow(51),
+      say: "Both partner Families are listed here, as cards 6 and 7. They never pass the front desk, so they stay off its list.",
+      target: () => partnerRow(7),
     },
   ];
 }
@@ -606,7 +616,7 @@ function liveTotals(scene: Scene): Step[] {
   return [
     {
       station: frontDesk,
-      say: "Nobody adds up pages by hand any more. Both stations can open the same live totals at any time.",
+      say: "Nobody adds up pages by hand anymore. Both stations can open the same live totals at any time.",
       target: () => fd.getByRole("button", { name: "Totals", exact: true }),
       act: async () => {
         await fd.getByRole("button", { name: "Totals", exact: true }).click();
@@ -706,7 +716,7 @@ function adminScreen(scene: Scene): Step[] {
   return [
     {
       station: admin,
-      say: "The Admin screen gives totals over any range of dates. Show totals lists each shift, and a closed shift can be reopened to correct it.",
+      say: "The Admin screen lists this month's shifts and their totals. Show totals does the same for any range of dates. A closed shift can be reopened to correct it.",
       act: async () => {
         await adm.getByRole("button", { name: "Admin", exact: true }).click();
         await reports.getByRole("button", { name: "Show totals" }).click();
@@ -716,8 +726,8 @@ function adminScreen(scene: Scene): Step[] {
     },
     {
       station: admin,
-      say: "Two downloads open in a spreadsheet: one row per shift, or one row per card with its carts and intake initials.",
-      target: () => reports.getByRole("link", { name: "Download cards (CSV)" }),
+      say: "Three downloads open in a spreadsheet: a daily recap laid out like the Daily Numbers Recap sheet, one row per shift, or one row per card.",
+      target: () => reports.getByRole("link", { name: "Download daily recap (CSV)" }),
     },
     {
       station: admin,
@@ -931,10 +941,13 @@ async function run(
   for (const station of stations) {
     await showCaption(station.page, {
       title: `END OF WALKTHROUGH · ${station.name}`,
-      text: VIDEO_DIR ? "The recording is being saved." : "Close any window to finish.",
+      text: VIDEO_DIR
+        ? "That was one whole shift, from opening to closing."
+        : "Close any window to finish.",
       acting: false,
     });
   }
+  if (VIDEO_DIR) await pause(STEP_MS);
 }
 
 // Closes each window so that its video is written, then names the files by station.
