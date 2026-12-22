@@ -1,5 +1,5 @@
 # Operations runbook
-**Version 1.23.0** · mc-fd-dist · 2026-12-22 · For the maintainer and the staff owner
+**Version 1.24.0** · mc-fd-dist · 2026-12-22 · For the maintainer and the staff owner
 
 ---
 
@@ -350,6 +350,16 @@ The Cloudflare Tunnel, made once by hand in the Cloudflare dashboard (ADR 0052):
 1. Create a tunnel named `mc-fd-dist` and a public hostname `mc.wolfshade.org` that points to `http://caddy:80`. Cloudflare creates the DNS record.
 2. Put the tunnel's token in `/opt/mc-fd-dist/.env` as `TUNNEL_TOKEN`, with `COMPOSE_PROFILES=tunnel`, `SITE_ADDRESS=:80` and `CLIENT_IP_HEADER=cf-connecting-ip`. `rebuild.sh ... prepare` does this. The `cloudflared` container then runs beside Caddy, with a read-only filesystem and no extra privileges.
 3. The stack's firewall rules open no web port: only Google's health checks (port 80) and IAP SSH remain.
+
+**[SPEC]**
+Containers cannot reach `169.254.169.254`, the address that gives out the server's own Google access, except for DNS (port 53). `deploy/block-metadata.sh` adds the rule and a service, `mc-fd-dist-block-metadata`, that puts it back whenever Docker starts. Each release runs it again. Backups and restores ask from the server itself, so they still work.
+- To check it: `sudo iptables -S DOCKER-USER` lists one rule with that address, and `sudo docker compose exec app node -e 'fetch("http://169.254.169.254/").catch((e) => console.log(e.cause.code))'` prints `ECONNREFUSED`.
+- For a moment while Docker starts, a container may run before the rule is back.
+
+**[BUG] A release stops at `block-metadata.sh`**
+Symptom: The Deploy fails before the backup, and the site stays on the version it had.
+Cause: Docker's `DOCKER-USER` firewall chain is missing, for example because Docker was set to use nftables.
+Fix: Run `sudo systemctl status mc-fd-dist-block-metadata.service` on the server and correct the cause. Do not remove the step to get past it: tell the developer.
 
 **[NOTE]**
 - The token must never reach the repository, a chat or a command line. If it leaks, roll it in the Cloudflare dashboard and write the new one to `.env`.
