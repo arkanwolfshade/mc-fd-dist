@@ -255,7 +255,7 @@ export function Display(props: { onSignedOut: () => void }) {
       {screen === "queue" && (
         <div class="wall-groups" ref={groups}>
           <Group title="Confirmed" hint="Being packed" group={view.confirmed} />
-          <Group title="Called" hint="On their way" group={view.called} />
+          <Group title="Called back" hint="Not yet confirmed" group={view.called} />
         </div>
       )}
       {screen === "offline" && (

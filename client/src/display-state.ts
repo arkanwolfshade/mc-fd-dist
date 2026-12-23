@@ -65,7 +65,7 @@ export interface QueueGroup {
 export interface QueueView {
   // Being packed now.
   confirmed: QueueGroup;
-  // On their way.
+  // Called back, not yet confirmed.
   called: QueueGroup;
 }
 

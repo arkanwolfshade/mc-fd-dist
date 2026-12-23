@@ -4,11 +4,13 @@ import { addCard, callBack, cardRow, expect, openShift, queueCard, test } from "
 // The wall display in the distribution room. See ADR 0033.
 test.use({ withDisplay: true });
 
-function group(wall: Page, name: "Confirmed" | "Called"): Locator {
-  return wall.locator("section.wall-group").filter({ hasText: name });
+function group(wall: Page, name: "Confirmed" | "Called back"): Locator {
+  // By the start of the heading: the hint of one group holds the name of the other.
+  const heading = wall.getByRole("heading", { level: 2, name: new RegExp(`^${name} `) });
+  return wall.locator("section.wall-group").filter({ has: heading });
 }
 
-function numbers(wall: Page, name: "Confirmed" | "Called"): Locator {
+function numbers(wall: Page, name: "Confirmed" | "Called back"): Locator {
   return group(wall, name).locator(".ticket");
 }
 
@@ -39,12 +41,13 @@ test("the wall lists the queue in the order families were called, confirmed apar
   for (const number of [3, 1, 2]) {
     await frontDesk.getByRole("button", { name: `Call back card ${number}`, exact: true }).click();
   }
-  await expect(numbers(wall, "Called")).toHaveText(["3", "1", "2"]);
+  await expect(numbers(wall, "Called back")).toHaveText(["3", "1", "2"]);
   await expect(numbers(wall, "Confirmed")).toHaveCount(0);
+  await expect(group(wall, "Called back")).toContainText("Not yet confirmed");
 
   await queueCard(distribution, 3).getByRole("button", { name: "Confirm card 3" }).click();
   await expect(numbers(wall, "Confirmed")).toHaveText(["3"]);
-  await expect(numbers(wall, "Called")).toHaveText(["1", "2"]);
+  await expect(numbers(wall, "Called back")).toHaveText(["1", "2"]);
 
   // What a volunteer needs to stage the carts, and nothing that says who the Family is.
   const first = wall
@@ -67,7 +70,7 @@ test("the wall drops a card an admin deletes", async ({ signIn }) => {
   await openShift(frontDesk);
   await addCard(frontDesk, { familySize: 4, method: "East" });
   await callBack(frontDesk);
-  await expect(numbers(wall, "Called")).toHaveText(["1"]);
+  await expect(numbers(wall, "Called back")).toHaveText(["1"]);
 
   await cardRow(admin, 1).getByRole("button", { name: "Delete" }).click();
   await cardRow(admin, 1).getByRole("button", { name: "Yes, delete" }).click();
@@ -115,18 +118,18 @@ test("the wall gives its last place to a count of those further back", async ({
 
   // Read the list only once the wall has heard of every family, so a slow update is not
   // mistaken for a missing one.
-  await expect(group(wall, "Called")).toContainText(`Called (${CALLED})`);
+  await expect(group(wall, "Called back")).toContainText(`Called back (${CALLED})`);
 
   const more = wall.locator(".wall-more");
   await expect(more).toHaveText(/^\+\d+ more waiting$/);
   const hidden = Number((await more.innerText()).match(/\d+/)?.[0]);
-  const shown = await numbers(wall, "Called").allInnerTexts();
+  const shown = await numbers(wall, "Called back").allInnerTexts();
 
   // The front of the queue is what shows, in order, with nobody lost.
   expect(shown.length).toBeGreaterThan(3);
   expect(shown).toEqual(shown.map((_, index) => String(index + 1)));
   expect(shown.length + hidden).toBe(CALLED);
-  await expect(group(wall, "Called")).toContainText(`Called (${CALLED})`);
+  await expect(group(wall, "Called back")).toContainText(`Called back (${CALLED})`);
 });
 
 test("the wall hides the queue when it cannot be trusted, and shows it again when the connection returns", async ({
@@ -137,12 +140,12 @@ test("the wall hides the queue when it cannot be trusted, and shows it again whe
   await openShift(frontDesk);
   await addCard(frontDesk, { familySize: 2, method: "Walk" });
   await frontDesk.getByRole("button", { name: "Call back card 1", exact: true }).click();
-  await expect(numbers(wall, "Called")).toHaveText(["1"]);
+  await expect(numbers(wall, "Called back")).toHaveText(["1"]);
 
   // The wall reloads every 30 seconds. With that failing, it is forgiven for 20 seconds more.
   await wall.route("**/api/display*", (route) => route.abort());
   await wall.clock.fastForward(31_000);
-  await expect(numbers(wall, "Called")).toHaveText(["1"]);
+  await expect(numbers(wall, "Called back")).toHaveText(["1"]);
   await wall.clock.fastForward(21_000);
 
   await expect(wall.getByRole("alert")).toContainText("Not connected");
@@ -152,7 +155,7 @@ test("the wall hides the queue when it cannot be trusted, and shows it again whe
   await wall.unroute("**/api/display*");
   await wall.clock.fastForward(31_000);
   await expect(wall.getByRole("alert")).toHaveCount(0);
-  await expect(numbers(wall, "Called")).toHaveText(["1"]);
+  await expect(numbers(wall, "Called back")).toHaveText(["1"]);
 });
 
 test("a reload answered late does not wipe a change the wall heard while it was waiting", async ({
@@ -166,7 +169,7 @@ test("a reload answered late does not wipe a change the wall heard while it was 
     await expect(frontDesk.getByRole("heading", { name: `Cards (${number})` })).toBeVisible();
   }
   await frontDesk.getByRole("button", { name: "Call back card 1", exact: true }).click();
-  await expect(numbers(wall, "Called")).toHaveText(["1"]);
+  await expect(numbers(wall, "Called back")).toHaveText(["1"]);
 
   // The next reload asks the server now, but the wall is told the answer only when released.
   let release!: () => void;
@@ -188,7 +191,7 @@ test("a reload answered late does not wipe a change the wall heard while it was 
 
   // A family is called after the server answered, so the answer does not include them.
   await frontDesk.getByRole("button", { name: "Call back card 2", exact: true }).click();
-  await expect(numbers(wall, "Called")).toHaveText(["1", "2"]);
+  await expect(numbers(wall, "Called back")).toHaveText(["1", "2"]);
 
   const answered = wall.waitForResponse((response) => response.url().includes("/api/display"));
   release();
@@ -196,7 +199,7 @@ test("a reload answered late does not wipe a change the wall heard while it was 
 
   // Another change arrives after the old answer, which shows what the old answer left behind.
   await frontDesk.getByRole("button", { name: "Call back card 3", exact: true }).click();
-  await expect(numbers(wall, "Called")).toHaveText(["1", "2", "3"]);
+  await expect(numbers(wall, "Called back")).toHaveText(["1", "2", "3"]);
 });
 
 test("the wall signs out only after a second answer, and covers no family while it asks", async ({
@@ -207,7 +210,7 @@ test("the wall signs out only after a second answer, and covers no family while 
   await openShift(frontDesk);
   await addCard(frontDesk, { familySize: 2, method: "Walk" });
   await callBack(frontDesk);
-  await expect(numbers(wall, "Called")).toHaveText(["1"]);
+  await expect(numbers(wall, "Called back")).toHaveText(["1"]);
 
   const signOut = wall.getByRole("button", { name: "Sign out", exact: true });
   await signOut.click();
@@ -217,7 +220,7 @@ test("the wall signs out only after a second answer, and covers no family while 
 
   await wall.getByRole("button", { name: "Cancel" }).click();
   await expect(signOut).toBeFocused();
-  await expect(numbers(wall, "Called")).toHaveText(["1"]);
+  await expect(numbers(wall, "Called back")).toHaveText(["1"]);
 
   await signOut.click();
   await wall.getByRole("button", { name: "Yes, sign out" }).click();

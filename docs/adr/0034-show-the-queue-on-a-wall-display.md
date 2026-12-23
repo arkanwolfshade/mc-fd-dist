@@ -40,3 +40,7 @@ Distribution volunteers have to walk to the tablet to see who is waiting. A larg
 - **When it fails:** the wall says so beside the button and stays signed in, and the message goes at the next successful reload.
 
 Signing the wall back in still needs a keyboard and the display's password.
+
+## Amendment, 2026-12-22
+
+The group headed **Called**, with the hint "On their way", is now headed **Called back**, with the hint "Not yet confirmed" (issue 179). It uses the same words as the front desk's card status, and says what is still to happen at the distribution tablet.
