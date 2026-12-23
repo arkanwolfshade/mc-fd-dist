@@ -60,6 +60,17 @@ function Note(props: { text: string }) {
   );
 }
 
+function Badges(props: { card: DisplayCard }) {
+  const { seniorBox, cheese } = props.card;
+  if (!seniorBox && !cheese) return null;
+  return (
+    <span class="wall-badges">
+      {seniorBox && <span class="wall-badge">Senior Box</span>}
+      {cheese && <span class="wall-badge">Cheese</span>}
+    </span>
+  );
+}
+
 function Row(props: { card: DisplayCard }) {
   const { card } = props;
   const note = card.other.trim();
@@ -68,12 +79,7 @@ function Row(props: { card: DisplayCard }) {
       <span class="ticket wall-number">{card.number}</span>
       <span class="wall-details">
         <span class="wall-facts">{peopleAndCarts(card)}</span>
-        {(card.seniorBox || card.cheese) && (
-          <span class="wall-badges">
-            {card.seniorBox && <span class="wall-badge">Senior Box</span>}
-            {card.cheese && <span class="wall-badge">Cheese</span>}
-          </span>
-        )}
+        <Badges card={card} />
         {note && <Note text={note} />}
       </span>
     </li>
