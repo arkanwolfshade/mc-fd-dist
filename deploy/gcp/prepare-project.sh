@@ -24,7 +24,7 @@ gcloud services enable --project "$project" \
   compute.googleapis.com iap.googleapis.com oslogin.googleapis.com \
   config.googleapis.com cloudbuild.googleapis.com storage.googleapis.com \
   iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com \
-  cloudresourcemanager.googleapis.com
+  cloudresourcemanager.googleapis.com monitoring.googleapis.com
 
 if ! gcloud iam service-accounts describe "$bootstrap" --project "$project" > /dev/null 2>&1; then
   gcloud iam service-accounts create im-bootstrap --project "$project" \

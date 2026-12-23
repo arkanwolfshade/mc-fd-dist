@@ -145,6 +145,14 @@ resource "google_project_iam_member" "stack" {
   member  = local.stack_member
 }
 
+# The server reports that its automatic updates are working (ADR 0055). This role writes metrics
+# and can read or change nothing.
+resource "google_project_iam_member" "vm_metrics" {
+  project = var.project_id
+  role    = "roles/monitoring.metricWriter"
+  member  = "serviceAccount:${google_service_account.vm.email}"
+}
+
 resource "google_service_account_iam_member" "stack_attaches_vm_account" {
   service_account_id = google_service_account.vm.name
   role               = "roles/iam.serviceAccountUser"
