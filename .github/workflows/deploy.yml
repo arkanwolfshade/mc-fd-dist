@@ -175,6 +175,7 @@ jobs:
           COMMIT: ${{ needs.verify.outputs.commit }}
           TAG: ${{ needs.verify.outputs.tag }}
           ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+          SITE_HOST: ${{ vars.SITE_HOST }}
         run: deploy/gcp/update-stack.sh "$GCP_PROJECT" "$COMMIT" "$TAG"
       # The group names its server (mc-fd-dist-<four letters>) and may have made a new one since
       # the last release, so the name is read now. Exactly one must exist: none means it is

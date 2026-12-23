@@ -17,7 +17,7 @@ Requirements: Windows, macOS, iOS and Android support; minimal cost; real-time t
 | Connectivity | Solid Wi-Fi at both stations. Brief dropouts are tolerated. |
 | Workflow | Front desk enters a card once. Distribution sees it live, confirms or corrects it, adds weights, marks it distributed. |
 | Client | Installable web app (PWA), one codebase for all four platforms. |
-| Hosting | One small Google Cloud server at `mc.wolfshade.org`, behind a Cloudflare Tunnel, in the maintainer's own account until the food bank takes it over (ADR 0052). It is the production server, but is not yet used for real shifts. The AWS Lightsail prototype was torn down on 2026-12-16 (ADR 0048). |
+| Hosting | One small Google Cloud server at the maintainer's own address, behind a Cloudflare Tunnel, in the maintainer's own account until the food bank takes it over (ADR 0052). It is the production server, but is not yet used for real shifts. The AWS Lightsail prototype was torn down on 2026-12-16 (ADR 0048). |
 | Data store | SQLite on the server, verified copies to Cloud Storage nightly and every 15 minutes during shifts, plus daily disk snapshots. |
 | Access | Shared role logins for front desk, distribution and the wall display, or one login per tablet; individual admin accounts for staff. |
 | Devices | Dedicated food bank devices stay signed in at each station. Personal devices are backup only and sign out afterward. |

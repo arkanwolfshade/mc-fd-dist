@@ -213,6 +213,11 @@ describe("the Google Cloud target", () => {
     ).not.toContain("ALERT_EMAIL");
   });
 
+  it("gives the stack update the site's hostname from the environment's settings", () => {
+    const update = stepsOf("gcp").find((step) => step.run?.includes("update-stack.sh"));
+    expect(update?.env?.SITE_HOST).toBe("${{ vars.SITE_HOST }}");
+  });
+
   it("can wait as long as the AWS job, with room left for the release", () => {
     expect(jobNamed("gcp")["timeout-minutes"]).toBe(jobNamed("aws")["timeout-minutes"]);
   });

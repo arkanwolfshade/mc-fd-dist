@@ -39,6 +39,5 @@ variable "alert_email" {
 
 variable "site_host" {
   type        = string
-  default     = "mc.wolfshade.org"
-  description = "The public hostname the uptime check asks."
+  description = "The public hostname the uptime check asks. Not committed: the Deploy passes it from a setting."
 }
