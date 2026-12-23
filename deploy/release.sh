@@ -33,6 +33,8 @@ fi
 # A server that is already running never runs server-setup.sh again, so it gets this rule here.
 # If it fails, the release stops with the running version untouched.
 ./block-metadata.sh
+# The nightly updates reach a running server the same way.
+./patching.sh
 
 # The first release has no database to back up yet.
 if [ -n "$(docker compose ps --status running --quiet app)" ]; then

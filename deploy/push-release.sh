@@ -29,12 +29,12 @@ for attempt in $(seq 10); do
 done
 
 scp "${ssh_options[@]}" deploy/compose.yaml deploy/Caddyfile deploy/backup.sh deploy/restore.sh \
-  deploy/release.sh deploy/block-metadata.sh deploy/.env.example "$destination:/tmp/"
+  deploy/release.sh deploy/block-metadata.sh deploy/patching.sh deploy/.env.example "$destination:/tmp/"
 # shellcheck disable=SC2087 # $version and $digest are meant to expand here, on the runner.
 ssh "${ssh_options[@]}" "$destination" bash -s <<EOF
 set -euo pipefail
 cd /opt/mc-fd-dist
-for file in compose.yaml Caddyfile backup.sh restore.sh release.sh block-metadata.sh .env.example; do
+for file in compose.yaml Caddyfile backup.sh restore.sh release.sh block-metadata.sh patching.sh .env.example; do
   sudo install -m 644 "/tmp/\$file" "\$file"
   rm "/tmp/\$file"
 done

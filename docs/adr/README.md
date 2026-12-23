@@ -62,3 +62,4 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0052](0052-run-production-on-google-cloud.md) | Run production on Google Cloud, with backups, a shield and a way back | Accepted |
 | [0053](0053-decline-chainguard-libraries.md) | Keep installing npm packages from npm, not Chainguard Libraries | Accepted |
 | [0054](0054-sign-uploaded-backups.md) | Sign uploaded backups, and refuse to restore an unsigned download | Accepted |
+| [0055](0055-install-all-updates-at-night.md) | Install all of Ubuntu's updates at night, and alert when that stops | Accepted |

@@ -95,3 +95,25 @@ resource "google_monitoring_alert_policy" "backups_stale" {
     content   = "No backup was stored in the bucket for a day. Check the server's backup timers and the last run (docs/developer/operations.md), then run backup.sh by hand."
   }
 }
+
+# The server writes a metric every hour while its automatic updates are working (patching.sh,
+# ADR 0055). A day without one means they stopped, a restart did not happen or the check died.
+# The query also fires when nothing was ever written, so a server that can't write is noticed.
+resource "google_monitoring_alert_policy" "patching" {
+  display_name          = "${local.name}: automatic updates are not working"
+  combiner              = "OR"
+  notification_channels = [google_monitoring_notification_channel.email.id]
+  conditions {
+    display_name = "No report of working updates for a day"
+    condition_prometheus_query_language {
+      query                     = "absent_over_time(custom_googleapis_com:mc_fd_dist_patching_ok[23h])"
+      duration                  = "3600s" # the first release writes its report within this
+      evaluation_interval       = "600s"
+      disable_metric_validation = true # the metric first exists when the server writes it
+    }
+  }
+  documentation {
+    mime_type = "text/markdown"
+    content   = "The server has not reported working updates for a day. On the server, run `sudo /opt/mc-fd-dist/patching.sh check` to see why (docs/developer/operations.md)."
+  }
+}

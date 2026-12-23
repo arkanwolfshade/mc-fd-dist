@@ -1,5 +1,5 @@
 # Operations runbook
-**Version 1.29.0** · mc-fd-dist · 2026-12-23 · For the maintainer and the staff owner
+**Version 1.30.0** · mc-fd-dist · 2026-12-23 · For the maintainer and the staff owner
 
 ---
 
@@ -76,7 +76,7 @@ This section describes the AWS server, which was torn down on 2026-12-16 (ADR 00
 7. Run `./backup.sh` once and confirm the file appears in S3.
 
 **[NOTE]**
-The server's launch script already installed Docker, swap, automatic security updates and the nightly backup timer (`deploy/server-setup.sh`).
+The server's launch script already installed Docker, swap, automatic updates and the nightly backup timer (`deploy/server-setup.sh`).
 
 ---
 
@@ -375,6 +375,13 @@ Symptom: The Deploy fails before the backup, and the site stays on the version i
 Cause: Docker's `DOCKER-USER` firewall chain is missing, for example because Docker was set to use nftables.
 Fix: Run `sudo systemctl status mc-fd-dist-block-metadata.service` on the server and correct the cause. Do not remove the step to get past it: tell the developer.
 
+**[SPEC]**
+The server updates itself (ADR 0055). `deploy/patching.sh` sets this up, and each release runs it again. It fetches package lists at 02:15, installs all of Ubuntu's updates at 02:30, and restarts at 03:30 if an update needs it. The containers are not part of this: they change only with a release.
+- Every hour it reports to Cloud Monitoring that this works. To see why it does not: `sudo /opt/mc-fd-dist/patching.sh check` prints the reason, and `/var/log/unattended-upgrades/unattended-upgrades.log` records each run.
+- To see when the next run is due: `systemctl list-timers 'apt-*' mc-fd-dist-patching.timer`.
+- The sign-in message may still offer updates through Ubuntu Pro (ESM). The server does not use it, by choice.
+- Ubuntu rolls some updates out in stages, so a few can wait for some days.
+
 **[NOTE]**
 - The token must never reach the repository, a chat or a command line. If it leaks, roll it in the Cloudflare dashboard and write the new one to `.env`.
 - Cloudflare's documentation says its DDoS rulesets are always on for every plan and cannot be turned off. On 2026-12-21 the zone `food-bank.example` was on the Free plan and active, the record for `shifts.food-bank.example` was proxied, and live responses came from Cloudflare. No attack has been staged, so a real mitigation has not been seen.
@@ -413,7 +420,8 @@ Other settings for `food-bank.example`, set by hand in the Cloudflare dashboard 
 Alerts, made by the Deploy from `deploy/gcp/stack/monitoring.tf`, to the address in the `ALERT_EMAIL` secret:
 - The health route, `https://shifts.food-bank.example/api/health`, failing from two or more places for a short while (the check runs every 5 minutes).
 - No successful upload to the backup bucket for 25 hours. A backup that runs more than an hour late on a quiet weekend would alert.
-If the Deploy fails with a permission error on these, run `deploy/gcp/prepare-project.sh <id>` again: it grants the monitoring roles. Alerting charges for the backup condition start no sooner than 2027-09-01 (ADR 0052).
+- No report of working updates from the server for a day: updates stopped, a restart did not happen, or the server cannot report.
+If the Deploy fails with a permission error on these, run `deploy/gcp/prepare-project.sh <id>` again: it grants the monitoring roles. Alerting charges for the backup and update conditions start no sooner than 2027-09-01 (ADR 0052).
 
 **[SPEC]**
 Rebuilding after the server or its disk is lost:

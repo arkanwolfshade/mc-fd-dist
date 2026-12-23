@@ -45,6 +45,12 @@ const BLOCK_METADATA = `#!/usr/bin/env bash
 grep '^APP_IMAGE=' .env > blocked-while
 `;
 
+// Stands in for the script that sets up the server's automatic updates.
+const PATCHING = `#!/usr/bin/env bash
+[ "\${PATCH:-works}" = works ] || { echo "no timers" >&2; exit 1; }
+touch patched
+`;
+
 // Every path written here is inside the temporary folder this test has just made, and none comes
 // from outside it.
 function put(path: string, text: string) {
@@ -59,6 +65,7 @@ interface Run {
   version?: string;
   digest?: string;
   block?: "works" | "fails";
+  patch?: "works" | "fails";
 }
 
 function release({
@@ -68,6 +75,7 @@ function release({
   version = VERSION,
   digest = RELEASED,
   block = "works",
+  patch = "works",
 }: Run) {
   const dir = mkdtempSync(join(tmpdir(), "release-")).replaceAll("\\", "/");
   const bin = `${dir}/bin`;
@@ -77,6 +85,8 @@ function release({
   copyFileSync("deploy/release.sh", `${dir}/release.sh`);
   put(`${dir}/block-metadata.sh`, BLOCK_METADATA);
   chmodSync(`${dir}/block-metadata.sh`, 0o755);
+  put(`${dir}/patching.sh`, PATCHING);
+  chmodSync(`${dir}/patching.sh`, 0o755);
   const versionLine = previousVersion ? `APP_VERSION=${previousVersion}\n` : "";
   put(`${dir}/.env`, `APP_IMAGE=${previous}\n${versionLine}`);
   // Left by a release made before versions.
@@ -87,7 +97,7 @@ function release({
     .join(delimiter);
   const result = spawnSync(BASH, [`${dir}/release.sh`, version, digest], {
     cwd: dir,
-    env: { ...process.env, PATH: path, FAILING: failing, BLOCK: block },
+    env: { ...process.env, PATH: path, FAILING: failing, BLOCK: block, PATCH: patch },
     encoding: "utf8",
   });
   const read = (file: string) =>
@@ -98,6 +108,7 @@ function release({
     releaseVersion: read("release-version"),
     releaseCommit: read("release-commit"),
     blockedWhile: read("blocked-while"),
+    patched: read("patched") !== undefined,
   };
 }
 
@@ -129,6 +140,16 @@ describe.skipIf(WINDOWS && !existsSync(BASH))("release.sh", { timeout: 30_000 },
     expect(result.stderr).toContain("no firewall chain");
     expect(result.env).toBe(`APP_IMAGE=${PREVIOUS}`);
     expect(result.releaseVersion).toBeUndefined();
+  });
+
+  it("sets up the server's automatic updates, which a running server gets no other way", () => {
+    expect(release({ failing: "no-such-image" }).patched).toBe(true);
+  });
+
+  it("leaves the running version alone when it cannot set them up", () => {
+    const result = release({ failing: "no-such-image", patch: "fails" });
+    expect(result.status).toBe(1);
+    expect(result.env).toBe(`APP_IMAGE=${PREVIOUS}`);
   });
 
   it("goes back to the previous image when the new one cannot start", () => {
