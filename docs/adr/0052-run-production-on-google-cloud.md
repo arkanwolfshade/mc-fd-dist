@@ -101,3 +101,15 @@ Not chosen: blocking the address completely, because Google answers DNS there an
 Cloudflare Turnstile was considered for the sign-in page and not added. Sign-in is already limited to 10 attempts a minute per address, and Cloudflare refuses known bots and visitors from outside the US. Turnstile would need an exception in the app's content security policy, a secret on the server and a check with Cloudflare on every sign-in, and if that check failed nobody could sign in.
 
 What is accepted: someone guessing slowly from many addresses in the US is not stopped. Passwords, above all the admin's, must be long and used nowhere else.
+
+## Amendment, 2026-12-23: Google's security findings
+
+Google's Security Command Center reported three findings. None showed a way into the server.
+
+- **Public IP address (high): accepted and muted.** The server needs a route out for updates, containers and the tunnel, and removing the address without another route takes the site down. The firewall lets in only Google's health checks and SSH through Identity-Aware Proxy.
+- **VPC flow logs off (low): accepted and muted.** They help trace an attack afterwards but stop nothing, and add logs to store.
+- **OS Login off for the project (medium): fixed.** The server already had it on. It is now also on for the whole project, so a server made there by hand gets it too. This was set with `gcloud`, not Terraform, so another project needs it set again: `gcloud compute project-info add-metadata --project <id> --metadata enable-oslogin=TRUE`.
+
+Not chosen: Cloud NAT in place of the public address. It is a paid service, and what it adds is protection against a firewall rule opened by mistake.
+
+Unmute the public IP finding if the firewall is ever opened to the internet, because the reason for accepting it is then gone. A replaced server with a new name brings the finding back.
