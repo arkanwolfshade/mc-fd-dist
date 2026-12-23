@@ -1,5 +1,5 @@
 # Operations runbook
-**Version 1.30.0** · mc-fd-dist · 2026-12-23 · For the maintainer and the staff owner
+**Version 1.31.0** · mc-fd-dist · 2026-12-23 · For the maintainer and the staff owner
 
 ---
 
@@ -83,6 +83,8 @@ The server's launch script already installed Docker, swap, automatic updates and
 ## 4. Updating the app
 
 **[SPEC]**
+Each Sunday at noon, the **Weekly release** workflow releases `main` by itself if Dependabot wrote every commit since the last release; you then only approve its **Deploy**. With other work waiting, it opens the issue **Changes on main are waiting for a release** and publishes nothing (ADR 0056).
+
 A release is cut, then deployed (ADRs 0022 and 0029):
 1. In the Actions tab, run **Release** from `main` with the new version, for example `0.2.0`. Leave **Dry run** ticked the first time: it publishes nothing and shows the release notes. Run it again with **Dry run** unticked to publish. A published release and its version can never be changed or reused.
 2. Publishing starts **Deploy** for that version, with **target** `gcp`: the Google Cloud server (section 9), which has been the default since 2026-11-30. An `aws` deploy needs a rebuilt AWS stack (ADR 0048) and fails at sign-in until there is one. Either way, its first job checks the release and that its image carries this repository's build attestation. Only then does the deploy wait for approval: open it in the Actions tab and choose **Review deployments**, then **Approve and deploy**.

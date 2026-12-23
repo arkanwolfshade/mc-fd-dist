@@ -80,3 +80,20 @@ export function imageReference(repository: string, digest: string): string {
   if (!isImageDigest(digest)) throw new Error(`${digest} is not an image digest`);
   return `ghcr.io/${repository.toLowerCase()}@${digest}`;
 }
+
+// Who Dependabot's squash merges are written by.
+const DEPENDABOT = "49699333+dependabot[bot]@users.noreply.github.com";
+
+export type Weekly =
+  { action: "none" } | { action: "release"; version: string } | { action: "remind" };
+
+// What the Weekly release workflow does. `authors` are the addresses that wrote the commits on
+// main since the highest tag. Only a release made wholly of Dependabot's commits is published
+// unattended. See ADR 0056.
+export function weeklyAction(tags: string[], authors: string[]): Weekly {
+  const last = highestVersion(tags);
+  if (!last) return { action: "remind" };
+  if (authors.length === 0) return { action: "none" };
+  if (authors.some((author) => author !== DEPENDABOT)) return { action: "remind" };
+  return { action: "release", version: formatVersion({ ...last, patch: last.patch + 1 }) };
+}

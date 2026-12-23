@@ -36,7 +36,7 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0026](0026-license-the-project-under-mit.md) | License the project under MIT | Accepted |
 | [0027](0027-build-on-chainguard-node-images.md) | Build the app image on Chainguard's node images | Accepted; amended by 0044 |
 | [0028](0028-change-main-only-through-pull-requests.md) | Change main only through pull requests | Accepted; amended by 0044 |
-| [0029](0029-immutable-versioned-releases.md) | Cut immutable, versioned releases and deploy only releases | Accepted; amended by 0044 |
+| [0029](0029-immutable-versioned-releases.md) | Cut immutable, versioned releases and deploy only releases | Accepted; amended by 0044, 0056 |
 | [0030](0030-verify-signatures-on-pull-request-commits.md) | Verify the signature of every commit in a pull request | Accepted |
 | [0031](0031-check-station-screens-on-phones-and-tablets.md) | Check the station screens on phones and tablets | Accepted |
 | [0032](0032-list-the-queue-in-the-order-families-were-called.md) | List the queue in the order families were called | Accepted |
@@ -63,3 +63,4 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0053](0053-decline-chainguard-libraries.md) | Keep installing npm packages from npm, not Chainguard Libraries | Accepted |
 | [0054](0054-sign-uploaded-backups.md) | Sign uploaded backups, and refuse to restore an unsigned download | Accepted |
 | [0055](0055-install-all-updates-at-night.md) | Install all of Ubuntu's updates at night, and alert when that stops | Accepted |
+| [0056](0056-release-dependency-updates-weekly.md) | Release dependency updates weekly, without being asked | Accepted |
