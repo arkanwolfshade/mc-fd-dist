@@ -1,5 +1,5 @@
 # Front desk guide
-**Version 1.9.0** · Food bank shift tracker · 2026-12-21 · For front desk volunteers
+**Version 1.10.0** · Food bank shift tracker · 2026-12-23 · For front desk volunteers
 
 ---
 
@@ -27,9 +27,9 @@ Read `[NOTE]` only if the reason behind a step is needed.
 1. **Intake operator**: the initials of the volunteer who typed the Family's details in at the intake computer, not the Family's initials. Tap them if they are already shown, or type new ones (2 to 4 letters) in the box. They stay chosen for the next card, shown as, for example, **AB chosen. Tap other initials to switch.** When the next Family's details come from another intake operator, tap or type theirs. <!-- help:info-from -->
 2. **Card #**: while the station is connected, there is nothing to fill in. The server gives each card its number when you save it, so several front desks can enter cards at the same time without giving out the same number. <!-- help:card-number -->
 3. **# in Family**: type how many people are in the Family.
-4. **Location or transport**: tap one: East, West, Around corner, Bus, Walk or Other. Tap **Other** when none of the others fits, and describe it in the **Other** box.
+4. **Location or transport**: tap one: East, West, Around corner, Bus, Walk or Other. Tap **Other** when none of the others fits, and describe it in the **Note for distribution** box.
 5. Tap **Senior Box** if it applies. **Cheese** comes only with a Senior Box, so it can be tapped once **Senior Box** is ticked. Tap again to undo. <!-- help:boxes -->
-6. **Other**: anything else distribution should know. Optional, unless **Other** is the location or transport: then the box reads **Other (describe location or transport)** and must be filled in. It appears on distribution's card as a note from the front desk.
+6. **Note for distribution**: anything else distribution should know. Optional, unless **Other** is the location or transport: then the box reads **Note for distribution (describe location or transport)** and must be filled in. It appears on distribution's card as a note from the front desk, and on the wall display in distribution. Put the most important words first, because the wall shows one line, and never type a name.
 7. Tap **Save card**. A green line below shows the number the server gave and what was saved, for example **Saved: give the Family card 18. Family of 4**. Hand the Family the card with that number, or write the number on a blank card. The card you saved last is highlighted in the list on the right.
 
 ![A card being entered](../images/front-desk-new-card.png)
@@ -64,9 +64,9 @@ Cause: Nothing was chosen under **Location or transport**.
 Fix: Tap East, West, Around corner, Bus, Walk or Other, then **Save card** again.
 
 **[BUG] The card is not saved and asks you to describe the location or transport**
-Symptom: A message says **Describe the Family's location or transport in Other**.
-Cause: **Other** was chosen under **Location or transport**, but the **Other** box is empty.
-Fix: Type where the Family is or how they came in the **Other** box, then **Save card** again.
+Symptom: A message says **Describe the Family's location or transport in Note for distribution**.
+Cause: **Other** was chosen under **Location or transport**, but the **Note for distribution** box is empty.
+Fix: Type where the Family is or how they came in the **Note for distribution** box, then **Save card** again.
 
 **[BUG] A red message shows instead of the New card form**
 Symptom: A red message says yesterday's shift is still open.
@@ -105,7 +105,7 @@ Fix: Empty **Card #** and **Save card** again, so the server gives the next numb
 ![Cards called back](../images/front-desk-cards.png)
 
 **[SPEC]**
-- Something wrong on a card you have not called back yet? Tap **Correct details** on it. You can change the card number, the intake operator's initials, the Family size, the location or transport, Senior Box, Cheese and **Other**. Then tap **Save correction**.
+- Something wrong on a card you have not called back yet? Tap **Correct details** on it. You can change the card number, the intake operator's initials, the Family size, the location or transport, Senior Box, Cheese and **Note for distribution**. Then tap **Save correction**.
 - Once you call a card back, **Correct details** goes from it, and distribution corrects it instead. Distribution can't change the card number or the initials. To fix either, tap **Undo call back**, correct the card, then call it back again. If distribution has already confirmed the card, ask them to tap **Undo confirm** first.
 
 **[SPEC]**

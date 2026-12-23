@@ -80,7 +80,7 @@ describe("newCardFrom", () => {
   it("refuses Other as the location or transport with nothing in the Other box", () => {
     expect(newCardFrom(frontDesk, { ...WALK_IN, arrivalMethod: "Other", other: " " })).toEqual({
       code: 400,
-      error: "Describe the Family's location or transport in Other",
+      error: "Describe the Family's location or transport in Note for distribution",
     });
     expect(
       newCardFrom(frontDesk, { ...WALK_IN, arrivalMethod: "Other", other: "Taxi" }),

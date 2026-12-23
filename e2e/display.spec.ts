@@ -56,11 +56,122 @@ test("the wall lists the queue in the order families were called, confirmed apar
   await expect(first).toContainText("8 people");
   await expect(first).toContainText("2 carts");
   await expect(first).toContainText("Senior Box");
-  await expect(wall.getByRole("main")).not.toContainText("peanuts");
+  await expect(first.locator(".wall-note-text")).toHaveText("allergic to peanuts");
   await expect(wall.getByRole("main")).not.toContainText("Intake");
 
   // A family served leaves the wall.
   await expect(group(wall, "Confirmed")).toContainText("Confirmed (1)");
+});
+
+// Creates and calls cards through the API, so a test can set up many quickly.
+async function calledCards(
+  page: Page,
+  serverUrl: string,
+  cards: { familySize: number; boxes: boolean; other: string }[],
+): Promise<void> {
+  const today = await page.evaluate(() => {
+    const now = new Date();
+    return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+      .map((part) => String(part).padStart(2, "0"))
+      .join("-");
+  });
+  const shift = await (await page.request.get(`${serverUrl}api/shifts?date=${today}`)).json();
+  for (const [index, fields] of cards.entries()) {
+    const number = index + 1;
+    const created = await page.request.post(`${serverUrl}api/shifts/${shift.id}/cards`, {
+      data: {
+        clientId: crypto.randomUUID(),
+        number,
+        familySize: fields.familySize,
+        arrivalMethod: "Walk",
+        seniorBox: fields.boxes,
+        cheese: fields.boxes,
+        other: fields.other,
+        intakeInitials: "AB",
+      },
+    });
+    expect(created.ok(), `creating card ${number}`).toBe(true);
+    const card = await created.json();
+    const called = await page.request.patch(`${serverUrl}api/cards/${card.id}`, {
+      data: { revision: card.revision, status: "called" },
+    });
+    expect(called.ok(), `calling card ${number}`).toBe(true);
+  }
+}
+
+const LONG_NOTE = "Needs help carrying to the car, uses a walker, and is parked on the far side";
+
+test("the wall shows a note on one line, and says to see the tablet when it is cut", async ({
+  signIn,
+  serverUrl,
+}) => {
+  const frontDesk = await signIn("front-desk");
+  const wall = await signIn("wall");
+  await openShift(frontDesk);
+  await calledCards(frontDesk, serverUrl, [
+    { familySize: 2, boxes: false, other: "Walker" },
+    { familySize: 2, boxes: false, other: LONG_NOTE },
+    { familySize: 2, boxes: false, other: "  " },
+  ]);
+  const rows = wall.locator(".wall-row");
+  await expect(rows).toHaveCount(3);
+
+  await expect(rows.nth(0).locator(".wall-note")).toHaveText("Walker");
+  await expect(rows.nth(1).locator(".wall-note-text")).toHaveText(LONG_NOTE);
+  await expect(rows.nth(1).locator(".wall-note")).toContainText("See tablet");
+  await expect(rows.nth(2).locator(".wall-note")).toHaveCount(0);
+});
+
+test("a note corrected at distribution changes on the wall", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  const distribution = await signIn("distribution");
+  const wall = await signIn("wall");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 2, method: "Walk", other: "Wheelchair" });
+  await callBack(frontDesk);
+  await expect(wall.locator(".wall-note")).toHaveText("Wheelchair");
+
+  const card = queueCard(distribution, 1);
+  await card.getByRole("button", { name: "Correct details" }).click();
+  await card.getByLabel("Note for distribution").fill("Walker");
+  await card.getByRole("button", { name: "Save correction" }).click();
+
+  await expect(wall.locator(".wall-note")).toHaveText("Walker");
+});
+
+test("five of the fullest rows fit, each inside its own space", async ({ signIn, serverUrl }) => {
+  const frontDesk = await signIn("front-desk");
+  const wall = await signIn("wall");
+  await openShift(frontDesk);
+  await calledCards(
+    frontDesk,
+    serverUrl,
+    Array.from({ length: 5 }, () => ({ familySize: 13, boxes: true, other: LONG_NOTE })),
+  );
+  await expect(group(wall, "Called back")).toContainText("Called back (5)");
+
+  await expect(wall.locator(".wall-row")).toHaveCount(5);
+  await expect(wall.locator(".wall-more")).toHaveCount(0);
+  const spills = await wall.locator(".wall-row").evaluateAll(
+    (rows) =>
+      rows.filter((row) => {
+        const box = row.getBoundingClientRect();
+        return [...row.querySelectorAll("*")].some((part) => {
+          const inner = part.getBoundingClientRect();
+          // The note's text is allowed to run on: it is clipped to its line.
+          if (part.classList.contains("wall-note-text")) return false;
+          return inner.bottom > box.bottom + 1 || inner.right > box.right + 1;
+        });
+      }).length,
+  );
+  expect(spills).toBe(0);
+  // A long note must not widen its column and push the other off the screen.
+  const widths = await wall
+    .locator("section.wall-group")
+    .evaluateAll((groups) => groups.map((part) => part.getBoundingClientRect().width));
+  expect(widths).toHaveLength(2);
+  const [left = 0, right = Infinity] = widths;
+  expect(Math.abs(left - right)).toBeLessThan(2);
 });
 
 test("the wall drops a card an admin deletes", async ({ signIn }) => {

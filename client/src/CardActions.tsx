@@ -2,7 +2,7 @@ import type { ComponentChildren } from "preact";
 import { useId, useState } from "preact/hooks";
 import { ARRIVAL_METHODS, arrivalLabel, isPartnerMethod } from "../../server/rules.js";
 import type { ArrivalMethod, CardStatus } from "../../server/rules.js";
-import { ConfirmButton, ScreenReaderText } from "./Controls.js";
+import { ConfirmButton, NoteField, ScreenReaderText } from "./Controls.js";
 import type { CardForm } from "./forms.js";
 import { boxesHint, toggleSeniorBox } from "./state.js";
 import type { Card, UpdateCard } from "./types.js";
@@ -299,10 +299,7 @@ export function CorrectDetails(props: {
           if (next.cheese !== undefined) setCheese(next.cheese);
         }}
       />
-      <label>
-        Other
-        <input value={other} maxLength={500} onInput={(e) => setOther(e.currentTarget.value)} />
-      </label>
+      <NoteField value={other} describesLocation={method === "Other"} onChange={setOther} />
       <button
         class="primary"
         onClick={async () => {

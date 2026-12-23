@@ -417,7 +417,9 @@ describe("shift and card routes", () => {
         other: "  ",
       });
       expect(response.statusCode).toBe(400);
-      expect(response.json().error).toBe("Describe the Family's location or transport in Other");
+      expect(response.json().error).toBe(
+        "Describe the Family's location or transport in Note for distribution",
+      );
       expect(db.prepare("SELECT COUNT(*) AS n FROM card").get()).toEqual({ n: 0 });
     });
 
@@ -428,14 +430,18 @@ describe("shift and card routes", () => {
         arrivalMethod: "Other",
       });
       expect(response.statusCode).toBe(400);
-      expect(response.json().error).toBe("Describe the Family's location or transport in Other");
+      expect(response.json().error).toBe(
+        "Describe the Family's location or transport in Note for distribution",
+      );
     });
 
     it("refuses clearing the Other box of a card with Other as its location", async () => {
       const card = await addCard(await openShift(), { arrivalMethod: "Other", other: "Taxi" });
       const response = await patchCard(card.id, distribution, { revision: 1, other: "" });
       expect(response.statusCode).toBe(400);
-      expect(response.json().error).toBe("Describe the Family's location or transport in Other");
+      expect(response.json().error).toBe(
+        "Describe the Family's location or transport in Note for distribution",
+      );
     });
 
     it("lets a card change to Other along with its description", async () => {

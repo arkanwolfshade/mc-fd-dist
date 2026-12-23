@@ -98,3 +98,33 @@ export function ConfirmButton(props: {
     </span>
   );
 }
+
+// The front desk's note. The hint is outside the label, so it describes the box instead of
+// being part of its name. The box is not `required`, which would show the browser's own message
+// rather than the form's. See ADR 0046.
+export function NoteField(props: {
+  value: string;
+  describesLocation: boolean;
+  onChange: (value: string) => void;
+}) {
+  const hintId = useId();
+  return (
+    <div>
+      <label>
+        {props.describesLocation
+          ? "Note for distribution (describe location or transport)"
+          : "Note for distribution"}
+        <input
+          value={props.value}
+          maxLength={500}
+          aria-required={props.describesLocation}
+          aria-describedby={hintId}
+          onInput={(e) => props.onChange(e.currentTarget.value)}
+        />
+      </label>
+      <p class="hint" id={hintId}>
+        Shown on the wall in distribution. Most important first, and never a name.
+      </p>
+    </div>
+  );
+}

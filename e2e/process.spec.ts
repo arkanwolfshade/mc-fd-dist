@@ -73,11 +73,12 @@ test("Other as the location or transport is described in the Other box", async (
   await openShift(frontDesk);
   await addCard(frontDesk, { familySize: 3, method: "Other" });
   await expect(frontDesk.locator(".error")).toHaveText(
-    "Describe the Family's location or transport in Other",
+    "Describe the Family's location or transport in Note for distribution",
   );
   await expect(frontDesk.getByRole("heading", { name: "Cards (0)" })).toBeVisible();
 
-  const other = frontDesk.getByLabel("Other (describe location or transport)");
+  const other = frontDesk.getByLabel("Note for distribution (describe location or transport)");
+  await expect(other).toHaveAccessibleDescription(/never a name/);
   await expect(other).toHaveAttribute("aria-required", "true");
   await other.fill("Dropped off by a neighbor");
   await frontDesk.getByRole("button", { name: "Save card" }).click();
