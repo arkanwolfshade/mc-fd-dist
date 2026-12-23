@@ -60,11 +60,14 @@ function Note(props: { text: string }) {
   );
 }
 
+// What to put in the carts, the TEFAP bags first.
 function Badges(props: { card: DisplayCard }) {
-  const { seniorBox, cheese } = props.card;
-  if (!seniorBox && !cheese) return null;
+  const { tefapBags, seniorBox, cheese } = props.card;
   return (
     <span class="wall-badges">
+      <span class="wall-badge">
+        {tefapBags} TEFAP {tefapBags === 1 ? "bag" : "bags"}
+      </span>
       {seniorBox && <span class="wall-badge">Senior Box</span>}
       {cheese && <span class="wall-badge">Cheese</span>}
     </span>

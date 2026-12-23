@@ -48,3 +48,5 @@ The group headed **Called**, with the hint "On their way", is now headed **Calle
 ## Amendment, 2026-12-23
 
 A row now shows the front desk's note on one line, in smaller text than a row without one, so a row keeps its height (issue 177). A note that does not fit is cut and marked **See tablet**. **Never initials, notes or weights** above now reads: never initials or weights. See the amendment to ADR 0033 for who sees the screen.
+
+A row also shows the card's TEFAP bags, ahead of any Senior Box or Cheese badge, even when the number is 0 (issue 178). Every row now has that line, so volunteers can stage the bags without the tablet.
