@@ -55,7 +55,7 @@ test("the wall lists the queue in the order families were called, confirmed apar
     .filter({ has: wall.locator(".ticket", { hasText: /^1$/ }) });
   await expect(first).toContainText("8 people");
   await expect(first).toContainText("2 carts");
-  await expect(first).toContainText("Senior Box");
+  await expect(first.locator(".wall-badge")).toHaveText(["2 TEFAP bags", "Senior Box"]);
   await expect(first.locator(".wall-note-text")).toHaveText("allergic to peanuts");
   await expect(wall.getByRole("main")).not.toContainText("Intake");
 
@@ -116,6 +116,8 @@ test("the wall shows a note on one line, and says to see the tablet when it is c
   const rows = wall.locator(".wall-row");
   await expect(rows).toHaveCount(3);
 
+  // One bag is said in the singular, and a card with no boxes still shows its bags.
+  await expect(rows.nth(0).locator(".wall-badge")).toHaveText(["1 TEFAP bag"]);
   await expect(rows.nth(0).locator(".wall-note")).toHaveText("Walker");
   await expect(rows.nth(1).locator(".wall-note-text")).toHaveText(LONG_NOTE);
   await expect(rows.nth(1).locator(".wall-note")).toContainText("See tablet");
@@ -146,11 +148,21 @@ test("five of the fullest rows fit, each inside its own space", async ({ signIn,
   await calledCards(
     frontDesk,
     serverUrl,
-    Array.from({ length: 5 }, () => ({ familySize: 13, boxes: true, other: LONG_NOTE })),
+    // With and without a note, because the two rows have different text sizes.
+    Array.from({ length: 5 }, (_, i) => ({
+      familySize: 13,
+      boxes: true,
+      other: i % 2 === 0 ? LONG_NOTE : "",
+    })),
   );
   await expect(group(wall, "Called back")).toContainText("Called back (5)");
 
   await expect(wall.locator(".wall-row")).toHaveCount(5);
+  await expect(wall.locator(".wall-row").first().locator(".wall-badge")).toHaveText([
+    "3 TEFAP bags",
+    "Senior Box",
+    "Cheese",
+  ]);
   await expect(wall.locator(".wall-more")).toHaveCount(0);
   const spills = await wall.locator(".wall-row").evaluateAll(
     (rows) =>

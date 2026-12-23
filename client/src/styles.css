@@ -1290,16 +1290,17 @@ fieldset .info-from > label {
 
 .wall-badges {
   display: flex;
-  gap: 1vw;
+  gap: 0.5vw;
 }
 
 .wall-badge {
-  padding: 0.1vh 0.8vw;
+  padding: 0.1vh 0.4vw;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: var(--ticket-tint);
   font-size: 2.8vh;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 /* A row with a note holds three lines in the same height, so its text is smaller. */
@@ -1334,6 +1335,16 @@ fieldset .info-from > label {
 .wall-see {
   flex: none;
   font-weight: 700;
+}
+
+/* A screen narrower than a television has less room beside the ticket, so three badges are sized
+   by its width. A portrait screen stacks the groups, and has the room. */
+/* stylelint-disable-next-line media-feature-range-notation -- range notation needs Safari 16.4 */
+@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 5/3) {
+  .wall-row .wall-badge,
+  .wall-row.noted .wall-badge {
+    font-size: 1.25vw;
+  }
 }
 
 .wall-notice {
