@@ -61,7 +61,7 @@ jobs:
           PREVIOUS: ${{ steps.decide.outputs.previous }}
         run: |
           # Only an issue this workflow opened: anyone can open one with the same title.
-          issue="$(gh issue list --state open --author "app/github-actions" --limit 100 \
+          issue="$(gh issue list --state open --author "github-actions[bot]" --limit 100 \
             --json number,title --jq 'map(select(.title == env.TITLE))[0].number // empty')"
           if [ "$ACTION" != remind ]; then
             if [ -n "$issue" ]; then gh issue close "$issue" --comment "Nothing is waiting for you to release."; fi
