@@ -6,12 +6,19 @@
 //   tsx tools/release-checks.ts deployable TARGET TAG      fails if the release is too old for the
 //                                                          target (aws or gcp)
 //   tsx tools/release-checks.ts image owner/repo DIGEST    prints the image's name by digest
+//   tsx tools/release-checks.ts weekly                     in a checkout of main with every tag,
+//                                                          prints action=none, release or remind,
+//                                                          previous= (the last release's tag)
+//                                                          and, for a release, version=
+import { execFileSync } from "node:child_process";
 import {
   deployProblems,
   formatVersion,
+  highestVersion,
   imageReference,
   parseVersion,
   versionProblems,
+  weeklyAction,
 } from "./release-version.js";
 
 const [command, ...args] = process.argv.slice(2);
@@ -22,7 +29,18 @@ function refuse(title: string, problem: string): never {
   process.exit(1);
 }
 
-if (command === "version" && first) {
+function git(...gitArgs: string[]): string[] {
+  return execFileSync("git", gitArgs, { encoding: "utf8" }).split("\n").filter(Boolean);
+}
+
+if (command === "weekly") {
+  const tags = git("tag", "--list");
+  const last = highestVersion(tags);
+  const previous = last ? formatVersion(last) : "";
+  const authors = previous ? git("log", "--format=%ae", `${previous}..HEAD`) : [];
+  const answer = Object.entries({ ...weeklyAction(tags, authors), previous });
+  process.stdout.write(answer.map(([name, value]) => `${name}=${value}\n`).join(""));
+} else if (command === "version" && first) {
   const version = parseVersion(first);
   const problems = versionProblems(first, args.slice(1));
   if (!version || problems.length > 0) refuse("Release version refused", problems.join("; "));
@@ -38,7 +56,7 @@ if (command === "version" && first) {
   }
 } else {
   process.stderr.write(
-    "Usage: release-checks.ts version VERSION [TAG...] | deployable TARGET TAG | image REPOSITORY DIGEST\n",
+    "Usage: release-checks.ts version VERSION [TAG...] | deployable TARGET TAG | image REPOSITORY DIGEST | weekly\n",
   );
   process.exit(2);
 }

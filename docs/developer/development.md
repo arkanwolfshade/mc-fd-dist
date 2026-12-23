@@ -1,5 +1,5 @@
 # Development
-**Version 1.24.0** · mc-fd-dist · 2026-12-21 · For developers
+**Version 1.25.0** · mc-fd-dist · 2026-12-23 · For developers
 
 ---
 
@@ -142,6 +142,7 @@ How Dependabot's pull requests are merged (`.github/workflows/dependabot-auto-me
 - Minor, patch and digest updates are approved and set to squash-merge once the required checks pass. **No person reviews them.** They are labeled `auto-merged`. This includes security updates that are not majors.
 - Major updates are reviewed and merged by hand with Squash and merge.
 - After each push to `main`, the workflow asks Dependabot to rebase the waiting pull requests that have fallen behind, so they merge one after another.
+- Merged updates are released each Sunday by `.github/workflows/weekly-release.yml`, unless other work is also waiting (ADR 0056).
 - A failed approval, rebase request, CI or CodeQL run opens the issue **Dependabot auto-merge needs attention**. A failing Codacy or commit-signing check shows only in GitHub's notifications.
 - If you push a fix to one of these pull requests, it merges under the earlier automated approval. Turn auto-merge off first if you want to look again.
 - A Playwright update does not merge by itself until `ci.yml`'s image matches it (section 5, above).
