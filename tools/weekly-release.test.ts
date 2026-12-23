@@ -70,6 +70,12 @@ describe("the weekly release workflow", () => {
     expect(publish?.run).toContain("-f dry_run=false");
   });
 
+  // With any other spelling of the name the search finds nothing, and each week opens a new issue.
+  it("finds the reminder it opened before", () => {
+    const remind = steps.find((step) => step.run?.includes("gh issue create"));
+    expect(remind?.run).toContain('--author "github-actions[bot]"');
+  });
+
   // The deploy that Release starts waits for the maintainer in its environment. Nothing here
   // may go around that.
   it("never starts a deploy or approves one itself", () => {
