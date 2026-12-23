@@ -1195,7 +1195,8 @@ fieldset .info-from > label {
 .wall-groups {
   display: grid;
   flex: 1;
-  grid-template-columns: 1fr 1fr;
+  /* minmax: a long note is clipped, instead of widening its column. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 2vw;
   min-height: 0;
 }
@@ -1203,7 +1204,7 @@ fieldset .info-from > label {
 /* stylelint-disable-next-line media-feature-range-notation -- range notation needs Safari 16.4 */
 @media (max-aspect-ratio: 1/1) {
   .wall-groups {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 1fr 1fr;
   }
 }
@@ -1298,6 +1299,40 @@ fieldset .info-from > label {
   border-radius: 6px;
   background: var(--ticket-tint);
   font-size: 2.8vh;
+  font-weight: 700;
+}
+
+/* A row with a note holds three lines in the same height, so its text is smaller. */
+.wall-row.noted .wall-details {
+  gap: 0.2vh;
+}
+
+.wall-row.noted .wall-facts {
+  font-size: 3.5vh;
+}
+
+.wall-row.noted .wall-badge {
+  font-size: 2.4vh;
+  line-height: 1.15;
+}
+
+.wall-note {
+  display: flex;
+  gap: 1vw;
+  font-size: 3vh;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* Does not grow, so its scroll width is the note's own width when it fits. */
+.wall-note-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wall-see {
+  flex: none;
   font-weight: 700;
 }
 

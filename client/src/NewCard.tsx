@@ -2,7 +2,7 @@ import type { ComponentChildren } from "preact";
 import { useId } from "preact/hooks";
 import { ARRIVAL_METHODS, arrivalLabel, tefapBags } from "../../server/rules.js";
 import { cardDetails, InitialsField, SeniorBoxAndCheese, Ticket } from "./CardActions.js";
-import { ErrorMessage, ScreenReaderText } from "./Controls.js";
+import { ErrorMessage, NoteField, ScreenReaderText } from "./Controls.js";
 import type { CardForm, SavedCard } from "./forms.js";
 import type { HelpTopic } from "./help-topics.js";
 import { HelpPopout } from "./HelpPopout.js";
@@ -191,20 +191,14 @@ function Boxes(props: FieldProps) {
   );
 }
 
-// Not `required`, which would show the browser's own message rather than the form's. See
-// ADR 0046.
 function OtherField(props: FieldProps) {
   const { method, other } = props.form;
   return (
-    <label>
-      {method === "Other" ? "Other (describe location or transport)" : "Other"}
-      <input
-        value={other}
-        maxLength={500}
-        aria-required={method === "Other"}
-        onInput={(e) => props.onChange({ other: e.currentTarget.value })}
-      />
-    </label>
+    <NoteField
+      value={other}
+      describesLocation={method === "Other"}
+      onChange={(value) => props.onChange({ other: value })}
+    />
   );
 }
 

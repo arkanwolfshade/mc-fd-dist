@@ -239,9 +239,9 @@ function frontDeskEntersFamilies(scene: Scene): Step[] {
     },
     {
       station: frontDesk,
-      say: "Other is for anything distribution should know. It will stand out on their card as a note from the front desk.",
-      target: () => fd.getByLabel("Other"),
-      act: () => type(fd.getByLabel("Other"), "Needs help carrying to the car"),
+      say: "Note for distribution is for anything they should know. It will stand out on their card as a note from the front desk.",
+      target: () => fd.getByLabel("Note for distribution"),
+      act: () => type(fd.getByLabel("Note for distribution"), "Needs help carrying to the car"),
     },
     {
       station: frontDesk,
@@ -271,7 +271,10 @@ function frontDeskEntersFamilies(scene: Scene): Step[] {
       act: async () => {
         await type(fd.getByLabel("# in Family"), "7");
         await fd.getByRole("button", { name: "Other", exact: true }).click();
-        await type(fd.getByLabel("Other (describe location or transport)"), "Came by taxi");
+        await type(
+          fd.getByLabel("Note for distribution (describe location or transport)"),
+          "Came by taxi",
+        );
       },
     },
     {
@@ -308,7 +311,10 @@ function frontDeskEntersFamilies(scene: Scene): Step[] {
       act: async () => {
         await type(fd.getByLabel("# in Family"), "6");
         await fd.getByRole("button", { name: "Other", exact: true }).click();
-        await type(fd.getByLabel("Other (describe location or transport)"), "Came by taxi");
+        await type(
+          fd.getByLabel("Note for distribution (describe location or transport)"),
+          "Came by taxi",
+        );
         await fd.getByRole("button", { name: "Save card" }).click();
         await expect(fd.getByRole("heading", { name: "Cards (4)" })).toBeVisible();
       },
@@ -393,7 +399,7 @@ function correctionAndStop(scene: Scene): Step[] {
     },
     {
       station: distribution,
-      say: "Card 2's Family says there are really 8 of them, not 9. Distribution can correct the card, including its location or transport and the note in Other.",
+      say: "Card 2's Family says there are really 8 of them, not 9. Distribution can correct the card, including its location or transport and the note for distribution.",
       target: () => queueCard(2).getByRole("button", { name: "Correct details" }),
       act: async () => {
         await queueCard(2).getByRole("button", { name: "Correct details" }).click();

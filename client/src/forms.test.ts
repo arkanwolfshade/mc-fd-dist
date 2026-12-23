@@ -165,7 +165,7 @@ describe("prepareCard", () => {
   it("asks for a description in Other when Other is the location or transport", () => {
     expect(prepareCard({ ...filled, method: "Other", other: "  " }, 3, true)).toEqual({
       ok: false,
-      error: "Describe the Family's location or transport in Other",
+      error: "Describe the Family's location or transport in Note for distribution",
     });
     expect(prepareCard({ ...filled, method: "Other", other: "Taxi" }, 3, true)).toMatchObject({
       ok: true,

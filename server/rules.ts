@@ -190,7 +190,8 @@ export function breaksDoorDashRule(card: { arrivalMethod: string; seniorBox: boo
 }
 
 // Other as the location or transport is described in the card's Other box. See ADR 0046.
-export const OTHER_TEXT_RULE = "Describe the Family's location or transport in Other";
+export const OTHER_TEXT_RULE =
+  "Describe the Family's location or transport in Note for distribution";
 
 export function missesOtherText(card: { arrivalMethod: string; other: string }): boolean {
   return card.arrivalMethod === "Other" && card.other.trim() === "";

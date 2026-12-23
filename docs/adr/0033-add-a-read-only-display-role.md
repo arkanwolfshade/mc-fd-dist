@@ -41,3 +41,9 @@ Three things about the existing server made a "read-only" screen less simple tha
 
 The admin screen now creates accounts of every role, so **Creating one** above is no longer only a command-line task: an admin adds a display account under **Accounts** by choosing **Wall display**. The command still works. The new route, `PUT /api/admin/accounts/:username/disabled`, is closed to the display like the other admin routes. See ADR 0007.
 
+## Amendment, 2026-12-23
+
+The display is now sent each queued card's note, the card's `other` text (issue 177). The volunteers who load the carts need it without walking to the tablet. The maintainer says the screen's location lets only distribution volunteers and food bank employees see it, not Families, which replaces the statement above that Families are in the room with the screen. Initials and weights are still left out by the server, and a note is sent only while its card is in the queue.
+
+- **What this costs:** the note is free text, so a name or a health detail typed there appears on the wall. The forms say it is shown there and ask for no names; nothing enforces that. A leaked or stolen display session can now read the notes of the queue as well.
+- **If the screen moves** to where Families can see it, take the note off the wall first.

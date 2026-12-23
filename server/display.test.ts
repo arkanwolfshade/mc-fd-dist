@@ -98,6 +98,7 @@ describe("the queue display", () => {
       seniorBox: true,
       cheese: false,
       tefapBags: 2,
+      other: "allergic to peanuts",
       ...fields,
     };
   }
@@ -107,7 +108,11 @@ describe("the queue display", () => {
       const shiftId = await openShift();
       const first = await addCard(shiftId, 1);
       const second = await addCard(shiftId, 2);
-      await addCard(shiftId, 3); // not yet called
+      const uncalled = await addCard(shiftId, 3); // not yet called
+      await request("PATCH", `/api/cards/${uncalled.id}`, frontDesk, {
+        revision: uncalled.revision,
+        other: "waiting by the door",
+      });
       const partner = await request("POST", `/api/shifts/${shiftId}/cards`, distribution, {
         clientId: crypto.randomUUID(),
         number: 50,
@@ -240,7 +245,7 @@ describe("the queue display", () => {
       socket.terminate();
     });
 
-    it("is never sent initials, notes or weights, whatever the change", async () => {
+    it("is never sent initials or weights, whatever the change", async () => {
       const shiftId = await openShift();
       const card = await addCard(shiftId, 7);
       const socket = await app.injectWS("/api/live", { headers: { cookie: wall } });
@@ -261,7 +266,7 @@ describe("the queue display", () => {
 
       expect(heard.length).toBeGreaterThan(0);
       const everything = heard.join("\n");
-      for (const secret of ["AB", "peanuts", "12.5", "returned"]) {
+      for (const secret of ["AB", "12.5", "returned"]) {
         expect(everything).not.toContain(secret);
       }
       socket.terminate();

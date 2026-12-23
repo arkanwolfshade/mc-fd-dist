@@ -59,7 +59,7 @@ async function addCard(
   await page.getByRole("button", { name: card.method, exact: true }).click();
   if (card.seniorBox) await page.getByRole("button", { name: "Senior Box" }).click();
   if (card.cheese) await page.getByRole("button", { name: "Cheese" }).click();
-  if (card.other) await page.getByLabel("Other").fill(card.other);
+  if (card.other) await page.getByLabel("Note for distribution").fill(card.other);
   await chooseInitials(page, card.initials);
   await page.getByRole("button", { name: "Save card" }).click();
 }

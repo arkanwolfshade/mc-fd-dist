@@ -33,6 +33,59 @@ function clockTime(time: number): string {
   return new Date(time).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }
 
+// The front desk's note on one line. What does not fit is read on the tablet.
+function Note(props: { text: string }) {
+  const line = useRef<HTMLSpanElement>(null);
+  const text = useRef<HTMLSpanElement>(null);
+  const [cut, setCut] = useState(false);
+
+  useEffect(() => {
+    // Held here, because the refs are emptied before the observer is disconnected.
+    const box = line.current!;
+    const words = text.current!;
+    const measure = () => setCut(words.scrollWidth > box.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [props.text]);
+
+  return (
+    <span class="wall-note" ref={line}>
+      <span class="wall-note-text" ref={text}>
+        {props.text}
+      </span>
+      {cut && <span class="wall-see">See tablet</span>}
+    </span>
+  );
+}
+
+function Badges(props: { card: DisplayCard }) {
+  const { seniorBox, cheese } = props.card;
+  if (!seniorBox && !cheese) return null;
+  return (
+    <span class="wall-badges">
+      {seniorBox && <span class="wall-badge">Senior Box</span>}
+      {cheese && <span class="wall-badge">Cheese</span>}
+    </span>
+  );
+}
+
+function Row(props: { card: DisplayCard }) {
+  const { card } = props;
+  const note = card.other.trim();
+  return (
+    <li class={note ? "wall-row noted" : "wall-row"}>
+      <span class="ticket wall-number">{card.number}</span>
+      <span class="wall-details">
+        <span class="wall-facts">{peopleAndCarts(card)}</span>
+        <Badges card={card} />
+        {note && <Note text={note} />}
+      </span>
+    </li>
+  );
+}
+
 function Group(props: { title: string; hint: string; group: QueueGroup }) {
   const { title, hint, group } = props;
   return (
@@ -46,18 +99,7 @@ function Group(props: { title: string; hint: string; group: QueueGroup }) {
       <ul class="wall-list">
         {group.total === 0 && <li class="wall-none">None</li>}
         {group.shown.map((card) => (
-          <li class="wall-row" key={card.id}>
-            <span class="ticket wall-number">{card.number}</span>
-            <span class="wall-details">
-              <span class="wall-facts">{peopleAndCarts(card)}</span>
-              {(card.seniorBox || card.cheese) && (
-                <span class="wall-badges">
-                  {card.seniorBox && <span class="wall-badge">Senior Box</span>}
-                  {card.cheese && <span class="wall-badge">Cheese</span>}
-                </span>
-              )}
-            </span>
-          </li>
+          <Row key={card.id} card={card} />
         ))}
         {group.hidden > 0 && <li class="wall-more">+{group.hidden} more waiting</li>}
       </ul>

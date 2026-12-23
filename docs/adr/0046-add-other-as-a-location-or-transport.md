@@ -31,3 +31,7 @@ The `arrival_method` column has a CHECK constraint listing the allowed codes. SQ
 - The migration is permanent once released. An earlier release refuses to start on schema 9, so going back means restoring the backup taken before the release. Removing Other would take another rebuild, after every Other card had changed method.
 - The text in **Other** can't be cleared while Other is the card's method.
 - Distribution's correction form also offers Other, but it has no **Other** box yet (issue #105 adds it). Until then, a correction to Other is accepted only when the card already has text in **Other**, and is refused with the message otherwise.
+
+## Amendment, 2026-12-23
+
+The card's box labelled **Other** is now labelled **Note for distribution**, or **Note for distribution (describe location or transport)** when Other is the location (issue 177). The field is still `other` in the database, the API and the CSV. The old label was the same word as the location choice, and did not say who reads the box. Both forms now carry a hint: the wall in distribution shows it, most important first, and never a name. The server's message reads "Describe the Family's location or transport in Note for distribution".

@@ -6,8 +6,9 @@ import type { CardRouteContext, LiveMessage } from "./card-routes.js";
 import { byCallOrder, inDistributionQueue } from "./rules.js";
 import type { ArrivalMethod, CardStatus } from "./rules.js";
 
-// What the wall display is told about a Family: enough to stage the right carts, and nothing that
-// says who they are. No initials, no notes, no weights. See ADR 0002, 0024 and 0033.
+// What the wall display is told about a Family: enough to stage the right carts, with the front
+// desk's note. No initials and no weights. The note is free text, so the screen must be where
+// Families can't see it. See ADR 0002, 0024 and 0033.
 export interface DisplayCard {
   id: number;
   number: number;
@@ -16,6 +17,7 @@ export interface DisplayCard {
   seniorBox: boolean;
   cheese: boolean;
   tefapBags: number;
+  other: string;
   status: CardStatus;
   calledOrder: number | null;
   revision: number;
@@ -46,6 +48,7 @@ export function toDisplayCard(card: Card): DisplayCard {
     seniorBox: card.seniorBox,
     cheese: card.cheese,
     tefapBags: card.tefapBags,
+    other: card.other,
     status: card.status,
     calledOrder: card.calledOrder,
     revision: card.revision,

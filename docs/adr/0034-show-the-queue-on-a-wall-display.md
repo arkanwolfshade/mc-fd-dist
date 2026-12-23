@@ -44,3 +44,7 @@ Signing the wall back in still needs a keyboard and the display's password.
 ## Amendment, 2026-12-22
 
 The group headed **Called**, with the hint "On their way", is now headed **Called back**, with the hint "Not yet confirmed" (issue 179). It uses the same words as the front desk's card status, and says what is still to happen at the distribution tablet.
+
+## Amendment, 2026-12-23
+
+A row now shows the front desk's note on one line, in smaller text than a row without one, so a row keeps its height (issue 177). A note that does not fit is cut and marked **See tablet**. **Never initials, notes or weights** above now reads: never initials or weights. See the amendment to ADR 0033 for who sees the screen.

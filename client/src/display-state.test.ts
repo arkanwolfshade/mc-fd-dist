@@ -21,6 +21,7 @@ function card(overrides: Partial<DisplayCard>): DisplayCard {
     seniorBox: false,
     cheese: false,
     tefapBags: 1,
+    other: "",
     status: "called",
     calledOrder: 1,
     revision: 1,

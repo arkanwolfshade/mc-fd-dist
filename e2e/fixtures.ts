@@ -121,7 +121,7 @@ export async function addCard(
     await frontDesk.getByRole("button", { name: "Cheese" }).click();
   }
   if (card.other) {
-    await frontDesk.getByLabel("Other").fill(card.other);
+    await frontDesk.getByLabel("Note for distribution").fill(card.other);
   }
   const initials = card.initials === undefined ? "AB" : card.initials;
   if (initials !== null) {

@@ -1,5 +1,5 @@
 # Operations runbook
-**Version 1.26.0** · mc-fd-dist · 2026-12-22 · For the maintainer and the staff owner
+**Version 1.27.0** · mc-fd-dist · 2026-12-23 · For the maintainer and the staff owner
 
 ---
 
@@ -99,9 +99,9 @@ After a release, check it on the live site outside shift hours (about 10 minutes
 1. On the wall display's device, sign in as the display login (section 7). It says **Distribution queue**, today's date and **No shift is open today**, or **No families are waiting** if a shift is open.
 2. On the front desk, sign in and choose **Open today's shift** if none is open. The wall says **No families are waiting** within a few seconds.
 3. On the front desk, add card 901 (8 people, East, Senior Box, note `SMOKE TEST`), card 902 (2 people, Walk) and card 903 (4 people, Bus), each with initials `ZZ`. The wall still says nobody is waiting, because nobody has been called.
-4. Press **Call back** on card 903, then 901, then 902. The wall's **Called (3)** lists 903, 901, 902: the order called, not the order of the numbers. Card 901 shows `8 people · 2 carts` and a Senior Box badge. Neither `SMOKE TEST` nor `ZZ` appears anywhere on the wall.
+4. Press **Call back** on card 903, then 901, then 902. The wall's **Called back (3)** lists 903, 901, 902: the order called, not the order of the numbers. Card 901 shows `8 people · 2 carts`, a Senior Box badge and the note `SMOKE TEST`. `ZZ` appears nowhere on the wall.
 5. On the distribution tablet, the queue lists the same order: 903, 901, 902.
-6. On distribution, choose **Confirm** on card 903. The wall shows **Confirmed (1)** with 903, and **Called (2)** with 901 and 902.
+6. On distribution, choose **Confirm** on card 903. The wall shows **Confirmed (1)** with 903, and **Called back (2)** with 901 and 902.
 7. On the front desk, press **Undo call back** on card 901. It leaves the wall. Call it again, and it returns below 902.
 8. On distribution, enter a weight for card 903 and choose **Mark distributed**. It leaves the wall.
 9. In a new tab on the wall's device, open `/api/shifts?date=` followed by today's date as year-month-day. It answers `{"error":"Not allowed"}`, which shows the wall cannot read full cards.
@@ -290,7 +290,7 @@ Setting up the wall display in the distribution room (ADR 0033 and 0034):
 5. To sign it out, for example before the device is used for something else, choose the small **Sign out** in the bottom left corner, then **Yes, sign out**. Signing in again needs a keyboard and the password.
 
 **[?]**
-The wall display has been tried only in an emulated browser. On the real television, check once that: the numbers can be read from the far side of the room; the queue follows the tablets within a second or two; it shows **Not connected** when the Wi-Fi is switched off for half a minute and recovers when it is switched on; and it is still on, and still signed in, after an idle night. Record the date, the television and anything that failed here.
+The wall display has been tried only in an emulated browser. On the real television, check once that: the numbers can be read from the far side of the room; the queue follows the tablets within a second or two; it shows **Not connected** when the Wi-Fi is switched off for half a minute and recovers when it is switched on; and it is still on, and still signed in, after an idle night. Check also that a card's note can be read from where the carts are loaded, and that the screen can't be seen from where Families wait, because the note is free text (ADR 0033). Record the date, the television and anything that failed here.
 
 **[BUG] The wall display shows the sign-in form**
 Symptom: The screen in the distribution room asks for a username and password.

@@ -62,8 +62,11 @@ test("distribution corrects the front desk's note, but not the number or initial
   const correct = card.locator(".correct");
   await expect(correct.getByLabel("Card #")).toHaveCount(0);
   await expect(correct.getByLabel("New initials")).toHaveCount(0);
-  await expect(correct.getByLabel("Other")).toHaveValue("Wheelchair");
-  await correct.getByLabel("Other").fill("Walker, not a wheelchair");
+  await expect(correct.getByLabel("Note for distribution")).toHaveValue("Wheelchair");
+  await expect(correct.getByLabel("Note for distribution")).toHaveAccessibleDescription(
+    "Shown on the wall in distribution. Most important first, and never a name.",
+  );
+  await correct.getByLabel("Note for distribution").fill("Walker, not a wheelchair");
   await correct.getByRole("button", { name: "Save correction" }).click();
 
   await expect(card.locator(".note-from-desk")).toHaveText(
