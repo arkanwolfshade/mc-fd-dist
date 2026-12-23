@@ -1,5 +1,5 @@
 # Operations runbook
-**Version 1.28.0** · mc-fd-dist · 2026-12-23 · For the maintainer and the staff owner
+**Version 1.29.0** · mc-fd-dist · 2026-12-23 · For the maintainer and the staff owner
 
 ---
 
@@ -23,7 +23,7 @@ Where each part of the system lives:
 | Google Cloud project | `mc-fd-dist`, on the maintainer's own Google account (ADR 0037) |
 | Region | `us-west1`, zone `us-west1-b` |
 | Infrastructure | Infrastructure Manager deployments `mc-fd-dist-bootstrap` and `mc-fd-dist-stack`, from `deploy/gcp/` |
-| Site | `https://mc.wolfshade.org`, through a Cloudflare Tunnel (section 9). No inbound web port is open on the server. |
+| Site | `https://shifts.food-bank.example`, through a Cloudflare Tunnel (section 9). No inbound web port is open on the server. |
 | Server | Compute Engine instance in the auto-healing group `mc-fd-dist`, Ubuntu 24.04, app files in `/opt/mc-fd-dist` |
 | Backups | Cloud Storage bucket `mc-fd-dist-backups`, plus a daily disk snapshot (section 5) |
 | Alerts | Email, from Cloud Monitoring (section 9) |
@@ -37,6 +37,7 @@ Where settings and credentials live. None of them is in the repository.
 | What GitHub releases with | Variables `GCP_PROJECT_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_DEPLOY_SERVICE_ACCOUNT` of the GitHub `gcp-trial` environment. None is a secret. |
 | The tunnel's token | `TUNNEL_TOKEN` in `/opt/mc-fd-dist/.env` on the server, and the Cloudflare dashboard. Nowhere else. |
 | The key that signs backups | `BACKUP_SIGNING_KEY` in `/opt/mc-fd-dist/.env` on the server, and a copy in the maintainer's password manager. Nowhere else. |
+| The site's hostname | The `SITE_HOST` variable of the GitHub `gcp-trial` environment. This guide writes it as `shifts.food-bank.example`, and its domain as `food-bank.example`. |
 | The alert address | The `ALERT_EMAIL` secret of the GitHub `gcp-trial` environment (the repository is public, so it is not in a file) |
 | The app's settings | `/opt/mc-fd-dist/.env` on the server, readable by root only |
 
@@ -52,7 +53,7 @@ The app also has an AWS target (`deploy/aws/`, ADR 0037), with its own stacks, s
 
 **[?]**
 - The AWS proof of concept was torn down on 2026-12-16 (ADR 0048). The server on Google Cloud (section 9) is the only one, and ADR 0052 made it the production server.
-- It ran `v0.16.5` at `https://mc.wolfshade.org` on 2026-12-21. When real shifts start is the maintainer's call. Before that, wipe the test database and make real accounts with new passwords (section 9, creating the logins).
+- It ran `v0.16.5` at `https://shifts.food-bank.example` on 2026-12-21. When real shifts start is the maintainer's call. Before that, wipe the test database and make real accounts with new passwords (section 9, creating the logins).
 - Backups go to Cloud Storage nightly and every 15 minutes during shifts, and a disk snapshot is taken daily (section 5). On 2026-12-21 the 02:00 backup and all 29 shift-time backups from 07:00 to 14:00 ran with no failure logged, and the newest copies on the server passed SQLite's integrity check. The bucket's two-day deletion of shift-time backups has not come due yet, so it has not been seen. A restore from the bucket worked for both kinds during the rollout; it has not been repeated since.
 - The auto-healing group restarted a server that stopped answering, with the same disk and address, on 2026-12-20. A repair of a truly destroyed instance, and `deploy/gcp/rebuild.sh`, have not been rehearsed against real Google (section 9).
 - Two Google alerts exist, and a test message through the email channel arrived on 2026-12-20. Cloudflare's own alert for the tunnel is on too, but no message from it has been seen yet (section 9). Whether the backup alert stays quiet on a normal night and fires on a real gap is not yet known.
@@ -329,12 +330,12 @@ Before the first run (once):
 3. Look at what the project already holds, so nothing here collides with it: `gcloud services list --enabled --project <id>`, `gcloud compute instances list --project <id>` and `gcloud compute firewall-rules list --project <id>`.
 4. In the Billing console, under **Budgets & alerts**, create a $5 monthly budget for the project with email alerts at 50%, 90% and 100%. An alert warns; it does not stop spending.
 5. From the repository's root: `deploy/gcp/prepare-project.sh <id>`. It enables the APIs, creates `im-bootstrap` and applies `deploy/gcp/bootstrap`, then prints three values.
-6. In GitHub, create the `gcp-trial` environment with yourself as a required reviewer, and add the three values as its variables: `GCP_PROJECT_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_DEPLOY_SERVICE_ACCOUNT`. Add the address for alerts as its secret `ALERT_EMAIL`; a deploy fails without it.
+6. In GitHub, create the `gcp-trial` environment with yourself as a required reviewer, and add the three values as its variables: `GCP_PROJECT_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_DEPLOY_SERVICE_ACCOUNT`. Add the hostname stations use as its variable `SITE_HOST`, and the address for alerts as its secret `ALERT_EMAIL`; a deploy fails without either.
 
 **[SPEC]**
 Making the first server:
 1. Choose the release to run: the newest, or the last one that worked, but not one before `v0.16.4`, whose files lack the tunnel, the alerts or the sign-in limit's setting. Get its commit: `git fetch --tags`, then `git rev-list -n 1 v0.16.5`.
-2. `ALERT_EMAIL=<address> deploy/gcp/update-stack.sh <id> <commit> v0.16.5`, with the same tag as in step 1. Infrastructure Manager fetches the stack from GitHub at that tag. The server sets itself up from that commit in about five minutes.
+2. `SITE_HOST=<hostname> ALERT_EMAIL=<address> deploy/gcp/update-stack.sh <id> <commit> v0.16.5`, with the same tag as in step 1. Infrastructure Manager fetches the stack from GitHub at that tag. The server sets itself up from that commit in about five minutes.
 3. Its name: `gcloud compute instance-groups managed list-instances mc-fd-dist --zone us-west1-b --project <id> --format 'value(instance.basename())'`.
 4. Its address, if you need it: `gcloud compute instances describe <name> --zone us-west1-b --project <id> --format 'value(networkInterfaces[0].accessConfigs[0].natIP)'`. Nothing answers on it: the site is reached only through the tunnel.
 5. Sign in through Google's proxy: `gcloud compute ssh <name> --zone us-west1-b --tunnel-through-iap --project <id>`. When `/opt/mc-fd-dist/setup-commit` exists, setup has finished.
@@ -345,7 +346,7 @@ Making the first server:
 Google's auto-healing group keeps the one server. If the server stops answering on port 80 for five minutes, the group restarts it, with the same disk and the same address, so the database and the settings survive. The group names the server (`mc-fd-dist-` and four letters), so look the name up as in step 3 rather than keeping it. A restart does not help when the disk itself is damaged: rebuild the server and restore a backup (below). Google advises against stateful boot disks for that reason.
 
 **[SPEC]**
-Deploying: run **Deploy** from the Actions tab with the version and **target** `gcp`, then approve it in the `gcp-trial` environment. If a shift is running, it waits for the shift to end (or fails at once if that is more than about 5.5 hours off; the `force` input skips the wait). It applies `deploy/gcp/stack`, then releases through the proxy with a key made for that run. Check the site afterwards at `https://mc.wolfshade.org/api/health` and the post-release check in section 4, using test cards only.
+Deploying: run **Deploy** from the Actions tab with the version and **target** `gcp`, then approve it in the `gcp-trial` environment. If a shift is running, it waits for the shift to end (or fails at once if that is more than about 5.5 hours off; the `force` input skips the wait). It applies `deploy/gcp/stack`, then releases through the proxy with a key made for that run. Check the site afterwards at `https://shifts.food-bank.example/api/health` and the post-release check in section 4, using test cards only.
 
 **[SPEC]**
 Creating the logins, once, after the first deploy. A new database starts empty and the app has no default logins, so nobody can sign in until the first admin exists:
@@ -360,7 +361,7 @@ Creating the logins, once, after the first deploy. A new database starts empty a
 
 **[SPEC]**
 The Cloudflare Tunnel, made once by hand in the Cloudflare dashboard (ADR 0052):
-1. Create a tunnel named `mc-fd-dist` and a public hostname `mc.wolfshade.org` that points to `http://caddy:80`. Cloudflare creates the DNS record.
+1. Create a tunnel named `mc-fd-dist` and a public hostname `shifts.food-bank.example` that points to `http://caddy:80`. Cloudflare creates the DNS record.
 2. Put the tunnel's token in `/opt/mc-fd-dist/.env` as `TUNNEL_TOKEN`, with `COMPOSE_PROFILES=tunnel`, `SITE_ADDRESS=:80` and `CLIENT_IP_HEADER=cf-connecting-ip`. `rebuild.sh ... prepare` does this. The `cloudflared` container then runs beside Caddy, with a read-only filesystem and no extra privileges.
 3. The stack's firewall rules open no web port: only Google's health checks (port 80) and IAP SSH remain.
 
@@ -376,14 +377,14 @@ Fix: Run `sudo systemctl status mc-fd-dist-block-metadata.service` on the server
 
 **[NOTE]**
 - The token must never reach the repository, a chat or a command line. If it leaks, roll it in the Cloudflare dashboard and write the new one to `.env`.
-- Cloudflare's documentation says its DDoS rulesets are always on for every plan and cannot be turned off. On 2026-12-21 the zone `wolfshade.org` was on the Free plan and active, the record for `mc.wolfshade.org` was proxied, and live responses came from Cloudflare. No attack has been staged, so a real mitigation has not been seen.
+- Cloudflare's documentation says its DDoS rulesets are always on for every plan and cannot be turned off. On 2026-12-21 the zone `food-bank.example` was on the Free plan and active, the record for `shifts.food-bank.example` was proxied, and live responses came from Cloudflare. No attack has been staged, so a real mitigation has not been seen.
 - The sign-in limit (10 a minute) counts attempts per address, or per /64 network for IPv6. Behind the tunnel every request reaches the app from Caddy, so `.env` sets `CLIENT_IP_HEADER=cf-connecting-ip` and the app counts by the address Cloudflare reports. Set it only behind the tunnel, where nothing else can reach the app: on a server open to the internet a client could write that header and dodge the limit. Without it, ten wrong passwords a minute from anyone would lock everyone out. The grouping of IPv6 addresses is covered by unit tests but has not been confirmed on the live site.
 - Cloudflare's own tunnel health alert was set up on 2026-12-20 in the Cloudflare dashboard. It emails when the `mc-fd-dist` tunnel is down, degraded or healthy again. No message from it has been seen yet.
 
 **[SPEC]**
 Protection against bots, set by hand in the Cloudflare dashboard on 2026-12-21 (ADR 0052). It exists only there, so a new domain needs it added again.
 1. **Security > Security rules > Custom rules**, two rules with the action **Block** (403):
-   - `Outside the US`: `(http.host eq "mc.wolfshade.org" and ip.src.country ne "US" and http.request.uri.path ne "/api/health" and http.request.uri.path ne "/.well-known/security.txt" and not http.cookie contains "session=")`
+   - `Outside the US`: `(http.host eq "shifts.food-bank.example" and ip.src.country ne "US" and http.request.uri.path ne "/api/health" and http.request.uri.path ne "/.well-known/security.txt" and not http.cookie contains "session=")`
    - `Bots and script tools`: the same host, health, `security.txt` and cookie conditions, and any of: `cf.client.bot`, an empty browser name, or a browser name containing `bot`, `crawler`, `spider`, `curl/`, `wget/`, `python`, `scrapy`, `go-http-client` or `headlesschrome`.
 2. **Security > Security rules > Rate limiting rules**, one rule (the Free plan allows one), `Request limit`: more than 300 requests in 10 seconds from one address blocks it for 10 seconds (429). The number allows for 15 devices behind one address reloading at once.
 3. **Security > Settings > AI Crawler and Agent access policies**: Search, Training and Agents set to **Block**.
@@ -396,21 +397,21 @@ Protection against bots, set by hand in the Cloudflare dashboard on 2026-12-21 (
 - To check the site from a script, use `/api/health`. Every other address except `/.well-known/security.txt` refuses `curl` with 403.
 
 **[SPEC]**
-Other settings for `wolfshade.org`, set by hand in the Cloudflare dashboard on 2026-12-22. They exist only there too.
-1. **Security > Settings > Security.txt** publishes `https://mc.wolfshade.org/.well-known/security.txt`, which tells security researchers how to report a problem. **Renew it before 2027-12-01**: it expires then, so set a new Expires date.
+Other settings for `food-bank.example`, set by hand in the Cloudflare dashboard on 2026-12-22. They exist only there too.
+1. **Security > Settings > Security.txt** publishes `https://shifts.food-bank.example/.well-known/security.txt`, which tells security researchers how to report a problem. **Renew it before 2027-12-01**: it expires then, so set a new Expires date.
    - Contact: `https://github.com/arkanwolfshade/mc-fd-dist/security/advisories/new`
    - Policy: `https://github.com/arkanwolfshade/mc-fd-dist/blob/main/SECURITY.md`
    - Preferred languages: `en`. No email address, because the file is public.
-2. **DNS > Records**, the TXT record `_dmarc`: `v=DMARC1; p=quarantine; pct=100; rua=mailto:<Cloudflare's report address>`. It asks mail providers to put mail that falsely claims to come from `wolfshade.org` into spam. **Email > DMARC Management** added the report address and shows who sends mail as the domain.
+2. **DNS > Records**, the TXT record `_dmarc`: `v=DMARC1; p=quarantine; pct=100; rua=mailto:<Cloudflare's report address>`. It asks mail providers to put mail that falsely claims to come from `food-bank.example` into spam. **Email > DMARC Management** added the report address and shows who sends mail as the domain.
    - Proton is the only service allowed to send mail as the domain. Before adding another, set up its SPF and DKIM records, or its mail goes to spam.
    - If real mail goes to spam, set `p=none` again while you look for the cause.
    - About 2027-01-19, if the reports show no real sender but Proton, change `p=quarantine` to `p=reject`, so that false mail is refused.
-3. `wolfshade.org` itself has no address record on purpose: the app is at `mc.wolfshade.org`. The finding about it in **Security insights** is archived.
+3. `food-bank.example` itself has no address record on purpose: the app is at `shifts.food-bank.example`. The finding about it in **Security insights** is archived.
 4. **SSL/TLS > Edge Certificates**: **Always Use HTTPS** is on, so `http://` addresses redirect to `https://`, and **Minimum TLS Version** is 1.2, so only very old devices are refused.
 
 **[SPEC]**
 Alerts, made by the Deploy from `deploy/gcp/stack/monitoring.tf`, to the address in the `ALERT_EMAIL` secret:
-- The health route, `https://mc.wolfshade.org/api/health`, failing from two or more places for a short while (the check runs every 5 minutes).
+- The health route, `https://shifts.food-bank.example/api/health`, failing from two or more places for a short while (the check runs every 5 minutes).
 - No successful upload to the backup bucket for 25 hours. A backup that runs more than an hour late on a quiet weekend would alert.
 If the Deploy fails with a permission error on these, run `deploy/gcp/prepare-project.sh <id>` again: it grants the monitoring roles. Alerting charges for the backup condition start no sooner than 2027-09-01 (ADR 0052).
 

@@ -4,9 +4,9 @@
 # the first server. A new server is set up from <release commit>. A running server is left
 # alone: the group takes the new template, and its startup script, only when it makes a server,
 # and setup does nothing on a disk that already has it.
-#   ALERT_EMAIL=<address> update-stack.sh <project id> <release commit> <release tag>
-# The alert address comes from the environment (a secret in the deploy workflow), never from
-# an argument or the repository.
+#   SITE_HOST=<hostname> ALERT_EMAIL=<address> update-stack.sh <project id> <release commit> <release tag>
+# The site's hostname and the alert address come from the environment (a variable and a secret of
+# the deploy workflow's environment), never from an argument or the repository.
 set -euo pipefail
 
 usage="Usage: update-stack.sh <project id> <release commit> <release tag>"
@@ -23,6 +23,12 @@ if ! [[ "$commit" =~ ^[0-9a-f]{40}$ ]]; then
 fi
 if ! [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
   echo "Not a release tag like v0.5.1: $tag" >&2
+  exit 2
+fi
+site_host="${SITE_HOST:?Set SITE_HOST to the hostname stations use, such as shifts.food-bank.example}"
+# It goes into a comma-separated list of inputs, so it is held to the characters of a hostname.
+if ! [[ "$site_host" =~ ^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$ ]]; then
+  echo "SITE_HOST is not a hostname like shifts.food-bank.example." >&2
   exit 2
 fi
 alert_email="${ALERT_EMAIL:?Set ALERT_EMAIL to the address that receives alerts}"
@@ -44,5 +50,5 @@ gcloud infra-manager deployments apply \
   --git-source-directory deploy/gcp/stack \
   --git-source-ref "$tag" \
   --tf-version-constraint "=1.5.7" \
-  --input-values "project_id=$project,setup_commit=$commit,vm_service_account_email=mc-fd-dist-vm@$project.iam.gserviceaccount.com,alert_email=$alert_email"
+  --input-values "project_id=$project,setup_commit=$commit,vm_service_account_email=mc-fd-dist-vm@$project.iam.gserviceaccount.com,alert_email=$alert_email,site_host=$site_host"
 echo "The stack is updated."

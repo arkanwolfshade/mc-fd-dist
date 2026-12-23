@@ -25,7 +25,7 @@ The cost target stays about where the trial is: roughly $4 a month, with a ceili
 
 The bucket is in the bootstrap, so taking the stack down never removes it. The server's own Google account may add and read backups but not replace or delete one, so a stolen server cannot rewrite the history (the property ADR 0015 gave the AWS key). Expiry is the bucket's own lifecycle rules, never the server. `BACKUP_BUCKET=gs://...` selects Cloud Storage in `backup.sh` and `restore.sh`; a bare name still means S3.
 
-**Shield.** Cloudflare's free plan, on a subdomain of `wolfshade.org` until the handoff, reached through a Cloudflare Tunnel, so the server accepts no web traffic from the internet. The shield and the tunnel come in a later change.
+**Shield.** Cloudflare's free plan, on a subdomain of the maintainer's own domain until the handoff, reached through a Cloudflare Tunnel, so the server accepts no web traffic from the internet. The shield and the tunnel come in a later change.
 
 **Way back.** One server in an auto-healing instance group, which restarts a server that stops answering on its port, plus an uptime alert and a backup-freshness alert to the maintainer, plus a script that rebuilds the server in another zone or project from the latest snapshot and backup, rehearsed every quarter. The target is back within about 45 minutes of the alert; the front desk uses paper meanwhile. The group is a single-server managed instance group. It restarts the server when nothing has answered on port 80 for five minutes, a check that a bad release cannot fail, so a release never sends it into a restart loop. It keeps the boot disk and the server's address across a restart, because the database, the settings and Docker's volumes live on that disk. The group names its server (`mc-fd-dist-` and four letters), so Deploy looks the name up, and the deploy account's sign-in right matches the prefix. The alerts and the rebuild script come in a later change.
 
@@ -47,7 +47,7 @@ The bucket is in the bootstrap, so taking the stack down never removes it. The s
 - Expected cost is about $4 to $4.20 a month: the static address (about $3.65, at Google's in-use rate), a few cents of storage and snapshots, and nothing for the server, the uptime check or Cloudflare. The database's size and the disk's used space were assumed, not measured; the first month's bill must be checked against these figures.
 - Recovery depends on the maintainer being reachable during the roughly 35 shift hours a week. Nobody at the food bank can rebuild the server.
 - The Tunnel makes the site depend on Cloudflare, with no direct address to fall back to. Cloudflare reads the traffic, including logins and intake initials.
-- Moving off the `wolfshade.org` subdomain at the handoff changes the site's address, so every tablet must reinstall the app, with every offline queue empty at the switch.
+- Moving off the maintainer's subdomain at the handoff changes the site's address, so every tablet must reinstall the app, with every offline queue empty at the switch.
 - The bootstrap's account gains `roles/storage.admin` to create the bucket, so `deploy/gcp/prepare-project.sh` must run again before the stack applies.
 - The shift-time backup schedule duplicates the shift times in `tools/deploy-window.ts`. A change to one must change the other.
 - A server already running keeps its old timers, because the setup script runs only on a new server. Run it again, or rebuild the server, to get the 15-minute backups.
@@ -95,3 +95,9 @@ What remains: a disguised bot in the US that goes slowly still sees the login pa
 - **Caddy runs with a read-only filesystem and one privilege,** listening on ports 80 and 443, like the other containers.
 
 Not chosen: blocking the address completely, because Google answers DNS there and the tunnel needs DNS.
+
+## Amendment, 2026-12-23: no Turnstile
+
+Cloudflare Turnstile was considered for the sign-in page and not added. Sign-in is already limited to 10 attempts a minute per address, and Cloudflare refuses known bots and visitors from outside the US. Turnstile would need an exception in the app's content security policy, a secret on the server and a check with Cloudflare on every sign-in, and if that check failed nobody could sign in.
+
+What is accepted: someone guessing slowly from many addresses in the US is not stopped. Passwords, above all the admin's, must be long and used nowhere else.
