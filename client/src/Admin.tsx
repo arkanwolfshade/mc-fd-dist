@@ -2,14 +2,14 @@ import { useEffect, useState } from "preact/hooks";
 import type { AdminAccountListing, Role } from "../../server/accounts.js";
 import type { AuditEntry } from "../../server/audit.js";
 import type { ShiftSummary } from "../../server/summary.js";
-import { api, errorText } from "./api.js";
+import { api, ApiError, errorText } from "./api.js";
 import { ConfirmButton, ErrorMessage, ScreenReaderText } from "./Controls.js";
 import { HelpPopout } from "./HelpPopout.js";
 import { connectedText, dayInWords, isoDate } from "./state.js";
 import type { Identity, Shift } from "./types.js";
 
-// Keeps the connected devices current. A failed refresh is left to the next one: the station
-// already says when it is offline.
+// Keeps the connected devices current. While offline, a failed refresh is left to the next one:
+// the station already says that it is offline.
 const ACCOUNTS_REFRESH_MS = 15 * 1000;
 
 // The roles an admin can give a new account, in the order the form lists them.
@@ -179,7 +179,17 @@ function useAccounts(setError: (message: string) => void) {
 
   useEffect(() => {
     load().catch((failure) => setError(errorText(failure, "That did not work")));
-    const timer = setInterval(() => void load().catch(() => {}), ACCOUNTS_REFRESH_MS);
+    const refresh = () =>
+      load().catch((failure) => {
+        if (!(failure instanceof ApiError) || failure.status !== 403) return;
+        // Tabs share one sign-in, so this one is no longer an admin's and the list is out of date.
+        setAccounts([]);
+        setError(
+          "Another account has signed in on this browser, so this tab is no longer signed in as " +
+            "an admin. To use both at once, use two browsers or two devices.",
+        );
+      });
+    const timer = setInterval(() => void refresh(), ACCOUNTS_REFRESH_MS);
     return () => clearInterval(timer);
   }, [setError]);
 

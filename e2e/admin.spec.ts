@@ -365,3 +365,28 @@ test("the accounts list follows which devices are connected", async ({ signIn })
   await frontDesk.getByRole("button", { name: "Sign out" }).click();
   await refreshesTo("Not connected");
 });
+
+// Tabs of one browser share a sign-in, so signing in to a station in a second tab ends the
+// admin's own. Its list must not go on showing the devices of a moment ago as if they were current.
+test("an admin tab says so when another account signs in to the same browser", async ({
+  signIn,
+  serverUrl,
+}) => {
+  const admin = await signIn("pat", { installClock: true });
+  await admin.getByRole("button", { name: "Admin", exact: true }).click();
+  await expect(admin.locator(".account")).toHaveCount(3);
+
+  const tab = await admin.context().newPage();
+  await tab.goto(serverUrl);
+  await tab.getByRole("button", { name: "Sign out" }).click();
+  await tab.getByLabel("Username").fill("front-desk");
+  await tab.getByLabel("Password").fill(PASSWORD);
+  await tab.getByRole("button", { name: "Sign in" }).click();
+  await expect(tab.getByRole("button", { name: "Open today's shift" })).toBeVisible();
+
+  await admin.clock.fastForward(15_000);
+  await expect(
+    admin.getByText("Another account has signed in on this browser", { exact: false }),
+  ).toBeVisible();
+  await expect(admin.locator(".account")).toHaveCount(0);
+});
