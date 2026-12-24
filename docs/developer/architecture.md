@@ -1,5 +1,5 @@
 # Architecture
-**Version 1.18.0** · mc-fd-dist · 2026-12-23 · For developers
+**Version 1.19.0** · mc-fd-dist · 2026-12-24 · For developers
 
 ---
 
@@ -142,6 +142,7 @@ The tables and what each holds:
 - Later queued changes to a card are rebased on the revision returned by the earlier one.
 - Network errors, 5xx, 408 and 429 retry later. 401 keeps the queue and signs out. Other 4xx drop the write and report it on screen.
 - Loading the shift follows the same rule: a failure the outbox would retry, including an error page that is not JSON, puts the station in offline mode with the shift saved on the device.
+- A station shows that it is offline, and asks for typed card numbers, only when the loss has lasted five seconds (`client/src/useShiftSync.ts`). Its return shows at once. A dropped socket reconnects at once if it had been working, and otherwise every two seconds.
 - Stations resync when the socket opens, when the browser comes back online, and every 30 seconds.
 - An answer for a day that has already ended is discarded, so a late resync near midnight cannot bring back yesterday's shift.
 

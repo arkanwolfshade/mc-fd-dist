@@ -4,6 +4,7 @@ import {
   addPartnerFamily,
   callBack,
   expect,
+  LOST,
   fillCarts,
   openShift,
   partnerPanel,
@@ -36,7 +37,7 @@ test("a card entered during an outage waits on the device, then reaches distribu
   await expect(frontDesk.getByRole("heading", { name: "Cards (1)" })).toBeVisible();
 
   await frontDesk.context().setOffline(true);
-  await expect(frontDesk.getByText("Connection lost")).toBeVisible();
+  await expect(frontDesk.getByText("Connection lost")).toBeVisible(LOST);
 
   // Offline, nothing can give the card a number, so it is typed from the stack. See ADR 0049.
   await expect(frontDesk.getByLabel("Card #")).toHaveAttribute("required", "");
@@ -166,6 +167,7 @@ test("a reload during an outage explains when no shift has been saved on the dev
 
   await expect(distribution.locator(".notice")).toHaveText(
     "Today's shift can't be loaded until the connection returns.",
+    LOST,
   );
 
   await distribution.context().setOffline(false);
@@ -310,7 +312,7 @@ test("a station reloaded while the server is failing shows the shift it saved", 
   );
   await frontDesk.reload();
 
-  await expect(frontDesk.locator(".connection")).toHaveText("Offline");
+  await expect(frontDesk.locator(".connection")).toHaveText("Offline", LOST);
   await expect(frontDesk.getByRole("heading", { name: "Cards (1)" })).toBeVisible();
   await expect(frontDesk.locator(".error")).toHaveCount(0);
 });

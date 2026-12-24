@@ -500,7 +500,7 @@ function wifiDropout(scene: Scene): Step[] {
       say: "What if the Wi-Fi drops? Here the front desk loses its connection, and a warning appears.",
       act: async () => {
         await fd.context().setOffline(true);
-        await expect(fd.getByText("Connection lost")).toBeVisible();
+        await expect(fd.getByText("Connection lost")).toBeVisible({ timeout: 15000 });
       },
     },
     {
