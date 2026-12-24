@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { Card, Shift } from "./cards.js";
+import type { Role } from "./accounts.js";
 import { findShiftByDate, listCards } from "./cards.js";
 import { DATE_OBJECT } from "./card-routes.js";
 import type { CardRouteContext, LiveMessage } from "./card-routes.js";
@@ -71,12 +72,18 @@ export function displayMessage(message: LiveMessage): DisplayMessage | null {
     : { type: "card-deleted", shiftId: message.card.shiftId, cardId: message.card.id };
 }
 
+// Whether a live connection hears only what the wall shows. A display always does; an admin's wall
+// asks to, so that it runs on exactly what the display is sent.
+export function hearsAsWall(role: Role, url: string): boolean {
+  return role === "display" || url.endsWith("?view=wall");
+}
+
 export function registerDisplayRoutes(app: FastifyInstance, context: CardRouteContext): void {
   const { db, requireRole } = context;
 
   app.get<{ Querystring: { date: string } }>(
     "/api/display",
-    { preHandler: requireRole("display"), schema: { querystring: DATE_OBJECT } },
+    { preHandler: requireRole("display", "admin"), schema: { querystring: DATE_OBJECT } },
     async (request, reply) => {
       const shift = findShiftByDate(db, request.query.date);
       if (!shift) {

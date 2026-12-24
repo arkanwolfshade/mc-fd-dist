@@ -1,5 +1,5 @@
 # Admin guide
-**Version 1.12.0** · Food bank shift tracker · 2026-12-24 · For food bank staff
+**Version 1.13.0** · Food bank shift tracker · 2026-12-24 · For food bank staff
 
 ---
 
@@ -83,6 +83,7 @@ Deleting cannot be undone. When in doubt, record the Family as left without food
 **[SPEC]**
 - The wall display stays signed in for 90 days, then shows the sign-in screen. Sign it in again with a keyboard and its password.
 - To sign it out, for example before the device is used for something else, tap the small **Sign out** in its bottom left corner, then **Yes, sign out**. If it says **Could not sign out. Try again.**, it is still signed in.
+- To see what the wall shows, tap **Wall** at the top. It opens in a new browser tab. Tap the small **Close** in its bottom left corner when you are done. This signs nothing out, and it changes nothing on the real wall.
 - A wall display's account shows **Remove**, not **Turn off**, because it never changes anything. Removing it signs the display out.
 
 **[NOTE]**

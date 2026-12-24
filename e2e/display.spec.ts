@@ -384,3 +384,43 @@ test.describe("on a released server", () => {
     await expect(wall.locator(".wall-version")).toHaveText("v9.9.9 · development");
   });
 });
+
+test("an admin opens the wall in a tab of its own, sees the live queue, and closes it", async ({
+  signIn,
+}) => {
+  const frontDesk = await signIn("front-desk");
+  const admin = await signIn("pat");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 2, method: "Walk", other: "Walker" });
+
+  const opened = admin.waitForEvent("popup");
+  await admin.getByRole("button", { name: "Wall (opens in a new tab)" }).click();
+  const wall = await opened;
+  await expect(wall.getByText("No families are waiting")).toBeVisible();
+
+  await callBack(frontDesk);
+  await expect(numbers(wall, "Called back")).toHaveText(["1"]);
+  await expect(wall.locator(".wall-note")).toHaveText("Walker");
+
+  // Signing out here would sign the admin out of the other tab too.
+  await expect(wall.getByRole("button", { name: "Sign out" })).toHaveCount(0);
+  const closed = wall.waitForEvent("close");
+  await wall.getByRole("button", { name: "Close" }).click();
+  await closed;
+  await expect(admin.getByRole("button", { name: "Sign out" })).toBeVisible();
+});
+
+test("a wall opened by its address closes to the admin's screens, and a station gets its own", async ({
+  signIn,
+  serverUrl,
+}) => {
+  const admin = await signIn("pat");
+  await admin.goto(`${serverUrl}?view=wall`);
+  await admin.getByRole("button", { name: "Close" }).click();
+  await expect(admin.locator(".station-name")).toHaveText("Admin");
+
+  const frontDesk = await signIn("front-desk");
+  await expect(frontDesk.getByRole("button", { name: /^Wall/ })).toHaveCount(0);
+  await frontDesk.goto(`${serverUrl}?view=wall`);
+  await expect(frontDesk.locator(".station-name")).toHaveText("Front desk");
+});

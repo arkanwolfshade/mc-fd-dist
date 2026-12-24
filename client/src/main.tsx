@@ -6,6 +6,7 @@ import type { Identity } from "./types.js";
 import { Login } from "./Login.js";
 import { savedColorBlind, savedScheme, showColorBlind, showScheme } from "./scheme.js";
 import { Station } from "./Station.js";
+import { WALL_SEARCH } from "./StationChrome.js";
 // Bundled with the app, so it works offline and within the content security policy.
 import "@fontsource/atkinson-hyperlegible-next/400.css";
 import "@fontsource/atkinson-hyperlegible-next/600.css";
@@ -27,6 +28,13 @@ function cachedIdentity(): Identity | null {
   } catch {
     return null;
   }
+}
+
+// The wall an admin opened: its tab closes, and a tab opened by its address, which a page may not
+// close, goes to the admin's screens.
+function closeWall() {
+  window.close();
+  location.replace("/");
 }
 
 function App() {
@@ -62,6 +70,9 @@ function App() {
   }
   if (identity.role === "display") {
     return <Display onSignedOut={signedOut} />;
+  }
+  if (identity.role === "admin" && location.search === WALL_SEARCH) {
+    return <Display onSignedOut={signedOut} onClose={closeWall} />;
   }
   return <Station identity={{ ...identity, role: identity.role }} onSignedOut={signedOut} />;
 }

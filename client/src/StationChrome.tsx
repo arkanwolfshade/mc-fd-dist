@@ -13,6 +13,10 @@ export const VIEW_LABELS: Record<View, string> = {
   help: "Help",
 };
 
+// The address of the wall display's screen, for an admin. It fills a screen and has no tabs, so it
+// opens in a browser tab of its own. See ADR 0034.
+export const WALL_SEARCH = "?view=wall";
+
 const VIEWS_BY_ROLE: Record<WorkingRole, View[]> = {
   front_desk: ["front_desk", "summary", "help"],
   distribution: ["distribution", "summary", "help"],
@@ -55,6 +59,11 @@ export function StationHeader(props: {
             {VIEW_LABELS[option]}
           </button>
         ))}
+        {role === "admin" && (
+          <button onClick={() => window.open(`/${WALL_SEARCH}`, "wall")}>
+            Wall<ScreenReaderText> (opens in a new tab)</ScreenReaderText>
+          </button>
+        )}
       </nav>
       {/* Station devices stay signed in, so this is kept small and out of the way. */}
       <button class="signout" onClick={props.onSignOut}>

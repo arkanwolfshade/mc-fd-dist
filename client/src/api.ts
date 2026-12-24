@@ -48,17 +48,19 @@ const RECONNECT_DELAY_MS = 2000;
 // failed or closed straight away, so that a server in trouble is not flooded. The caller reloads
 // the shift on each connect, because updates sent while disconnected are not replayed.
 export function connectLive(handlers: {
+  path?: string;
   onOpen: () => void;
   onClose: () => void;
   onMessage: (message: unknown) => void;
 }): () => void {
+  const { path = "/api/live" } = handlers;
   let stopped = false;
   let socket: WebSocket;
 
   function connect() {
     let openedAt = Infinity;
     const protocol = location.protocol === "https:" ? "wss:" : "ws:";
-    socket = new WebSocket(`${protocol}//${location.host}/api/live`);
+    socket = new WebSocket(`${protocol}//${location.host}${path}`);
     socket.addEventListener("open", () => {
       openedAt = Date.now();
       handlers.onOpen();
