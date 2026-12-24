@@ -49,6 +49,7 @@ interface Problems {
 // Only the service's own error message is ever shown: these logs are public, and Cloudflare's
 // list of alerts holds the email address they go to.
 async function ask<T>(url: string, token: string, body?: unknown): Promise<T> {
+  // nosemgrep: rules_lgpl_javascript_ssrf_rule-node-ssrf -- both hosts are fixed below; only the project and account IDs vary, and the maintainer sets those in GitHub
   const response = await fetch(url, {
     method: body ? "POST" : "GET",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
