@@ -1,5 +1,5 @@
 # Getting started
-**Version 1.8.0** · Food bank shift tracker · 2026-12-21 · For volunteers and staff
+**Version 1.8.1** · Food bank shift tracker · 2026-12-24 · For volunteers and staff
 
 ---
 
@@ -79,7 +79,7 @@ Fix: Ask staff for the current password and sign in again with the same username
 ## 6. If the Wi-Fi drops
 
 **[SPEC]**
-- A yellow message says **Connection lost**.
+- After about five seconds, a yellow message says **Connection lost**. A shorter drop is not mentioned.
 - Keep working. Entries are kept on the device and marked **waiting to send**.
 - When the connection returns, waiting entries are sent by themselves, in order.
 - While disconnected, a station cannot see new entries from the other station.

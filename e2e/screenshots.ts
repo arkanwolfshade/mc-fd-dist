@@ -180,7 +180,7 @@ async function run(browser: Browser, url: string, password: string): Promise<voi
 
   // Dropout.
   await fd.context().setOffline(true);
-  await expect(fd.getByText("Connection lost")).toBeVisible();
+  await expect(fd.getByText("Connection lost")).toBeVisible({ timeout: 15000 });
   // Offline, nothing can give the card a number, so it is typed from the card stack.
   await fd.getByLabel("Card #").fill("42");
   await addCard(fd, { size: "3", method: "West", initials: "CD" });

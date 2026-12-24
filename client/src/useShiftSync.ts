@@ -15,6 +15,28 @@ const DATE_CHECK_INTERVAL_MS = 60 * 1000;
 // A socket can stop delivering without closing, so stations also catch up on a timer.
 const SYNC_INTERVAL_MS = 30 * 1000;
 
+// Most drops last a second or two. A warning for those hides nothing worth knowing, and makes the
+// form ask for a card number and then stop asking while a volunteer is filling it in.
+const LOST_GRACE_MS = 5 * 1000;
+
+// Whether to say the station is connected: its return at once, its loss only once it has lasted.
+function useConnected(): [boolean, (now: boolean) => void] {
+  const [connected, setConnected] = useState(true);
+  const losing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const report = useCallback((now: boolean) => {
+    if (now) {
+      clearTimeout(losing.current);
+      losing.current = undefined;
+      setConnected(true);
+    } else {
+      // Counted from the first sign of trouble, so repeated failures can't put the warning off.
+      losing.current ??= setTimeout(() => setConnected(false), LOST_GRACE_MS);
+    }
+  }, []);
+  useEffect(() => () => clearTimeout(losing.current), []);
+  return [connected, report];
+}
+
 // Where a station keeps its last copy of the shift, for when it starts without a connection.
 export function snapshotKey(username: string): string {
   return `shift:${username}`;
@@ -32,7 +54,7 @@ export function useShiftSync(options: {
   const { outbox, onSignedOut, setNotice } = options;
   const { shift, setShift, latestShift, change, startReload } = options.shiftState;
   const key = snapshotKey(options.username);
-  const [connected, setConnected] = useState(true);
+  const [connected, setConnected] = useConnected();
   // Dedicated devices stay signed in for weeks, so "today" must keep moving.
   const [today, setToday] = useState(() => isoDate(new Date()));
   const date = useRef(today);

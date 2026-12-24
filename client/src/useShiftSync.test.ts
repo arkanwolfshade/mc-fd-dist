@@ -31,7 +31,13 @@ function card(number: number): Card {
 }
 
 // Lets the answers already given reach the screen.
-const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+const settle = () => act(() => new Promise((resolve) => setImmediate(resolve)));
+
+// A station keeps quiet about a lost connection for the first five seconds.
+const wait = (ms: number) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
 
 const unmounts: (() => Promise<void>)[] = [];
 let calls: string[];
@@ -58,7 +64,9 @@ async function station() {
 }
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+  vi.useFakeTimers({
+    toFake: ["setInterval", "clearInterval", "setTimeout", "clearTimeout", "Date"],
+  });
   vi.setSystemTime(new Date(2026, 11, 20, 9, 0));
   localStorage.clear();
   calls = [];
@@ -100,6 +108,7 @@ describe("useShiftSync", () => {
     localStorage.setItem(snapshotKey("pat"), JSON.stringify(shiftOn("2026-12-20")));
     request.mockRejectedValue(new TypeError("Failed to fetch"));
     const { hook } = await station();
+    await wait(5000);
 
     expect(hook.current.connected).toBe(false);
     expect(hook.current.shift).toEqual(shiftOn("2026-12-20"));
@@ -132,6 +141,7 @@ describe("useShiftSync", () => {
     await act(() => {
       window.dispatchEvent(new Event("offline"));
     });
+    await wait(5000);
     expect(hook.current.connected).toBe(false);
     await act(() => {
       window.dispatchEvent(new Event("online"));
@@ -163,10 +173,37 @@ describe("useShiftSync", () => {
 
     await act(() => handlers.onClose());
     await settle();
+    await wait(5000);
 
     expect(hook.current.connected).toBe(false);
     expect(hook.current.reconnected).toBe(false);
     expect(onSignedOut).toHaveBeenCalledOnce();
+  });
+
+  it("says nothing of a connection that returns within five seconds", async () => {
+    const { hook, handlers } = await station();
+
+    await act(() => handlers.onClose());
+    await wait(4900);
+    expect(hook.current.connected).toBe(true);
+    await act(() => handlers.onOpen());
+    await settle();
+    await wait(5000);
+
+    expect(hook.current.connected).toBe(true);
+    expect(hook.current.reconnected).toBe(false);
+  });
+
+  it("counts the five seconds from the first sign of trouble, not the latest", async () => {
+    const { hook, handlers } = await station();
+    request.mockRejectedValue(new TypeError("Failed to fetch"));
+
+    await act(() => handlers.onClose());
+    await wait(3000);
+    await act(() => handlers.onClose());
+    await wait(2000);
+
+    expect(hook.current.connected).toBe(false);
   });
 
   it("moves to the next day at midnight, and ignores a late answer for the day before", async () => {

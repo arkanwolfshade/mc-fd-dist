@@ -45,3 +45,10 @@ The app must also be installable on Windows, macOS, iOS and Android (ADR 0004), 
 - The list of refused entries is not saved, so a reload clears it. A person may therefore miss a refusal if a device reloads unattended.
 - Two tabs of one login on a device would each hold their own copy of the queue and overwrite each other's saved copy. Stations are dedicated devices running one window, so this is not handled. Revisit if personal devices become common.
 - `localStorage` and service worker behavior on iOS still needs testing on real devices, particularly for an installed app.
+
+## Amendment, 2026-12-24
+
+A station now waits five seconds before it shows **Connection lost** or asks for a typed card number (ADR 0049). It used to do both at the first failed request or closed socket, so a drop of a second made the banner flash and the **Card #** field come and go while a volunteer was filling in a card. The return still shows at once, and a socket that had been working now reconnects at once.
+
+- **What this costs:** for up to five seconds a station looks connected but cannot see other stations' entries. A card saved then has no number until it is sent, as ADR 0049 describes for a save with no reply. Waiting entries still show as waiting at once.
+- **Alternatives:** the wall display's 20 seconds, which is long enough for a front desk to finish a card without knowing it is offline; or only steadying the connection, which cannot prevent every drop.

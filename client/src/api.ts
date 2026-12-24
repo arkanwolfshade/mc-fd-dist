@@ -44,8 +44,9 @@ export async function api<T>(method: string, url: string, body?: object): Promis
 
 const RECONNECT_DELAY_MS = 2000;
 
-// Reconnects until stopped. The caller reloads the shift on each connect, because
-// updates sent while disconnected are not replayed.
+// Reconnects until stopped: at once when a working connection drops, and after a wait when one
+// failed or closed straight away, so that a server in trouble is not flooded. The caller reloads
+// the shift on each connect, because updates sent while disconnected are not replayed.
 export function connectLive(handlers: {
   onOpen: () => void;
   onClose: () => void;
@@ -55,14 +56,19 @@ export function connectLive(handlers: {
   let socket: WebSocket;
 
   function connect() {
+    let openedAt = Infinity;
     const protocol = location.protocol === "https:" ? "wss:" : "ws:";
     socket = new WebSocket(`${protocol}//${location.host}/api/live`);
-    socket.addEventListener("open", handlers.onOpen);
+    socket.addEventListener("open", () => {
+      openedAt = Date.now();
+      handlers.onOpen();
+    });
     socket.addEventListener("message", (event) => handlers.onMessage(JSON.parse(event.data)));
     socket.addEventListener("close", () => {
       if (!stopped) {
         handlers.onClose();
-        setTimeout(connect, RECONNECT_DELAY_MS);
+        const worked = Date.now() - openedAt >= RECONNECT_DELAY_MS;
+        setTimeout(connect, worked ? 0 : RECONNECT_DELAY_MS);
       }
     });
   }
