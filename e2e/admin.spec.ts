@@ -347,6 +347,19 @@ test("the accounts list follows which devices are connected", async ({ signIn })
   await admin.getByRole("button", { name: "Admin", exact: true }).click();
   const row = admin.locator(".account").filter({ hasText: "front-desk" });
   await expect(row).toContainText("Not connected");
+  // Filled in the go color when connected, hollow when not, so it is not told by color alone.
+  const dot = () =>
+    row.locator(".connection").evaluate((element) => {
+      const style = getComputedStyle(element, "::before");
+      return [style.backgroundColor, style.borderStyle];
+    });
+  const hollow = "rgba(0, 0, 0, 0)";
+  expect(await dot()).toEqual([hollow, "solid"]);
+  // The role has no mark of its own, which would look like a second "not connected".
+  const roleMark = await row
+    .locator(".status")
+    .evaluate((element) => getComputedStyle(element, "::before").content);
+  expect(roleMark).toBe("none");
 
   // The list refreshes under an admin who is part way through a new password.
   await row.getByRole("button", { name: "Change password" }).click();
@@ -360,6 +373,7 @@ test("the accounts list follows which devices are connected", async ({ signIn })
 
   const frontDesk = await signIn("front-desk");
   await refreshesTo("Connected: 1 device");
+  expect(await dot()).toEqual(["rgb(30, 107, 69)", "none"]);
   await expect(row.getByLabel("New password")).toHaveValue(NEW_PASSWORD);
 
   await frontDesk.getByRole("button", { name: "Sign out" }).click();

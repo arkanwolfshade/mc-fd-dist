@@ -341,7 +341,9 @@ function AccountRow(props: {
             <span class="status">Turned off</span>
           </>
         )}
-        <span class="details">{connectedText(account.connected)}</span>
+        <span class={account.connected > 0 ? "connection" : "connection away"}>
+          {connectedText(account.connected)}
+        </span>
       </span>
       <span class="choices">
         <button aria-expanded={changing} onClick={() => setChanging(!changing)}>
