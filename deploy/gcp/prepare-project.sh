@@ -71,4 +71,8 @@ The bootstrap is applied. Set these variables on the gcp-trial environment in Gi
   GCP_PROJECT_ID=$project
   GCP_WORKLOAD_IDENTITY_PROVIDER=projects/$number/locations/global/workloadIdentityPools/github/providers/github
   GCP_DEPLOY_SERVICE_ACCOUNT=github-deploy@$project.iam.gserviceaccount.com
+And these on the alert-mute environment:
+  GCP_PROJECT_ID=$project
+  GCP_MUTE_IDENTITY_PROVIDER=projects/$number/locations/global/workloadIdentityPools/github-mute/providers/github
+  GCP_MUTE_SERVICE_ACCOUNT=github-mute@$project.iam.gserviceaccount.com
 EOF

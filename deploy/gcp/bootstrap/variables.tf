@@ -21,6 +21,12 @@ variable "github_environment" {
   description = "The only GitHub environment that may deploy here."
 }
 
+variable "mute_environment" {
+  type        = string
+  default     = "alert-mute"
+  description = "The only GitHub environment that may mute alerts. It has no reviewer."
+}
+
 variable "zone" {
   type        = string
   default     = "us-west1-b"

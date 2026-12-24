@@ -3,6 +3,7 @@
 # and the release pipeline can't change it. It creates:
 # - the link that lets this repository's gcp-trial environment sign in without a key;
 # - github-deploy, the account Deploy signs in as;
+# - a second link and account, github-mute, which can only find alerts and mute them (ADR 0057);
 # - im-stack, the narrower account Infrastructure Manager runs the stack as;
 # - mc-fd-dist-vm, the account the server runs as, which can add and read backups in the bucket;
 # - the backup bucket, here so that taking the stack down never removes the backups.
@@ -125,6 +126,54 @@ resource "google_service_account_iam_member" "deploy_signs_in_to_vm" {
   service_account_id = google_service_account.vm.name
   role               = "roles/iam.serviceAccountUser"
   member             = local.deploy_member
+}
+
+# Muting alerts (ADR 0057). The daily mute runs without a reviewer. It has a pool of its own
+# because github-deploy trusts every token that the pool above lets in.
+resource "google_iam_workload_identity_pool" "mute" {
+  workload_identity_pool_id = "github-mute"
+  display_name              = "GitHub Actions: mute alerts"
+}
+
+resource "google_iam_workload_identity_pool_provider" "mute" {
+  # checkov:skip=CKV_GCP_125: as for the provider above, the condition pins the sub claim exactly.
+  workload_identity_pool_id          = google_iam_workload_identity_pool.mute.workload_identity_pool_id
+  workload_identity_pool_provider_id = "github"
+  display_name                       = "GitHub Actions"
+  attribute_mapping = {
+    "google.subject"          = "assertion.sub"
+    "attribute.repository_id" = "assertion.repository_id"
+  }
+  attribute_condition = join(" && ", [
+    "assertion.sub == '${var.github_subject_repository}:environment:${var.mute_environment}'",
+    "assertion.repository_owner_id == '${var.github_owner_id}'",
+    "assertion.repository_id == '${var.github_repository_id}'",
+    "assertion.environment == '${var.mute_environment}'",
+  ])
+  oidc {
+    issuer_uri = "https://token.actions.githubusercontent.com"
+  }
+}
+
+resource "google_service_account" "github_mute" {
+  account_id   = "github-mute"
+  display_name = "Mute alerts workflow"
+}
+
+resource "google_service_account_iam_member" "github_can_mute" {
+  service_account_id = google_service_account.github_mute.name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.mute.name}/attribute.repository_id/${var.github_repository_id}"
+}
+
+resource "google_project_iam_member" "mute" {
+  for_each = toset([
+    "roles/monitoring.snoozeEditor",
+    "roles/monitoring.alertPolicyViewer", # finds the alert to mute by its name
+  ])
+  project = var.project_id
+  role    = each.value
+  member  = "serviceAccount:${google_service_account.github_mute.email}"
 }
 
 # im-stack can manage the server, its address, its network, its firewall and its alerts, and

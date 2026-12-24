@@ -10,6 +10,16 @@ output "deploy_service_account" {
   value       = google_service_account.github_deploy.email
 }
 
+output "mute_identity_provider" {
+  description = "GCP_MUTE_IDENTITY_PROVIDER, on the alert-mute GitHub environment"
+  value       = google_iam_workload_identity_pool_provider.mute.name
+}
+
+output "mute_service_account" {
+  description = "GCP_MUTE_SERVICE_ACCOUNT, on the alert-mute GitHub environment"
+  value       = google_service_account.github_mute.email
+}
+
 output "stack_service_account" {
   value = google_service_account.im_stack.email
 }
