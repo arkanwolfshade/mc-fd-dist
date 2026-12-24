@@ -1,5 +1,5 @@
 # Operations runbook
-**Version 1.31.0** · mc-fd-dist · 2026-12-23 · For the maintainer and the staff owner
+**Version 1.32.0** · mc-fd-dist · 2026-12-23 · For the maintainer and the staff owner
 
 ---
 
@@ -389,6 +389,11 @@ The server updates itself (ADR 0055). `deploy/patching.sh` sets this up, and eac
 - Cloudflare's documentation says its DDoS rulesets are always on for every plan and cannot be turned off. On 2026-12-21 the zone `food-bank.example` was on the Free plan and active, the record for `shifts.food-bank.example` was proxied, and live responses came from Cloudflare. No attack has been staged, so a real mitigation has not been seen.
 - The sign-in limit (10 a minute) counts attempts per address, or per /64 network for IPv6. Behind the tunnel every request reaches the app from Caddy, so `.env` sets `CLIENT_IP_HEADER=cf-connecting-ip` and the app counts by the address Cloudflare reports. Set it only behind the tunnel, where nothing else can reach the app: on a server open to the internet a client could write that header and dodge the limit. Without it, ten wrong passwords a minute from anyone would lock everyone out. The grouping of IPv6 addresses is covered by unit tests but has not been confirmed on the live site.
 - Cloudflare's own tunnel health alert was set up on 2026-12-20 in the Cloudflare dashboard. It emails when the `mc-fd-dist` tunnel is down, degraded or healthy again. No message from it has been seen yet.
+
+**[BUG] Every station says "Connection lost" for a moment, about every two minutes**
+Symptom: While a shift is quiet, the banner shows for two or three seconds and goes away, again and again.
+Cause: Cloudflare closes a live connection that carries no data. On 2026-12-23 it cut a silent one after 125 seconds, twice in a row, while one that sent a few bytes every 20 seconds stayed open.
+Fix: The server pings every live connection every 30 seconds (`KEEP_ALIVE_INTERVAL_MS` in `server/app.ts`). If it comes back, check that the site runs a release with the ping, then measure how long a quiet connection lasts.
 
 **[SPEC]**
 Protection against bots, set by hand in the Cloudflare dashboard on 2026-12-21 (ADR 0052). It exists only there, so a new domain needs it added again.

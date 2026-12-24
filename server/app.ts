@@ -18,6 +18,7 @@ import { findSessionAccount } from "./sessions.js";
 import { localDate, scheduleAutoClose } from "./shift-closing.js";
 
 const SESSION_ENDED_CLOSE_CODE = 4401;
+const KEEP_ALIVE_INTERVAL_MS = 30 * 1000;
 const SAFE_HOST = /^[a-z0-9.-]+(:\d+)?$/i;
 
 export interface AppOptions {
@@ -104,6 +105,16 @@ function registerHealthRoute(app: FastifyInstance, db: Database, build: AppOptio
   });
 }
 
+// Cloudflare closes a connection that carries nothing for about two minutes, as in a quiet part of
+// a shift, and each station then says it is offline for a moment. Browsers answer a ping themselves.
+function keepConnectionsAlive(app: FastifyInstance): void {
+  const timer = setInterval(() => {
+    for (const client of app.websocketServer.clients) client.ping();
+  }, KEEP_ALIVE_INTERVAL_MS);
+  timer.unref();
+  app.addHook("onClose", async () => clearInterval(timer));
+}
+
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const { db, cookieSecure, clientIpHeader, now = Date.now } = options;
   const app = Fastify({
@@ -116,6 +127,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   await app.register(cookie);
   await app.register(rateLimit, { global: false, keyGenerator: clientAddress(clientIpHeader) });
   await app.register(websocket);
+  keepConnectionsAlive(app);
   if (options.clientDir) {
     await app.register(fastifyStatic, { root: options.clientDir });
   }
