@@ -4,6 +4,7 @@ import {
   callBack,
   cardRow,
   expect,
+  LOST,
   openPartnerPanel,
   openShift,
   partnerPanel,
@@ -30,7 +31,7 @@ test("the header names the station and the day in words", async ({ signIn }) => 
   await expect(distribution.locator(".station-name")).toHaveText("Distribution");
 
   await frontDesk.context().setOffline(true);
-  await expect(bar.locator(".connection")).toHaveText("Offline");
+  await expect(bar.locator(".connection")).toHaveText("Offline", LOST);
 });
 
 test("no card number is shown before saving, but a number typed offline is", async ({ signIn }) => {

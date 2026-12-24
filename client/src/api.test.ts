@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, NetworkError, api, errorText } from "./api.js";
+import { ApiError, NetworkError, api, connectLive, errorText } from "./api.js";
 
 function respondWith(response: Response) {
   vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(response));
@@ -7,6 +7,7 @@ function respondWith(response: Response) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("api", () => {
@@ -71,5 +72,63 @@ describe("errorText", () => {
   it("uses the fallback for anything that is not an error", () => {
     expect(errorText("boom", "Could not save")).toBe("Could not save");
     expect(errorText(undefined, "Could not save")).toBe("Could not save");
+  });
+});
+
+describe("connectLive", () => {
+  function start() {
+    vi.useFakeTimers();
+    const sockets: EventTarget[] = [];
+    class FakeSocket extends EventTarget {
+      constructor() {
+        super();
+        sockets.push(this);
+      }
+      close() {}
+    }
+    vi.stubGlobal("WebSocket", FakeSocket);
+    vi.stubGlobal("location", { protocol: "https:", host: "shifts.example" });
+    const onClose = vi.fn<() => void>();
+    const stop = connectLive({ onOpen: () => {}, onClose, onMessage: () => {} });
+    const latest = (event: string) => sockets.at(-1)!.dispatchEvent(new Event(event));
+    return { sockets, latest, onClose, stop };
+  }
+
+  it("reconnects at once when a working connection drops", () => {
+    const { sockets, latest, onClose } = start();
+    latest("open");
+    vi.advanceTimersByTime(60 * 1000);
+    latest("close");
+    vi.advanceTimersByTime(0);
+
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(sockets).toHaveLength(2);
+  });
+
+  it("waits two seconds after a connection that failed or closed straight away", () => {
+    const { sockets, latest } = start();
+    latest("close");
+    vi.advanceTimersByTime(1999);
+    expect(sockets).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(sockets).toHaveLength(2);
+
+    latest("open");
+    latest("close");
+    vi.advanceTimersByTime(1999);
+    expect(sockets).toHaveLength(2);
+    vi.advanceTimersByTime(1);
+    expect(sockets).toHaveLength(3);
+  });
+
+  it("stays closed once stopped", () => {
+    const { sockets, latest, onClose, stop } = start();
+    latest("open");
+    stop();
+    latest("close");
+    vi.advanceTimersByTime(5000);
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(sockets).toHaveLength(1);
   });
 });

@@ -1,4 +1,4 @@
-import { addCard, expect, openShift, test, totalsRow } from "./fixtures.js";
+import { addCard, expect, LOST, openShift, test, totalsRow } from "./fixtures.js";
 
 // What a screen-reader user meets: the page's structure, what each button is called,
 // what gets announced, and where keyboard focus goes.
@@ -86,9 +86,23 @@ test("losing and regaining the connection is announced", async ({ signIn }) => {
   const announcements = frontDesk.locator('[aria-live="polite"]');
 
   await frontDesk.context().setOffline(true);
-  await expect(announcements).toContainText("Connection lost");
+  await expect(announcements).toContainText("Connection lost", LOST);
   await frontDesk.context().setOffline(false);
   await expect(announcements).toContainText("Connected again");
+});
+
+test("a connection that returns at once is not mentioned", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  await openShift(frontDesk);
+  const announcements = frontDesk.locator('[aria-live="polite"]');
+
+  await frontDesk.context().setOffline(true);
+  await frontDesk.waitForTimeout(1000);
+  await frontDesk.context().setOffline(false);
+  // Longer than the five seconds. "Connected again" would stay, had the loss been announced.
+  await frontDesk.waitForTimeout(5500);
+  await expect(announcements).toHaveText("");
+  await expect(frontDesk.getByLabel("Card #")).toHaveCount(0);
 });
 
 test("totals say which total each breakdown row belongs to", async ({ signIn }) => {
