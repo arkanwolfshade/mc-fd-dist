@@ -125,3 +125,23 @@ export function listAccounts(db: Database): AccountListing[] {
     .all() as (Pick<Account, "username" | "role"> & { disabled: number; used: number })[];
   return rows.map((row) => ({ ...row, disabled: row.disabled === 1, used: row.used === 1 }));
 }
+
+// One open live connection: whose it is, and the sign-in it uses.
+export interface Connection {
+  username: string;
+  token: string;
+}
+
+// An account with how many devices are connected to it now.
+export type AdminAccountListing = AccountListing & { connected: number };
+
+// Tabs in one browser share a sign-in, so they count as one device.
+export function withDevices(
+  accounts: AccountListing[],
+  connections: Connection[],
+): AdminAccountListing[] {
+  return accounts.map((account) => {
+    const own = connections.filter(({ username }) => username === account.username);
+    return { ...account, connected: new Set(own.map(({ token }) => token)).size };
+  });
+}

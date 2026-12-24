@@ -8,8 +8,9 @@ import {
   listAccounts,
   ROLES,
   setAccountDisabled,
+  withDevices,
 } from "./accounts.js";
-import type { Account, Role } from "./accounts.js";
+import type { Account, Connection, Role } from "./accounts.js";
 import { listAudit } from "./audit.js";
 import { listReturnedBatches } from "./batches.js";
 import { ID_PARAMS } from "./card-routes.js";
@@ -38,7 +39,11 @@ const RANGE_QUERY = {
 
 type RangeQuery = { Querystring: { from: string; to: string } };
 
-export function registerAdminRoutes(app: FastifyInstance, context: CardRouteContext): void {
+export interface AdminRouteContext extends CardRouteContext {
+  connections: () => Connection[];
+}
+
+export function registerAdminRoutes(app: FastifyInstance, context: AdminRouteContext): void {
   const { db, currentAccount, requireRole, broadcast, closeEndedSockets, audit } = context;
   const adminOnly = requireRole("admin");
 
@@ -229,7 +234,7 @@ export function registerAdminRoutes(app: FastifyInstance, context: CardRouteCont
   });
 
   app.get("/api/admin/accounts", { preHandler: adminOnly }, async () => {
-    return listAccounts(db);
+    return withDevices(listAccounts(db), context.connections());
   });
 
   app.post<{ Body: { username: string; password: string; role: Role } }>(

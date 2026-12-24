@@ -178,3 +178,8 @@ export function checkBeforeDistribution(
   const unweighed = unweighedCarts(loads, cartCount(card));
   return unweighed.length > 0 ? weighRule(unweighed) : null;
 }
+
+export function connectedText(devices: number): string {
+  if (devices === 0) return "Not connected";
+  return `Connected: ${devices} ${devices === 1 ? "device" : "devices"}`;
+}

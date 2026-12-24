@@ -8,6 +8,7 @@ import {
   boxesHint,
   checkBeforeDistribution,
   classifyLoadFailure,
+  connectedText,
   distributionLists,
   distributionQueue,
   hasWeight,
@@ -479,5 +480,13 @@ describe("settleShiftLoad", () => {
   it("is the answer itself when nothing was heard", () => {
     const loaded = shiftWith([card({})]);
     expect(settleShiftLoad(loaded, [])).toBe(loaded);
+  });
+});
+
+describe("connectedText", () => {
+  it("says how many devices are connected to an account", () => {
+    expect(connectedText(0)).toBe("Not connected");
+    expect(connectedText(1)).toBe("Connected: 1 device");
+    expect(connectedText(2)).toBe("Connected: 2 devices");
   });
 });

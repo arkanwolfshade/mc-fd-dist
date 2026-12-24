@@ -1,5 +1,5 @@
 # Admin guide
-**Version 1.10.0** · Food bank shift tracker · 2026-12-21 · For food bank staff
+**Version 1.11.0** · Food bank shift tracker · 2026-12-23 · For food bank staff
 
 ---
 
@@ -70,9 +70,13 @@ Deleting cannot be undone. When in doubt, record the Family as left without food
 
 **[SPEC]**
 - **Add account** to make a new sign-in: type a username and a password of at least 10 characters, choose its role (**Front desk**, **Distribution**, **Wall display** or **Admin**), then tap **Add account**. On a new installation, the first admin sets up the station sign-ins and the wall display this way. <!-- help:accounts -->
-- **Change password** for any account. Changing a password signs that account out on every device. <!-- help:accounts -->
+- **Change password** for any account. This signs it out on every device. <!-- help:accounts -->
 - **Turn off** an account that has been used, such as the sign-in of a lost tablet. It is signed out on every device at once, and it can't sign in until you tap **Turn on**. Its name stays in **Recent activity**. <!-- help:accounts -->
 - **Remove** an account that was added by mistake and never used. You cannot turn off or remove yourself. <!-- help:accounts -->
+- Each account shows how many devices have the app open on it now, such as **Connected: 2 devices**. It updates about every 15 seconds.
+- **Not connected** does not mean signed out. <!-- help:accounts -->
+- A tablet that is off is still signed in when it is turned on again. For a lost tablet, use **Turn off**, even if it shows **Not connected**.
+- A tablet that is asleep or has lost Wi-Fi may show as connected for a while.
 
 ![Accounts](../images/admin-accounts.png)
 

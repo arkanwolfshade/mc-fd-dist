@@ -528,10 +528,64 @@ describe("admin and closing routes", () => {
       await request("POST", `/api/shifts`, frontDesk, { date: "2026-11-07" });
       const response = await request("GET", "/api/admin/accounts", admin);
       expect(response.json()).toEqual([
-        { username: "distribution", role: "distribution", disabled: false, used: false },
-        { username: "front-desk", role: "front_desk", disabled: false, used: true },
-        { username: "pat", role: "admin", disabled: false, used: false },
+        {
+          username: "distribution",
+          role: "distribution",
+          disabled: false,
+          used: false,
+          connected: 0,
+        },
+        { username: "front-desk", role: "front_desk", disabled: false, used: true, connected: 0 },
+        { username: "pat", role: "admin", disabled: false, used: false, connected: 0 },
       ]);
+    });
+
+    describe("devices connected now", () => {
+      async function connected(username: string): Promise<number | undefined> {
+        const accounts = (await request("GET", "/api/admin/accounts", admin)).json<
+          { username: string; connected: number }[]
+        >();
+        return accounts.find((account) => account.username === username)?.connected;
+      }
+
+      it("counts each device signed in to a shared account", async () => {
+        const first = await stationSocket(app, frontDesk);
+        const second = await stationSocket(app, await signIn(app, "front-desk"));
+        expect(await connected("front-desk")).toBe(2);
+        expect(await connected("distribution")).toBe(0);
+        first.terminate();
+        second.terminate();
+      });
+
+      it("counts two tabs on one device once", async () => {
+        const tabs = [await stationSocket(app, frontDesk), await stationSocket(app, frontDesk)];
+        expect(await connected("front-desk")).toBe(1);
+        for (const tab of tabs) tab.terminate();
+      });
+
+      it("counts the wall display", async () => {
+        await createAccount(db, { username: "wall", password: PASSWORD, role: "display" });
+        const socket = await stationSocket(app, await signIn(app, "wall"));
+        expect(await connected("wall")).toBe(1);
+        socket.terminate();
+      });
+
+      it("stops counting a device whose connection closes", async () => {
+        const socket = await stationSocket(app, frontDesk);
+        expect(await connected("front-desk")).toBe(1);
+        socket.terminate();
+        await expect.poll(() => connected("front-desk")).toBe(0);
+      });
+
+      it("stops counting a device signed out by a changed password", async () => {
+        const socket = await stationSocket(app, frontDesk);
+        expect(await connected("front-desk")).toBe(1);
+        await request("PUT", "/api/admin/accounts/front-desk/password", admin, {
+          password: NEW_PASSWORD,
+        });
+        expect(await connected("front-desk")).toBe(0);
+        socket.terminate();
+      });
     });
 
     it("removes another admin and ends their sessions", async () => {
