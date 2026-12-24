@@ -6,7 +6,7 @@ import type { Database } from "better-sqlite3";
 import Fastify from "fastify";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { ROLES, WORKING_ROLES } from "./accounts.js";
-import type { Account, Role } from "./accounts.js";
+import type { Account, Connection, Role } from "./accounts.js";
 import { registerAdminRoutes } from "./admin-routes.js";
 import { recordAudit } from "./audit.js";
 import { registerAuthRoutes, SESSION_COOKIE } from "./auth-routes.js";
@@ -161,13 +161,13 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   // Stations only listen on this socket. All writes go through the HTTP routes, so
   // that validation and role checks live in one place.
   const socketTokens = new WeakMap<object, string>();
-  const socketRoles = new WeakMap<object, Role>();
+  const socketAccounts = new WeakMap<object, Account>();
   app.get(
     "/api/live",
     { websocket: true, preValidation: [refuseOtherOrigins, requireRole(...ROLES)] },
     (socket, request) => {
       socketTokens.set(socket, request.cookies[SESSION_COOKIE] as string);
-      socketRoles.set(socket, (currentAccount(request) as Account).role);
+      socketAccounts.set(socket, currentAccount(request) as Account);
     },
   );
 
@@ -187,13 +187,21 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     return sockets;
   }
 
+  // Who holds each open live connection, for the Admin screen.
+  function connections(): Connection[] {
+    return openSocketsWithSessions().map((socket) => ({
+      username: (socketAccounts.get(socket) as Account).username,
+      token: socketTokens.get(socket) as string,
+    }));
+  }
+
   // A display is sent a trimmed copy of each change, or nothing. The stations get it whole.
   function broadcast(message: LiveMessage): void {
     const everything = JSON.stringify(message);
     const shown = displayMessage(message);
     const trimmed = shown ? JSON.stringify(shown) : null;
     for (const socket of openSocketsWithSessions()) {
-      const data = socketRoles.get(socket) === "display" ? trimmed : everything;
+      const data = socketAccounts.get(socket)?.role === "display" ? trimmed : everything;
       if (data) socket.send(data);
     }
   }
@@ -213,7 +221,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   registerCardRoutes(app, routeContext);
   registerBatchRoutes(app, routeContext);
   registerDisplayRoutes(app, routeContext);
-  registerAdminRoutes(app, routeContext);
+  registerAdminRoutes(app, { ...routeContext, connections });
 
   if (options.autoCloseTimeZone) {
     scheduleAutoClose(app, { db, timeZone: options.autoCloseTimeZone, now, broadcast });

@@ -341,3 +341,27 @@ test("recent activity shows which station made each change", async ({ signIn }) 
   await expect(activity).toContainText("card.create");
   await expect(activity).toContainText("front-desk");
 });
+
+test("the accounts list follows which devices are connected", async ({ signIn }) => {
+  const admin = await signIn("pat", { installClock: true });
+  await admin.getByRole("button", { name: "Admin", exact: true }).click();
+  const row = admin.locator(".account").filter({ hasText: "front-desk" });
+  await expect(row).toContainText("Not connected");
+
+  // The list refreshes under an admin who is part way through a new password.
+  await row.getByRole("button", { name: "Change password" }).click();
+  await row.getByLabel("New password").fill(NEW_PASSWORD);
+
+  const refreshesTo = (text: string) =>
+    expect(async () => {
+      await admin.clock.fastForward(15_000);
+      await expect(row).toContainText(text, { timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
+
+  const frontDesk = await signIn("front-desk");
+  await refreshesTo("Connected: 1 device");
+  await expect(row.getByLabel("New password")).toHaveValue(NEW_PASSWORD);
+
+  await frontDesk.getByRole("button", { name: "Sign out" }).click();
+  await refreshesTo("Not connected");
+});

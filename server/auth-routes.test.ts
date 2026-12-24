@@ -180,9 +180,9 @@ describe("auth routes", () => {
     const response = await get("/api/admin/accounts", await sessionCookie("pat"));
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual([
-      { username: "front-desk", role: "front_desk", disabled: false, used: false },
-      { username: "pat", role: "admin", disabled: false, used: false },
-      { username: "wall", role: "display", disabled: false, used: false },
+      { username: "front-desk", role: "front_desk", disabled: false, used: false, connected: 0 },
+      { username: "pat", role: "admin", disabled: false, used: false, connected: 0 },
+      { username: "wall", role: "display", disabled: false, used: false, connected: 0 },
     ]);
   });
 });

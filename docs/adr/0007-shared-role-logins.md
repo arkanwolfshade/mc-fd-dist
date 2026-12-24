@@ -36,3 +36,11 @@ A removed account never appears in the log, so its name can be used again withou
 ## Amendment, 2026-12-22
 
 A restore from a backup now ends every session, so each station device and the wall display must be signed in again. The backup may hold sessions that a sign-out or a changed password has ended since. A restore still brings back the passwords of its time, so one changed after the backup must be changed again (`docs/developer/operations.md`, section 6).
+
+## Amendment, 2026-12-23
+
+The Admin screen shows how many devices are connected to each account now. The server counts the sign-ins that have a live connection (`/api/live`) open, so tabs in one browser count as one device. Nothing is stored.
+
+- **Counting sign-ins instead was not chosen.** A station's sign-in lasts 90 days, so a tablet that is off or lost would still count.
+- **A history of sign-ins was not chosen.** It would store new data about staff. In the activity log it would also mark every account as used, so none could be removed.
+- **A device that vanishes can still count for a while.** The server does not test for silent connections. Doing so could drop a working station during a shift, so it waits until the delay proves to be a problem.

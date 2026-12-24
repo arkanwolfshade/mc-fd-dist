@@ -1,12 +1,16 @@
 import { useEffect, useState } from "preact/hooks";
-import type { AccountListing, Role } from "../../server/accounts.js";
+import type { AdminAccountListing, Role } from "../../server/accounts.js";
 import type { AuditEntry } from "../../server/audit.js";
 import type { ShiftSummary } from "../../server/summary.js";
 import { api, errorText } from "./api.js";
 import { ConfirmButton, ErrorMessage, ScreenReaderText } from "./Controls.js";
 import { HelpPopout } from "./HelpPopout.js";
-import { dayInWords, isoDate } from "./state.js";
+import { connectedText, dayInWords, isoDate } from "./state.js";
 import type { Identity, Shift } from "./types.js";
+
+// Keeps the connected devices current. A failed refresh is left to the next one: the station
+// already says when it is offline.
+const ACCOUNTS_REFRESH_MS = 15 * 1000;
 
 // The roles an admin can give a new account, in the order the form lists them.
 const ROLE_OPTIONS: { role: Role; label: string }[] = [
@@ -166,21 +170,29 @@ function CsvLinks(props: { range: string }) {
   );
 }
 
-function Accounts(props: { identity: Identity; onChanged: () => void }) {
-  const [accounts, setAccounts] = useState<AccountListing[]>([]);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [role, setRole] = useState<Role | "">("");
+function useAccounts(setError: (message: string) => void) {
+  const [accounts, setAccounts] = useState<AdminAccountListing[]>([]);
 
   async function load() {
-    setAccounts(await api<AccountListing[]>("GET", "/api/admin/accounts"));
+    setAccounts(await api<AdminAccountListing[]>("GET", "/api/admin/accounts"));
   }
 
   useEffect(() => {
     load().catch((failure) => setError(errorText(failure, "That did not work")));
-  }, []);
+    const timer = setInterval(() => void load().catch(() => {}), ACCOUNTS_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [setError]);
+
+  return { accounts, load };
+}
+
+function Accounts(props: { identity: Identity; onChanged: () => void }) {
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const { accounts, load } = useAccounts(setError);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState<Role | "">("");
 
   async function addAccount(event: Event) {
     event.preventDefault();
@@ -274,7 +286,7 @@ function Accounts(props: { identity: Identity; onChanged: () => void }) {
 }
 
 function AccountRow(props: {
-  account: AccountListing;
+  account: AdminAccountListing;
   isSelf: boolean;
   onError: (message: string) => void;
   onPasswordChanged: () => void;
@@ -311,7 +323,7 @@ function AccountRow(props: {
 
   return (
     <li class="account">
-      <span>
+      <span class="who">
         <strong>{account.username}</strong> <span class="status">{roleLabel(account.role)}</span>
         {account.disabled && (
           <>
@@ -319,6 +331,7 @@ function AccountRow(props: {
             <span class="status">Turned off</span>
           </>
         )}
+        <span class="details">{connectedText(account.connected)}</span>
       </span>
       <span class="choices">
         <button aria-expanded={changing} onClick={() => setChanging(!changing)}>
