@@ -13,7 +13,7 @@ import { registerAuthRoutes, SESSION_COOKIE } from "./auth-routes.js";
 import { registerBatchRoutes } from "./batch-routes.js";
 import { registerCardRoutes } from "./card-routes.js";
 import type { LiveMessage } from "./card-routes.js";
-import { displayMessage, DISPLAY_ROUTES, registerDisplayRoutes } from "./display.js";
+import { displayMessage, DISPLAY_ROUTES, hearsAsWall, registerDisplayRoutes } from "./display.js";
 import { findSessionAccount } from "./sessions.js";
 import { localDate, scheduleAutoClose } from "./shift-closing.js";
 
@@ -172,14 +172,14 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   // Stations only listen on this socket. All writes go through the HTTP routes, so
   // that validation and role checks live in one place.
-  const socketTokens = new WeakMap<object, string>();
-  const socketAccounts = new WeakMap<object, Account>();
+  const listeners = new WeakMap<object, Connection & { wall: boolean }>();
   app.get(
     "/api/live",
     { websocket: true, preValidation: [refuseOtherOrigins, requireRole(...ROLES)] },
     (socket, request) => {
-      socketTokens.set(socket, request.cookies[SESSION_COOKIE] as string);
-      socketAccounts.set(socket, currentAccount(request) as Account);
+      const { username, role } = currentAccount(request) as Account;
+      const token = request.cookies[SESSION_COOKIE] as string;
+      listeners.set(socket, { username, token, wall: hearsAsWall(role, request.url) });
     },
   );
 
@@ -189,7 +189,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     const sockets = [];
     for (const client of app.websocketServer.clients) {
       if (client.readyState !== client.OPEN) continue;
-      const token = socketTokens.get(client);
+      const token = listeners.get(client)?.token;
       if (token && findSessionAccount(db, token, now())) {
         sockets.push(client);
       } else {
@@ -201,19 +201,16 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   // Who holds each open live connection, for the Admin screen.
   function connections(): Connection[] {
-    return openSocketsWithSessions().map((socket) => ({
-      username: (socketAccounts.get(socket) as Account).username,
-      token: socketTokens.get(socket) as string,
-    }));
+    return openSocketsWithSessions().map((socket) => listeners.get(socket) as Connection);
   }
 
-  // A display is sent a trimmed copy of each change, or nothing. The stations get it whole.
+  // A wall is sent a trimmed copy of each change, or nothing. The stations get it whole.
   function broadcast(message: LiveMessage): void {
     const everything = JSON.stringify(message);
     const shown = displayMessage(message);
     const trimmed = shown ? JSON.stringify(shown) : null;
     for (const socket of openSocketsWithSessions()) {
-      const data = socketAccounts.get(socket)?.role === "display" ? trimmed : everything;
+      const data = listeners.get(socket)?.wall ? trimmed : everything;
       if (data) socket.send(data);
     }
   }

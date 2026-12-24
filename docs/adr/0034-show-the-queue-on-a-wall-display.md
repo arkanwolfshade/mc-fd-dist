@@ -50,3 +50,10 @@ The group headed **Called**, with the hint "On their way", is now headed **Calle
 A row now shows the front desk's note on one line, in smaller text than a row without one, so a row keeps its height (issue 177). A note that does not fit is cut and marked **See tablet**. **Never initials, notes or weights** above now reads: never initials or weights. See the amendment to ADR 0033 for who sees the screen.
 
 A row also shows the card's TEFAP bags, ahead of any Senior Box or Cheese badge, even when the number is 0 (issue 178). Every row now has that line, so volunteers can stage the bags without the tablet.
+
+## Amendment, 2026-12-24
+
+An admin has a **Wall** button beside the other screens, which opens this screen in a browser tab of its own, at `/?view=wall`. **Close** takes the place of **Sign out**, because signing out there would end the admin's own session.
+
+- **A new tab, not a panel in the page:** the screen's sizes follow the window's height, so a panel would need them reworked, at some risk to the real wall. A frame would also mean allowing the app to be framed, which its security headers forbid.
+- **Not tried:** how an installed app on a real tablet opens the tab.

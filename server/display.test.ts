@@ -171,12 +171,14 @@ describe("the queue display", () => {
       expect(response.statusCode).toBe(404);
     });
 
-    it("is read by the display only, not by a station", async () => {
+    it("is read by the display and an admin, not by a station", async () => {
       await openShift();
-      for (const station of [frontDesk, distribution, admin]) {
-        const response = await request("GET", `/api/display?date=${DATE}`, station);
-        expect(response.statusCode).toBe(403);
+      const answers = [];
+      for (const cookie of [wall, admin, frontDesk, distribution]) {
+        const response = await request("GET", `/api/display?date=${DATE}`, cookie);
+        answers.push(response.statusCode);
       }
+      expect(answers).toEqual([200, 200, 403, 403]);
     });
 
     it("needs a session", async () => {
@@ -283,6 +285,30 @@ describe("the queue display", () => {
         shift: { id: shiftId, date: DATE, status: "open" },
       });
       socket.terminate();
+    });
+
+    it("sends an admin's wall what the display hears, and the admin's station everything", async () => {
+      const shiftId = await openShift();
+      const card = await addCard(shiftId, 7);
+      const onWall = await app.injectWS("/api/live?view=wall", { headers: { cookie: admin } });
+      const atStation = await app.injectWS("/api/live", { headers: { cookie: admin } });
+      const messages = Promise.all([nextMessage(onWall), nextMessage(atStation)]);
+
+      const called = await move(card, frontDesk, "called");
+
+      const [wallHeard, stationHeard] = await messages;
+      expect(wallHeard).toEqual({
+        type: "card",
+        card: shown(card, {
+          number: 7,
+          status: "called",
+          calledOrder: 1,
+          revision: called.revision,
+        }),
+      });
+      expect(stationHeard).toMatchObject({ type: "card", card: { intakeInitials: "AB" } });
+      onWall.terminate();
+      atStation.terminate();
     });
 
     it("leaves the stations hearing everything, as before", async () => {

@@ -110,12 +110,8 @@ function Group(props: { title: string; hint: string; group: QueueGroup }) {
   );
 }
 
-// Below the queue: sign out on the left, the version on the right.
-function Corners(props: {
-  server: ServerBuild | null;
-  lastHeard: number;
-  onSignedOut: () => void;
-}) {
+// Signs the display out, once someone confirms it.
+function SignOut(props: { lastHeard: number; onSignedOut: () => void }) {
   const [error, setError] = useState("");
   // Nobody stands at the wall to dismiss the message, so the next good reload does.
   useEffect(() => setError(""), [props.lastHeard]);
@@ -132,15 +128,34 @@ function Corners(props: {
 
   return (
     <>
+      <ConfirmButton
+        label="Sign out"
+        question="Sign this display out?"
+        yes="Yes, sign out"
+        onYes={() => void signOut()}
+        expiresMs={SIGN_OUT_QUESTION_MS}
+      />
+      <span role="status">{error}</span>
+    </>
+  );
+}
+
+// Below the queue: sign out on the left, the version on the right. An admin's wall closes
+// instead, because signing out there would sign the admin's other tabs out too.
+function Corners(props: {
+  server: ServerBuild | null;
+  lastHeard: number;
+  onSignedOut: () => void;
+  onClose?: () => void;
+}) {
+  return (
+    <>
       <div class="wall-signout">
-        <ConfirmButton
-          label="Sign out"
-          question="Sign this display out?"
-          yes="Yes, sign out"
-          onYes={() => void signOut()}
-          expiresMs={SIGN_OUT_QUESTION_MS}
-        />
-        <span role="status">{error}</span>
+        {props.onClose ? (
+          <button onClick={props.onClose}>Close</button>
+        ) : (
+          <SignOut lastHeard={props.lastHeard} onSignedOut={props.onSignedOut} />
+        )}
       </div>
       <p class="wall-version">{wallVersion(SCREEN_COMMIT, props.server)}</p>
     </>
@@ -148,8 +163,9 @@ function Corners(props: {
 }
 
 // The queue on the wall of the distribution room. It only reads, and is signed in once and left,
-// so its one control is a small sign out in a corner. See ADR 0033 and 0034.
-export function Display(props: { onSignedOut: () => void }) {
+// so its one control is a small sign out in a corner. An admin can open it too, in a tab of its own.
+// See ADR 0033 and 0034.
+export function Display(props: { onSignedOut: () => void; onClose?: () => void }) {
   const [shift, setShift] = useState<KnownDisplayShift>(undefined);
   const [today, setToday] = useState(() => isoDate(new Date()));
   // Since when the connection has been down, and when the queue last came from the server.
@@ -228,6 +244,7 @@ export function Display(props: { onSignedOut: () => void }) {
 
   useEffect(() => {
     return connectLive({
+      path: "/api/live?view=wall",
       onOpen: () => {
         void loadShift();
         // Asked on every reconnection, which is what follows a deploy.
@@ -237,9 +254,7 @@ export function Display(props: { onSignedOut: () => void }) {
         markConnected(false);
         // The socket also closes when the session ends, such as a changed password.
         api("GET", "/api/me").catch((failure) => {
-          if (failure instanceof ApiError && failure.status === 401) {
-            props.onSignedOut();
-          }
+          if (failure instanceof ApiError && failure.status === 401) props.onSignedOut();
         });
       },
       onMessage: (message) => {
@@ -296,7 +311,7 @@ export function Display(props: { onSignedOut: () => void }) {
         <h1>Distribution queue</h1>
         <span class="wall-date">{dayInWords(today)}</span>
       </header>
-      <Corners server={server} lastHeard={lastHeard} onSignedOut={props.onSignedOut} />
+      <Corners server={server} lastHeard={lastHeard} {...props} />
       {screen === "queue" && (
         <div class="wall-groups" ref={groups}>
           <Group title="Confirmed" hint="Being packed" group={view.confirmed} />

@@ -47,3 +47,7 @@ The display is now sent each queued card's note, the card's `other` text (issue 
 
 - **What this costs:** the note is free text, so a name or a health detail typed there appears on the wall. The forms say it is shown there and ask for no names; nothing enforces that. A leaked or stolen display session can now read the notes of the queue as well.
 - **If the screen moves** to where Families can see it, take the note off the wall first.
+
+## Amendment, 2026-12-24
+
+An admin can now read `GET /api/display`, and can ask for the display's live messages with `/api/live?view=wall`, so that the wall's screen can be opened from the admin screens (ADR 0034). The admin's wall is sent exactly what the display is, not full cards trimmed in the browser, so what an admin checks there is what the room sees. Admins could already read every card in full, so this shows them nothing new. The front desk and distribution are still refused, and the display's own access is unchanged.
