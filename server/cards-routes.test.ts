@@ -1284,6 +1284,30 @@ describe("shift and card routes", () => {
       socket.terminate();
     });
 
+    // Cloudflare cut a silent connection after about two minutes, so each station kept saying it
+    // was offline for a moment while a shift was quiet.
+    it("keeps a quiet connection alive, sending nothing the station must read", async () => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      const quiet = await buildApp({ db, cookieSecure: true });
+      try {
+        await quiet.ready();
+        const socket = await stationSocket(quiet, frontDesk);
+        let pings = 0;
+        const messages: string[] = [];
+        socket.on("ping", () => (pings += 1));
+        socket.on("message", (data) => messages.push(messageText(data)));
+
+        vi.advanceTimersByTime(60_000);
+
+        await vi.waitFor(() => expect(pings).toBe(2));
+        expect(messages).toEqual([]);
+        socket.terminate();
+      } finally {
+        await quiet.close();
+        vi.useRealTimers();
+      }
+    });
+
     it("sends a new card to a connected station straight away", async () => {
       const shiftId = await openShift();
       const socket = await stationSocket(app, distribution);
