@@ -264,6 +264,17 @@ legend {
   background: var(--alert);
 }
 
+/* An account's role is not a state, and its mark would look like a second "not connected". */
+.account .status::before {
+  content: none;
+}
+
+/* An account no device has open now, on the admin screen: nothing is wrong, so not in red. */
+.connection.away::before {
+  border: 2px solid var(--muted);
+  background: transparent;
+}
+
 .tabs {
   display: flex;
   flex-wrap: wrap;
