@@ -393,6 +393,15 @@ test("an admin opens the wall in a tab of its own, sees the live queue, and clos
   await openShift(frontDesk);
   await addCard(frontDesk, { familySize: 2, method: "Walk", other: "Walker" });
 
+  await expect(admin.getByRole("navigation", { name: "Screens" }).getByRole("button")).toHaveText([
+    "Front desk",
+    "Distribution",
+    "Wall (opens in a new tab)",
+    "Totals",
+    "Admin",
+    "Help",
+  ]);
+
   const opened = admin.waitForEvent("popup");
   await admin.getByRole("button", { name: "Wall (opens in a new tab)" }).click();
   const wall = await opened;
