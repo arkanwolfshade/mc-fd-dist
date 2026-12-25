@@ -17,10 +17,10 @@ export const VIEW_LABELS: Record<View, string> = {
 // opens in a browser tab of its own. See ADR 0034.
 export const WALL_SEARCH = "?view=wall";
 
-const VIEWS_BY_ROLE: Record<WorkingRole, View[]> = {
+const TABS_BY_ROLE: Record<WorkingRole, (View | "wall")[]> = {
   front_desk: ["front_desk", "summary", "help"],
   distribution: ["distribution", "summary", "help"],
-  admin: ["front_desk", "distribution", "summary", "admin", "help"],
+  admin: ["front_desk", "distribution", "wall", "summary", "admin", "help"],
 };
 
 const STATION_NAMES: Record<WorkingRole, string> = {
@@ -49,20 +49,21 @@ export function StationHeader(props: {
         {connected ? "Connected" : "Offline"}
       </span>
       <nav class="tabs" aria-label="Screens">
-        {VIEWS_BY_ROLE[role].map((option) => (
-          <button
-            key={option}
-            class={view === option ? "selected" : ""}
-            aria-current={view === option ? "page" : undefined}
-            onClick={() => props.onChooseView(option)}
-          >
-            {VIEW_LABELS[option]}
-          </button>
-        ))}
-        {role === "admin" && (
-          <button onClick={() => window.open(`/${WALL_SEARCH}`, "wall")}>
-            Wall<ScreenReaderText> (opens in a new tab)</ScreenReaderText>
-          </button>
+        {TABS_BY_ROLE[role].map((option) =>
+          option === "wall" ? (
+            <button key={option} onClick={() => window.open(`/${WALL_SEARCH}`, "wall")}>
+              Wall<ScreenReaderText> (opens in a new tab)</ScreenReaderText>
+            </button>
+          ) : (
+            <button
+              key={option}
+              class={view === option ? "selected" : ""}
+              aria-current={view === option ? "page" : undefined}
+              onClick={() => props.onChooseView(option)}
+            >
+              {VIEW_LABELS[option]}
+            </button>
+          ),
         )}
       </nav>
       {/* Station devices stay signed in, so this is kept small and out of the way. */}
