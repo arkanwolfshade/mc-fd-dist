@@ -1,0 +1,49 @@
+name: Mute alerts
+
+# Mutes the outage alerts from Google and Cloudflare while the site is meant to be down: each
+# evening for the server's 3:30am restart, and for 15 minutes whenever Deploy starts this.
+# Running it by hand mutes them for 15 minutes too. A mute ends by itself. See ADR 0057.
+# GitHub pauses a schedule after 60 days without activity in the repository.
+on:
+  schedule:
+    - cron: "7 6 * * *" # 11:07pm in Phoenix, hours early, because GitHub can start it late
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mute:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: alert-mute # no reviewer; its Google sign-in can only find and mute alerts
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No packages are installed: nothing else should run beside the Cloudflare key.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        id: google
+        continue-on-error: true # Cloudflare's alert is still muted; the next step then fails
+        with:
+          workload_identity_provider: ${{ vars.GCP_MUTE_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_MUTE_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_lifetime: 300s
+          create_credentials_file: false
+      - name: Mute both alerts
+        env:
+          REASON: ${{ github.event_name == 'schedule' && 'restart' || 'deploy' }}
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GOOGLE_TOKEN: ${{ steps.google.outputs.access_token || 'none' }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_NOTIFICATIONS_TOKEN: ${{ secrets.CLOUDFLARE_NOTIFICATIONS_TOKEN }}
+        run: node tools/mute-alerts.ts "$REASON"

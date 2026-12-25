@@ -1,5 +1,5 @@
 # Operations runbook
-**Version 1.32.0** · mc-fd-dist · 2026-12-23 · For the maintainer and the staff owner
+**Version 1.33.0** · mc-fd-dist · 2026-12-24 · For the maintainer and the staff owner
 
 ---
 
@@ -56,7 +56,7 @@ The app also has an AWS target (`deploy/aws/`, ADR 0037), with its own stacks, s
 - It ran `v0.16.5` at `https://shifts.food-bank.example` on 2026-12-21. When real shifts start is the maintainer's call. Before that, wipe the test database and make real accounts with new passwords (section 9, creating the logins).
 - Backups go to Cloud Storage nightly and every 15 minutes during shifts, and a disk snapshot is taken daily (section 5). On 2026-12-21 the 02:00 backup and all 29 shift-time backups from 07:00 to 14:00 ran with no failure logged, and the newest copies on the server passed SQLite's integrity check. The bucket's two-day deletion of shift-time backups has not come due yet, so it has not been seen. A restore from the bucket worked for both kinds during the rollout; it has not been repeated since.
 - The auto-healing group restarted a server that stopped answering, with the same disk and address, on 2026-12-20. A repair of a truly destroyed instance, and `deploy/gcp/rebuild.sh`, have not been rehearsed against real Google (section 9).
-- Two Google alerts exist, and a test message through the email channel arrived on 2026-12-20. Cloudflare's own alert for the tunnel is on too, but no message from it has been seen yet (section 9). Whether the backup alert stays quiet on a normal night and fires on a real gap is not yet known.
+- Two Google alerts exist, and a test message through the email channel arrived on 2026-12-20. Cloudflare's own alert for the tunnel is on too. Both sent a real alert, and its all-clear, for the server's restart on 2026-12-24 (section 9). Whether the backup alert stays quiet on a normal night and fires on a real gap is not yet known.
 - A restore drill onto the same AWS server was done on 2026-11-09 (section 6), before the teardown.
 
 ---
@@ -388,7 +388,7 @@ The server updates itself (ADR 0055). `deploy/patching.sh` sets this up, and eac
 - The token must never reach the repository, a chat or a command line. If it leaks, roll it in the Cloudflare dashboard and write the new one to `.env`.
 - Cloudflare's documentation says its DDoS rulesets are always on for every plan and cannot be turned off. On 2026-12-21 the zone `food-bank.example` was on the Free plan and active, the record for `shifts.food-bank.example` was proxied, and live responses came from Cloudflare. No attack has been staged, so a real mitigation has not been seen.
 - The sign-in limit (10 a minute) counts attempts per address, or per /64 network for IPv6. Behind the tunnel every request reaches the app from Caddy, so `.env` sets `CLIENT_IP_HEADER=cf-connecting-ip` and the app counts by the address Cloudflare reports. Set it only behind the tunnel, where nothing else can reach the app: on a server open to the internet a client could write that header and dodge the limit. Without it, ten wrong passwords a minute from anyone would lock everyone out. The grouping of IPv6 addresses is covered by unit tests but has not been confirmed on the live site.
-- Cloudflare's own tunnel health alert was set up on 2026-12-20 in the Cloudflare dashboard. It emails when the `mc-fd-dist` tunnel is down, degraded or healthy again. No message from it has been seen yet.
+- Cloudflare's own tunnel health alert was set up on 2026-12-20 in the Cloudflare dashboard. It emails when the `mc-fd-dist` tunnel is down, degraded or healthy again.
 
 **[BUG] Every station says "Connection lost" for a moment, about every two minutes**
 Symptom: While a shift is quiet, the banner shows for two or three seconds and goes away, again and again.
@@ -429,6 +429,21 @@ Alerts, made by the Deploy from `deploy/gcp/stack/monitoring.tf`, to the address
 - No successful upload to the backup bucket for 25 hours. A backup that runs more than an hour late on a quiet weekend would alert.
 - No report of working updates from the server for a day: updates stopped, a restart did not happen, or the server cannot report.
 If the Deploy fails with a permission error on these, run `deploy/gcp/prepare-project.sh <id>` again: it grants the monitoring roles. Alerting charges for the backup and update conditions start no sooner than 2027-09-01 (ADR 0052).
+
+**[SPEC]**
+Muting the outage alerts while the site is meant to be down (ADR 0057). The **Mute alerts** workflow mutes Google's health alert and Cloudflare's tunnel alert from 3:25am to 3:45am each night, and for 15 minutes when a deploy starts. The other alerts always sound. Before other planned work, run it by hand from the Actions tab: it mutes them for the next 15 minutes.
+
+Setting it up, once:
+1. From the repository's root: `deploy/gcp/prepare-project.sh <id>`. It makes the sign-in and prints the values for step 2.
+2. In GitHub, create the environment `alert-mute`, with no reviewer and only the branch `main` allowed. Add the variables `GCP_PROJECT_ID`, `GCP_MUTE_IDENTITY_PROVIDER` and `GCP_MUTE_SERVICE_ACCOUNT` from step 1, and `CLOUDFLARE_ACCOUNT_ID` from the address bar of the Cloudflare dashboard.
+3. In the Cloudflare dashboard, open **Manage account > Settings > Access management > Account API tokens** and select **Create token**. Start from scratch, with the scope **Entire Account** and one permission: **Notifications**, at the level that can write (**Edit** or **Write**).
+4. Save the token straight into GitHub, as the secret `CLOUDFLARE_NOTIFICATIONS_TOKEN` of `alert-mute`. It must never reach the repository, a chat or a command line.
+5. Run **Mute alerts** from the Actions tab. When it passes, look for the mute in Google's **Monitoring > Alerting > Snoozes** and in Cloudflare's **Alerts > Silences**.
+
+**[NOTE]**
+- If the workflow fails, its log names the service and the reason. Nothing else breaks: the alerts sound as usual.
+- If the site is still down when a mute ends, Google's alert is sent then. Cloudflare's may not be.
+- If the Cloudflare token leaks, delete it in the dashboard. It can change and delete the account's alerts, but it cannot reach the site or its data.
 
 **[SPEC]**
 Rebuilding after the server or its disk is lost:
