@@ -227,54 +227,66 @@ export function newCardFrom(account: Account, body: NewCard): NewCard | Refusal 
   return input;
 }
 
-// The rules about the card itself, whoever makes the change.
-function refuseByRules(current: Card, changes: CardChanges): Refusal | null {
-  const extras = {
-    seniorBox: changes.seniorBox ?? current.seniorBox,
-    cheese: changes.cheese ?? current.cheese,
-  };
-  if (breaksCheeseRule(extras)) {
+// What the card would say after the change.
+function refuseDescription(
+  after: Pick<Card, "seniorBox" | "cheese" | "arrivalMethod" | "other">,
+): Refusal | null {
+  if (breaksCheeseRule(after)) {
     return { code: 400, error: CHEESE_RULE };
   }
-  const described = {
-    arrivalMethod: changes.arrivalMethod ?? current.arrivalMethod,
-    other: changes.other ?? current.other,
-  };
-  if (missesOtherText(described)) {
-    return { code: 400, error: OTHER_TEXT_RULE };
-  }
-  if (
-    changes.arrivalMethod &&
-    isPartnerMethod(changes.arrivalMethod) !== isPartnerMethod(current.arrivalMethod)
-  ) {
+  return missesOtherText(after) ? { code: 400, error: OTHER_TEXT_RULE } : null;
+}
+
+function refuseMethod(
+  current: Card,
+  after: Pick<Card, "arrivalMethod" | "seniorBox">,
+): Refusal | null {
+  if (isPartnerMethod(after.arrivalMethod) !== isPartnerMethod(current.arrivalMethod)) {
     return { code: 400, error: "A walk-in Family and a partner Family cannot be swapped" };
   }
-  const arrivalMethod = changes.arrivalMethod ?? current.arrivalMethod;
-  if (breaksDoorDashRule({ arrivalMethod, seniorBox: extras.seniorBox })) {
-    return { code: 400, error: DOOR_DASH_RULE };
+  return breaksDoorDashRule(after) ? { code: 400, error: DOOR_DASH_RULE } : null;
+}
+
+// Tidies new initials in `changes`, or says why they can't be saved.
+function settleInitials(current: Card, changes: CardChanges): Refusal | null {
+  if (changes.intakeInitials === undefined) {
+    return null;
   }
-  if (changes.intakeInitials !== undefined) {
-    if (isPartnerMethod(current.arrivalMethod)) {
-      return { code: 400, error: "Partner Families have no intake initials" };
-    }
-    const initials = normalizeInitials(changes.intakeInitials);
-    if (!initials) {
-      return { code: 400, error: INITIALS_RULE };
-    }
-    changes.intakeInitials = initials;
+  if (isPartnerMethod(current.arrivalMethod)) {
+    return { code: 400, error: "Partner Families have no intake initials" };
   }
-  const carts = cartCount({ familySize: changes.familySize ?? current.familySize });
-  const loads = changes.loads ?? current.loads;
-  if (!fitsCarts(loads, carts)) {
+  const initials = normalizeInitials(changes.intakeInitials);
+  if (!initials) {
+    return { code: 400, error: INITIALS_RULE };
+  }
+  changes.intakeInitials = initials;
+  return null;
+}
+
+function refuseWeights(
+  after: Pick<Card, "familySize" | "status"> & Required<Pick<CardChanges, "loads">>,
+): Refusal | null {
+  const carts = cartCount(after);
+  if (!fitsCarts(after.loads, carts)) {
     return { code: 400, error: cartRule(carts) };
   }
   // Checked whenever the card is distributed after the change, so that a weight can't be
   // cleared from a Family already served either.
-  const unweighed = unweighedCarts(loads, carts);
-  if ((changes.status ?? current.status) === "distributed" && unweighed.length > 0) {
-    return { code: 400, error: weighRule(unweighed) };
-  }
-  return null;
+  const unweighed = unweighedCarts(after.loads, carts);
+  return after.status === "distributed" && unweighed.length > 0
+    ? { code: 400, error: weighRule(unweighed) }
+    : null;
+}
+
+// The rules about the card itself, whoever makes the change. The first one broken is the one shown.
+function refuseByRules(current: Card, changes: CardChanges): Refusal | null {
+  const after = { ...current, ...changes };
+  return (
+    refuseDescription(after) ??
+    refuseMethod(current, after) ??
+    settleInitials(current, changes) ??
+    refuseWeights(after)
+  );
 }
 
 // The details that Distribution's form leaves out, because the front desk gives them.
