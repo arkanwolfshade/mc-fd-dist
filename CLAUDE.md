@@ -73,9 +73,10 @@ To see a change working in the app itself, follow the `verify` skill.
 - Unit tests do not cover `.tsx` screens, so put decision logic in plain `.ts` modules (e.g.
   `client/src/state.ts`) and test it there. Test a station's hooks (`use*.ts`) with
   `renderHook` from `client/src/test-support.ts` (ADR 0051).
-- Anything a person does across stations or screens needs an e2e test. Add a new station test
-  file to `STATION_TESTS` in `playwright.config.ts`, so that it also runs on phones and
-  tablets, and do not set a window size in it (ADR 0031).
+- Anything a person does across stations or screens needs an e2e test.
+- List a new station test file in `STATION_TESTS` (`playwright.config.ts`), so that it also runs
+  on phones and tablets (ADR 0031).
+- Do not set a window size inside a test, because the device profile sets it.
 - Playwright's offline mode may not close an open WebSocket; use `signIn`'s `muteLive` option.
   `clock.fastForward` can hide races; delay the specific response with `page.route` instead.
 
@@ -92,8 +93,8 @@ To see a change working in the app itself, follow the `verify` skill.
 - Docs in `docs/guides/` and `docs/developer/` follow the HADS (Human-AI Document Standard)
   format (ADR 0018). When a screen changes, run `npm run docs:screenshots` and check that the
   guides still match.
-- Before touching build, CI or deploy scripts, read the known pitfalls (section 7) in
-  `docs/developer/development.md`.
+- Section 7 of `docs/developer/development.md` lists known pitfalls. Read it before a change to
+  the build, CI or deploy scripts.
 - New `deploy/*.sh` files need `git update-index --chmod=+x` (Windows loses the flag).
 - Pin new GitHub Actions and scanner images to a full commit or digest, with the version in a
   comment, because a tag can be moved to different code.
