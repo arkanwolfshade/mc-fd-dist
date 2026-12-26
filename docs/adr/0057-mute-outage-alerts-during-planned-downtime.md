@@ -13,7 +13,7 @@ Google and Cloudflare can each mute an alert for one stretch of time. Neither wa
 
 A workflow, **Mute alerts**, books a mute with both services. It covers only the two outage alerts. The backup and update alerts always sound.
 
-- **Each evening** it books 3:25am to 3:45am in Phoenix, about four hours ahead, because GitHub can start a schedule late.
+- **Each day** at 3:50am in Phoenix it books the next night, 3:25am to 3:45am. That is almost a day ahead, because GitHub starts schedules late: the seven weekly CodeQL runs up to 2026-12-21 began 9.5 to 21 hours after their time. The first version ran four hours ahead, and missed its first night.
 - **Deploy** starts it once any running shift has ended. That mutes the next 15 minutes; a deploy takes about three.
 - **If it fails,** the deploy goes on. The failed run shows in GitHub, and an alert may come as before.
 
@@ -33,4 +33,5 @@ It runs in its own GitHub environment, `alert-mute`, which only `main` can use a
 - The updates at 2:30am can restart the app too. That time is not muted, because a failed update is worth hearing about.
 - Cloudflare's narrowest permission for this, Notifications Write, can also change and delete alerts. Whoever has the key could silence them.
 - Anyone who can run workflows on `main` can mute the outage alerts for 15 minutes.
+- If GitHub starts the job more than about 23 hours late, or skips it, that night is not muted.
 - GitHub pauses a schedule after 60 days without activity in the repository. The restart alerts would then come back.

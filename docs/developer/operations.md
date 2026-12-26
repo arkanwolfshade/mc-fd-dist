@@ -1,5 +1,5 @@
 # Operations runbook
-**Version 1.33.0** · mc-fd-dist · 2026-12-24 · For the maintainer and the staff owner
+**Version 1.33.1** · mc-fd-dist · 2026-12-25 · For the maintainer and the staff owner
 
 ---
 
@@ -441,6 +441,7 @@ Setting it up, once:
 5. Run **Mute alerts** from the Actions tab. When it passes, look for the mute in Google's **Monitoring > Alerting > Snoozes** and in Cloudflare's **Alerts > Silences**.
 
 **[NOTE]**
+- GitHub starts scheduled jobs hours late, so the nightly mute is booked almost a day ahead. If a night was not muted, compare the job's start time with 3:25am.
 - If the workflow fails, its log names the service and the reason. Nothing else breaks: the alerts sound as usual.
 - If the site is still down when a mute ends, Google's alert is sent then. Cloudflare's may not be.
 - If the Cloudflare token leaks, delete it in the dashboard. It can change and delete the account's alerts, but it cannot reach the site or its data.

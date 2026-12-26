@@ -61,7 +61,7 @@ const WORKING: Record<string, Answer> = {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("the time to mute", () => {
-  it("covers the server's 3:30am restart in Phoenix, booked the evening before", () => {
+  it("covers the server's 3:30am restart in Phoenix, booked beforehand", () => {
     expect(muteWindow("restart", new Date("2026-12-25T06:07:00Z"))).toEqual(WINDOW);
   });
 
@@ -153,8 +153,13 @@ describe("the workflow", () => {
   const { on, jobs } = workflow("mute-alerts");
   const job = jobs.mute;
 
-  it("runs each evening, hours before the restart, because GitHub can start it late", () => {
-    expect(on.schedule).toEqual([{ cron: "7 6 * * *" }]);
+  // GitHub has started this repository's scheduled runs up to 21 hours late.
+  it("still books the next night when GitHub starts it 21 hours late", () => {
+    const [minute, hour] = (on.schedule?.[0]?.cron ?? "").split(" ").map(Number);
+    const due = Date.UTC(2026, 11, 24, hour, minute);
+    const late = new Date(due + 21 * 60 * 60 * 1000);
+    expect(muteWindow("restart", new Date(due))).toEqual(WINDOW);
+    expect(muteWindow("restart", late)).toEqual(WINDOW);
   });
 
   it("signs in from its own environment, on main, apart from the one that deploys", () => {
