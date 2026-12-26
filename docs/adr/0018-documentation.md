@@ -30,3 +30,11 @@ Volunteers need guides they can follow during a shift, staff need a runbook, and
 - Screens and guides can still drift apart, because nothing compares a guide's wording with the screen. Retake screenshots and reread the guides whenever a screen changes.
 - The Help tab adds about 400 KB of pictures to the app, cached for offline use.
 - A Spanish edition needs translation by a fluent speaker at the food bank, and every later change made twice.
+
+## Amendment, 2026-12-26
+
+**One source, three outputs** above is now four. `npm run docs:handbooks` joins a station's quick card, **Getting started** and its full guide into one Word file, which Google Docs can import. Volunteers can then read it without the app.
+
+- **The guides stay the source:** a handbook is a copy. Change the guide, build the handbook again and upload it, because a new copy does not include edits made in Google Docs.
+- **No new package:** the file is written by our own code (`tools/handbooks.ts`), because it needs only headings, lists, tables, pictures and a table of contents. It stops with an error on anything else, so no part of a guide goes missing.
+- **Not here:** the administrator handbook is written by hand in Google Docs, because it holds contact details that do not belong in this repository.

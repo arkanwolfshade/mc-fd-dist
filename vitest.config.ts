@@ -19,6 +19,7 @@ export default defineConfig({
         "tools/check-docs.ts",
         "tools/check-licenses.ts",
         "tools/guides-pdf.ts",
+        "tools/handbooks-build.ts",
         "tools/deploy-checks.ts",
         "tools/release-checks.ts",
       ],

@@ -1,5 +1,5 @@
 # Development
-**Version 1.25.0** · mc-fd-dist · 2026-12-23 · For developers
+**Version 1.26.0** · mc-fd-dist · 2026-12-26 · For developers
 
 ---
 
@@ -51,6 +51,7 @@ The npm scripts:
 | `npm run demo` | Runs the side-by-side walkthrough. `DEMO_STEP_SECONDS` sets the pace |
 | `npm run docs:screenshots` | Retakes the guide screenshots |
 | `npm run docs:pdf` | Builds printable guides into `dist/guides/` |
+| `npm run docs:handbooks` | Builds a handbook for each station into `dist/handbooks/`, as Word files to upload to Google Docs (ADR 0018) |
 | `npm run docs:check` | Checks HADS format, links and pictures |
 | `npm run licenses:check` | Checks that every installed package has an allowed license (ADR 0026) |
 
