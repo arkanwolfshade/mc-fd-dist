@@ -1,12 +1,14 @@
 name: Mute alerts
 
 # Mutes the outage alerts from Google and Cloudflare while the site is meant to be down: each
-# evening for the server's 3:30am restart, and for 15 minutes whenever Deploy starts this.
+# day for the next 3:30am restart of the server, and for 15 minutes whenever Deploy starts this.
 # Running it by hand mutes them for 15 minutes too. A mute ends by itself. See ADR 0057.
 # GitHub pauses a schedule after 60 days without activity in the repository.
 on:
   schedule:
-    - cron: "7 6 * * *" # 11:07pm in Phoenix, hours early, because GitHub can start it late
+    # 3:50am in Phoenix, just after one night's mute, to book the next night's. GitHub has started
+    # this repository's scheduled runs up to 21 hours late.
+    - cron: "50 10 * * *"
   workflow_dispatch:
 
 permissions:
