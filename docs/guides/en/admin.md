@@ -143,7 +143,10 @@ To reopen the shift of an earlier day:
 5. The stations go back to today. If today has no shift yet, they can now open it.
 
 **[NOTE]**
-Only one shift can be open at a time. While an earlier shift is open, all the stations show it, and nobody can open or reopen today's shift.
+Only one shift can be open at a time. While an earlier shift is open, nobody can open or reopen today's shift.
+
+**[NOTE]**
+On an earlier shift, **Front desk** shows only a red message, not the cards. You cannot change a card number or intake initials on that shift.
 
 ---
 
