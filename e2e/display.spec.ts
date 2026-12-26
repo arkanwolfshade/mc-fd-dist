@@ -101,7 +101,7 @@ async function calledCards(
 
 const LONG_NOTE = "Needs help carrying to the car, uses a walker, and is parked on the far side";
 
-test("the wall shows a note on one line, and says to see the tablet when it is cut", async ({
+test("the wall shows a note on one line, and says to see the device when it is cut", async ({
   signIn,
   serverUrl,
 }) => {
@@ -120,7 +120,7 @@ test("the wall shows a note on one line, and says to see the tablet when it is c
   await expect(rows.nth(0).locator(".wall-badge")).toHaveText(["1 TEFAP bag"]);
   await expect(rows.nth(0).locator(".wall-note")).toHaveText("Walker");
   await expect(rows.nth(1).locator(".wall-note-text")).toHaveText(LONG_NOTE);
-  await expect(rows.nth(1).locator(".wall-note")).toContainText("See tablet");
+  await expect(rows.nth(1).locator(".wall-note")).toContainText("See device");
   await expect(rows.nth(2).locator(".wall-note")).toHaveCount(0);
 });
 
@@ -273,6 +273,7 @@ test("the wall hides the queue when it cannot be trusted, and shows it again whe
 
   await expect(wall.getByRole("alert")).toContainText("Not connected");
   await expect(wall.getByRole("alert")).toContainText("Last updated");
+  await expect(wall.getByRole("alert")).toContainText("Check the devices.");
   await expect(wall.locator(".ticket")).toHaveCount(0);
 
   await wall.unroute("**/api/display*");

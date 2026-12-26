@@ -42,7 +42,7 @@ test("the front desk's help popouts open and close, and keep what was typed", as
   await openShift(frontDesk);
   await frontDesk.getByLabel("# in Family").fill("4");
 
-  await checkPopout(frontDesk, "Whose initials to enter", "at the intake computer");
+  await checkPopout(frontDesk, "Whose initials to enter", "at the intake device");
   await checkPopout(frontDesk, "Boxes for seniors", "comes only with a Senior Box");
 
   await expect(frontDesk.getByLabel("# in Family")).toHaveValue("4");

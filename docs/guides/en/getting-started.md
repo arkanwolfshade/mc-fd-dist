@@ -1,5 +1,5 @@
 # Getting started
-**Version 1.8.1** · Food bank shift tracker · 2026-12-24 · For volunteers and staff
+**Version 2.0.0** · Food bank shift tracker · 2026-12-26 · For volunteers and staff
 
 ---
 
@@ -15,95 +15,139 @@ Read `[NOTE]` only if the reason behind a step is needed.
 
 **[SPEC]**
 - The app replaces the two paper sheets: the front desk sheet and the distribution sheet.
-- Each station uses its own device. The front desk can use several at once.
-- A Family's details are entered once, at the front desk. Distribution sees them straight away.
-- Door Dash and Helping Hands Families are entered by distribution at the end of the shift.
-- Totals for the shift are worked out for you. Nobody adds up pages by hand.
+- The front desk enters each Family's details one time. Distribution sees them immediately.
+- At the end of the shift, distribution enters the Door Dash and Helping Hands Families.
+- The app calculates the totals. You do not add up pages.
+
+**[SPEC]**
+These words have one meaning in all the guides:
+
+| Word | Meaning |
+|---|---|
+| Card | The app's record of one Family for one day. Its number matches the card the Family holds |
+| Station | A device signed in for the front desk or for distribution |
+| Shift | One day of service. Each day has one shift |
+| Admin | A staff member with an admin sign-in |
+| Intake operator | The volunteer who types a Family's details at the intake device |
 
 **[NOTE]**
-Card numbers are tickets for the day only. The app never records a Family's name or address. For each Family entered at the front desk, it records only the initials of the intake operator, the volunteer who typed the details in.
+A card number is good for one day only. The app never records a Family's name or address. For each Family entered at the front desk, it records the initials of the intake operator.
 
 ---
 
-## 2. Opening the app
+## 2. Open the app
 
 **[SPEC]**
-- Open the app from its icon on the station's home screen or desktop.
-- If there is no icon, open the web address the staff gave you, then use the browser's **Install** or **Add to Home Screen** option to add one.
-
-**[NOTE]**
-Station devices are set up once by staff. You will not usually need to do this.
+1. Tap the app's icon on the home screen or desktop.
+2. If there is no icon, open the web address that an admin gave you.
+3. To add an icon, use the browser's **Install** or **Add to Home Screen** option.
 
 ---
 
-## 3. Signing in
+## 3. Sign in
 
 **[SPEC]**
-- Each station has its own sign-in: one for the front desk and one for distribution.
-- Type the station's username and password, then tap **Sign in**.
-- Station devices stay signed in for weeks. You will rarely see this screen.
-- Staff have their own sign-in, which lasts 12 hours.
+1. Type the username for your station.
+2. Type the password.
+3. Tap **Sign in**.
 
 ![The sign-in screen](../images/sign-in.png)
 
-**[NOTE]**
-Keep the station passwords to yourselves. If a password is shared outside the food bank, ask staff to change it. Changing it signs that station out everywhere.
+**[SPEC]**
+- A station stays signed in for weeks, so you will not see this screen often.
+- An admin sign-in lasts 12 hours.
+- Do not share a station password outside the food bank. If someone does, tell an admin.
 
-**[BUG] The sign-in screen appears in the middle of a shift**
-Symptom: The station shows the sign-in screen instead of the cards.
-Cause: Staff changed that station's password or turned its sign-in off, someone tapped **Sign out**, or the sign-in expired.
-Fix: Ask staff for the current password and sign in again with the same username. Saved entries still **waiting to send** are kept on the device and sent once you do. A card you were still typing is not kept, so type it again.
+**[BUG] The app does not accept the username and password**
+Symptom: A message says **Incorrect username or password**.
+Cause: The username or the password has a typing error, or an admin changed the password.
+Fix: Type both again. Capital letters matter in the password. If it fails again, ask an admin for the current password.
+
+**[BUG] The app says the account is turned off**
+Symptom: A message says **This account is turned off. Ask an admin.**
+Cause: An admin turned off this sign-in.
+Fix: Ask an admin to turn it on, or to give you a different sign-in.
+
+**[BUG] The app says Too Many Requests**
+Symptom: A message says **Too Many Requests** when you tap **Sign in**.
+Cause: There were more than 10 tries to sign in within one minute. Tries from other devices on the same internet connection can count too.
+Fix: Wait one minute. Then try again.
+
+**[BUG] The sign-in screen appears during a shift**
+Symptom: The station shows the sign-in screen, not the cards.
+Cause: Someone tapped **Sign out**, an admin changed the password or turned off the account, or the sign-in expired.
+Fix: Ask an admin for the current password. Sign in with the same username. The device keeps entries that were **waiting to send** and sends them after you sign in. It does not keep a card that you did not save, so type that card again.
 
 ---
 
-## 4. Starting the shift
+## 4. Start the shift
 
 **[SPEC]**
-- The first station to start opens today's shift. Tap **Open today's shift**.
-- There is one shift per day, and only one can be open at a time. The other station sees it open by itself.
-- If yesterday's shift is still open, because a card was still waiting, the stations show it in red instead. Distribution finishes and closes it, then **Open today's shift** appears.
+1. Tap **Open today's shift**. Only one station needs to do this.
+2. Look at the other stations. The shift opens on them without a tap.
 
 ![Opening today's shift](../images/open-shift.png)
 
----
-
-## 5. Finding your way around
-
 **[SPEC]**
-- The date is at the top left.
-- The buttons at the top switch between your station's screen, **Totals** and **Help**.
-- **Sign out** is at the top right. Only sign out on a personal device. Leave station devices signed in.
+- Each day has one shift, and only one shift can be open at a time.
+- If an earlier shift is still open, the stations show a red message. Distribution must close that shift first. Then **Open today's shift** appears.
 
 ---
 
-## 6. If the Wi-Fi drops
+## 5. Find your way around
 
 **[SPEC]**
-- After about five seconds, a yellow message says **Connection lost**. A shorter drop is not mentioned.
-- Keep working. Entries are kept on the device and marked **waiting to send**.
-- When the connection returns, waiting entries are sent by themselves, in order.
-- While disconnected, a station cannot see new entries from the other station.
+- The station's name and the date are at the top left. **Connected** or **Offline** is beside them.
+- The buttons at the top change the screen. Each station has its own screen, **Totals** and **Help**.
+- **Sign out** is at the top right. Leave station devices signed in. Sign out only on a personal device.
 
-![The front desk during a Wi-Fi dropout](../images/front-desk-offline.png)
+---
+
+## 6. If the connection stops
+
+**[SPEC]**
+- After about five seconds, a yellow message says **Connection lost**.
+- Continue to work. The device keeps your entries and marks them **waiting to send**.
+- When the connection returns, the device sends the entries in order. You do not need to do anything.
+- While the station is offline, it cannot show new entries from other stations.
+
+![The front desk without a connection](../images/front-desk-offline.png)
+
+**[SPEC]**
+You need a connection to do these tasks:
+
+- sign in or sign out
+- open or close a shift
+- remove a returned weight
+
+**[BUG] The connection does not come back**
+Symptom: **Connection lost** stays on the screen for more than a few minutes.
+Cause: The Wi-Fi or the server is down.
+Fix: Tell an admin. If the admin tells you to, use the paper sheets for the rest of the shift.
+
+**[BUG] A message says an entry could not be saved**
+Symptom: A red message names a card and says **could not be saved**, with a **Dismiss** button.
+Cause: The server refused an entry that was waiting to send. For example, someone closed the shift first.
+Fix: Write down what the message says. Check the card in the list, and enter it again if it is missing. Then tap **Dismiss**. If the shift is closed, tell an admin.
+
+---
+
+## 7. Get help
+
+**[SPEC]**
+- Before you sign in, tap **Help** on the sign-in screen to read this guide. Tap **Back to sign in** to return.
+- After you sign in, tap **Help** at the top to read the guide for your station.
+- Tap a round **?** button to read a short note about that part of the screen. Tap **Close** to return. The app keeps what you typed.
+- You can read the guides without a connection. If a picture cannot load, you see its description.
+- If the guides do not answer your question, ask an admin.
+
+**[SPEC]**
+**Help** also has these settings and links:
+
+- **Colors on this device**: choose **Light**, **Dark** or **Same as this device**.
+- **Color-blind friendly colors**: tap **On** to see blue in place of green, and orange in place of red.
+- **About**, at the bottom: shows the release number. If it says **This screen is older than the server**, reload the page.
+- **Report a problem**, in **About**: opens a public web page. Never write anything about a Family there.
 
 **[NOTE]**
-Opening or closing a shift, removing a returned weight, and signing out need a connection. The app tells you if you try one of them during a dropout.
-
-**[BUG] The connection is down for a long time**
-Symptom: **Connection lost** stays on screen for more than a few minutes.
-Cause: The Wi-Fi or the server is down.
-Fix: Tell staff. If they say so, switch to the paper sheets for the rest of the shift. Staff will enter them later.
-
----
-
-## 7. Getting help
-
-**[SPEC]**
-- Before you sign in, tap **Help** on the sign-in screen to read this guide. **Back to sign in** returns you.
-- Once signed in, tap **Help** at the top of the screen to read the guide for your station.
-- Tap a round **?** button on a screen for a short note about what is beside it. Tap **Close** to go back. Nothing you have typed is lost.
-- The guides work without a connection. A picture this device has not shown before may be replaced by its description.
-- **Help** is also where you choose light or dark colors, under **Colors on this device**. **Same as this device** follows the device's own setting. Turn on **Color-blind friendly colors** to see blue instead of green and orange instead of red. Both choices are kept on that device only.
-- At the bottom of **Help**, **About** shows which release is running and links to the project's pages. If it says **This screen is older than the server**, reload the page.
-- **Report a problem** in **About** opens a public page. Never write anything about a Family there.
-- For anything the guides don't cover, ask the staff member on duty.
+Each device keeps its own color choices.

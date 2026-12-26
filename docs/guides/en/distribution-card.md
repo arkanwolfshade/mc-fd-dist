@@ -1,5 +1,5 @@
 # Distribution quick card
-**Version 1.5.0** · Food bank shift tracker · 2026-12-16 · Print one per distribution station
+**Version 2.0.0** · Food bank shift tracker · 2026-12-26 · Print one per distribution station
 
 ---
 
@@ -9,31 +9,36 @@ Read `[SPEC]` blocks for the steps. This card is a summary of the distribution g
 
 ---
 
-## Each Family
+## Serve a Family
 
 **[SPEC]**
-1. Front desk calls back a card: check the number, details and any **Note from the front desk**, then **Confirm card**.
-2. Pack what **Give** lists. **Extra meat, deli or bakery** (Families of 6–7, 9–11 or 13+) is a reminder: nothing to tick.
-3. Weigh each cart shown (1 cart for up to 7 people, 2 for 8–11, 3 for 12+): **Cart 1 (lb)** and so on.
-4. **Mark distributed**. Details wrong? **Correct details** first.
+1. Compare the card with the front desk's call. Tap **Confirm card**.
+2. Pack what the **Give** line lists.
+3. Weigh each cart that the card shows. Enter each weight.
+4. Tap **Mark distributed**.
 
 ## During the shift
 
 **[SPEC]**
-- Items returned: enter the weight (above 0) under **Returned items**, **Add returned weight**.
+- **Details are wrong**: tap **Correct details**, make the change, then tap **Save correction**.
+- **Food comes back**: type the weight in **Returned items**, then tap **Add returned weight**.
+- **Wrong button**: tap **Undo confirm** or **Undo**.
 
-## End of shift
-
-**[SPEC]**
-1. Tap **End of shift: Door Dash and Helping Hands** to open it. For each partner Family, tap the partner, fill in the card, then **Add partner Family**.
-2. Check **Totals**.
-3. **Close shift**. Any card not distributed is listed: finish it, record **Left without food**, or ask staff to delete it.
-4. **Yes, close the shift**.
-
-## If something goes wrong
+## End of the shift
 
 **[SPEC]**
-- **Red: Weigh cart 2…**: weigh that cart and enter its weight. Every cart needs one, above 0.
-- **Shift is closed** but needs a fix: ask staff to reopen it.
-- **Connection lost**: keep going. Changes wait on the device and send themselves later.
-- More help: tap **Help** at the top of the screen.
+1. Tap **End of shift: Door Dash and Helping Hands**. Enter each partner Family, then tap **Add partner Family**.
+2. Tap **Totals** and check the numbers.
+3. Tap **Distribution**, then **Close shift**.
+4. If a red message lists cards, finish each card or tap **Left without food**.
+5. Tap **Yes, close the shift**.
+
+## Fix a problem
+
+**[SPEC]**
+- **Red message: Weigh cart 2**: enter a weight for that cart. It must be more than 0.
+- **Card entered by mistake**: ask an admin to delete it.
+- **Shift is closed, but something is wrong**: ask an admin to reopen it.
+- **Connection lost**: continue to work. The device sends your changes later.
+- **The app is down for more than a few minutes**: tell an admin.
+- For more help, tap **Help** at the top of the screen.

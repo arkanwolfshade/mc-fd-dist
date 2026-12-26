@@ -1,5 +1,5 @@
 # Front desk quick card
-**Version 1.7.0** · Food bank shift tracker · 2026-12-23 · Print one per front desk
+**Version 2.0.0** · Food bank shift tracker · 2026-12-26 · Print one per front desk
 
 ---
 
@@ -9,26 +9,36 @@ Read `[SPEC]` blocks for the steps. This card is a summary of the front desk gui
 
 ---
 
-## Each Family
+## Enter a Family
 
 **[SPEC]**
-1. **Intake operator**: tap the initials of the volunteer at the intake computer, or type new ones. Required. They stay chosen for the next card, so switch them when the operator changes.
-2. **# in Family**: how many people. TEFAP bags are worked out for you: 1–4 people get 1, 5–8 get 2, 9 or more get 3.
-3. **Location or transport**: East, West, Around corner, Bus, Walk or Other. Other? Describe it in **Note for distribution**. No names.
-4. **Senior Box** if it applies, then **Cheese** if it applies. Cheese comes only with a Senior Box.
-5. **Save card**. The server gives the card its number: hand the Family the card with that number. The form clears for the next Family, except the initials.
-6. When it is their turn: **Call back**.
+1. **Intake operator**: tap or type the initials of the volunteer at the intake device.
+2. **# in Family**: type the number of people.
+3. **Location or transport**: tap one. For **Other**, describe it in **Note for distribution**.
+4. **Senior Box**, then **Cheese**: tap them if the Family gets them.
+5. **Note for distribution**: type what distribution must know. Never type a name.
+6. Tap **Save card**. Give the Family the card with the number in the green message.
 
-## If something goes wrong
+## Call a Family back
 
 **[SPEC]**
-- **Choose the intake operator's initials**: tap or type them, then Save card.
-- **Choose the Family's location or transport**: tap one, then Save card.
-- **Describe the Family's location or transport in Note for distribution**: type it, then Save card.
-- **Offline, asks for a number**: type the next card in the stack in Card #, then Save card.
-- **No number yet**: wait for it before handing out a card. **Card is taken**: tap Get a new number and swap the Family's card.
-- **A saved card is wrong**: before Call back, tap **Correct details** on it, change it, **Save correction**. After Call back, distribution corrects it.
-- **Red: yesterday's shift is still open**: ask distribution to finish and close it, then **Open today's shift**.
-- **Connection lost**: keep going. Cards wait on the device and send themselves later.
-- **Down for more than a few minutes**: tell staff. Use paper if they say so.
-- More help: tap **Help** at the top of the screen.
+1. Tap **Call back** on their card.
+2. Wrong card? Tap **Undo call back**.
+
+## Correct a card
+
+**[SPEC]**
+- Before you call back: tap **Correct details**, make the change, then tap **Save correction**.
+- After you call back: ask distribution to correct it.
+- Card entered by mistake: ask an admin to delete it.
+
+## Fix a problem
+
+**[SPEC]**
+- **Connection lost**: continue to work. The device sends the cards later.
+- **The form asks for Card #**: take the next card from the stack and type its number.
+- **No number yet**: wait for the number before you give the Family a card.
+- **Card is taken**: tap **Get a new number**. Give the Family the new card.
+- **Red message about an earlier shift**: ask distribution to close that shift. Then tap **Open today's shift**.
+- **The app is down for more than a few minutes**: tell an admin.
+- For more help, tap **Help** at the top of the screen.
