@@ -20,6 +20,8 @@ Together the rules can block a morning. A shift left open overnight with a card 
 
 *Amended 2026-12-21:* a card still entered when its day ended could not be finished, because only the front desk calls cards back and it shows no list for an earlier shift. The Family could be recorded only as left without food, even if served. Once the shift's day is over, by the food bank's clock on the server, Distribution may move a card from entered to called. The red list of waiting cards under **Finish** then has **Call back** on such a card, and the card is confirmed, weighed and distributed in the queue as usual. During the shift's own day nothing changes: only the front desk, or an admin, calls a card back (ADR 0010).
 
+*Amended 2026-12-26:* `GET /api/shifts?date=` now answers an earlier open shift also when the day asked for has a closed one (issue 201). Before, once today had a shift, an admin could reopen an earlier one but no station showed it, so it could not be corrected. While the day's own shift is open nothing changes, because no other can be open. The stations also ask again which shift to show whenever one opens or closes, so they move to a reopened shift, and back to today's when it closes, without waiting for the next reload.
+
 ## Alternatives considered
 
 - **Let the overnight close still close it:** No morning could be blocked, but a shift would close with unresolved cards, which is what rule 1 forbids.

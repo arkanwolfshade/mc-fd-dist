@@ -217,6 +217,25 @@ describe("shift and card routes", () => {
       expect(response.json()).toMatchObject({ id: shiftId, date: DATE, status: "open" });
     });
 
+    // An admin reopens it for a correction, whether or not today already has a shift. See #201.
+    it("answers an earlier shift that is open before a closed one on the date asked for", async () => {
+      const earlier = await openShift();
+      const setStatus = db.prepare("UPDATE shift SET status = ? WHERE id = ?");
+      setStatus.run("closed", earlier);
+      const opened = await request("POST", "/api/shifts", frontDesk, { date: "2026-11-08" });
+      const today = opened.json().id;
+      const shown = async () =>
+        (await request("GET", "/api/shifts?date=2026-11-08", distribution)).json().id;
+
+      expect(await shown()).toBe(today);
+      setStatus.run("closed", today);
+      expect(await shown()).toBe(today);
+      setStatus.run("open", earlier);
+      expect(await shown()).toBe(earlier);
+      setStatus.run("closed", earlier);
+      expect(await shown()).toBe(today);
+    });
+
     it("does not answer an earlier shift once it is closed", async () => {
       const shiftId = await openShift();
       db.prepare("UPDATE shift SET status = 'closed' WHERE id = ?").run(shiftId);

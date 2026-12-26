@@ -143,8 +143,9 @@ export function useShiftSync(options: {
       },
       onMessage: (message) => {
         const live = message as LiveMessage;
-        // An update can arrive before this station knows the shift was opened.
-        if (!latestShift.current) void loadShift();
+        // An update can arrive before this station knows the shift was opened. And when any shift
+        // opens or closes, the server decides which one to show: an earlier one may be reopened.
+        if (!latestShift.current || live.type === "shift") void loadShift();
         change(live);
       },
     });
