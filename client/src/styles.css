@@ -538,6 +538,41 @@ a.button {
   justify-content: flex-start;
 }
 
+/* The front desk's rows also show a status, so in a narrow list the buttons take a line of their
+   own, or they squeeze the size of the Family under it. The list is measured, not the screen,
+   because it shares the screen with the form. A row needs about 480 px for one button and 670 px
+   for an admin's three. Narrower than that, it stacks, with the buttons
+   across the whole row so that two fit side by side. */
+.desk-cards {
+  container-type: inline-size;
+}
+
+/* stylelint-disable-next-line media-feature-range-notation -- range notation needs Safari 16.4 */
+@container (max-width: 680px) {
+  .desk-cards .row-actions:has(> :nth-child(2)) {
+    grid-column: 2 / -1;
+    justify-content: flex-start;
+  }
+}
+
+/* stylelint-disable-next-line media-feature-range-notation -- range notation needs Safari 16.4 */
+@container (max-width: 479px) {
+  .desk-cards > li.card-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .desk-cards > .card-row > .status {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .desk-cards > .card-row > .row-actions {
+    grid-column: 1 / -1;
+    justify-self: start;
+    justify-content: flex-start;
+  }
+}
+
 /* stylelint-disable-next-line media-feature-range-notation -- range notation needs Safari 16.4 */
 @media (max-width: 560px) {
   .cards > li.card-row {

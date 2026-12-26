@@ -42,6 +42,31 @@ async function scrollsSideways(page: Page): Promise<string[]> {
   });
 }
 
+// The size of the Family is what the station reads first, so its text stays whole and uncovered.
+async function coveredFamilies(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll(".card-row")].flatMap((row) => {
+      const family = row.querySelector(".family");
+      const status = row.querySelector(".status")?.getBoundingClientRect();
+      if (!family || !status) return [];
+      const text = document.createRange();
+      text.selectNodeContents(family);
+      const lines = [...text.getClientRects()];
+      const covered = lines.some(
+        (line) =>
+          line.left < status.right &&
+          line.right > status.left &&
+          line.top < status.bottom - 1 &&
+          line.bottom > status.top + 1,
+      );
+      return [
+        ...(lines.length > 1 ? [`"${family.textContent}" breaks over ${lines.length} lines`] : []),
+        ...(covered ? [`"${family.textContent}" is under its status`] : []),
+      ];
+    }),
+  );
+}
+
 const TAP_TARGET = 44;
 const TEXT_INPUT = 16;
 
@@ -160,4 +185,31 @@ test("every control fits its panel and the page", async ({ signIn }, testInfo) =
   await frontDesk.getByRole("button", { name: "Sign out" }).click();
   await expect(frontDesk.getByRole("button", { name: "Sign in" })).toBeVisible();
   expect(await check(frontDesk, true)).toEqual([]);
+});
+
+// The buttons squeezed the Family until its size broke over two lines or went under the status,
+// most of all in an admin's list, which has a third button, Delete. See #202.
+test("the size of a Family stays whole and uncovered in the front desk's list", async ({
+  signIn,
+}) => {
+  const frontDesk = await signIn("front-desk");
+  const admin = await signIn("pat");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 12, method: "Around corner", seniorBox: true });
+
+  const problems = async (page: Page) => [
+    ...(await coveredFamilies(page)),
+    ...(await controlsOutsidePanels(page)),
+    ...(await scrollsSideways(page)),
+  ];
+  for (const page of [frontDesk, admin]) {
+    await expect(page.getByRole("button", { name: "Correct details" })).toBeVisible();
+    expect(await problems(page)).toEqual([]);
+  }
+
+  await callBack(frontDesk);
+  for (const page of [frontDesk, admin]) {
+    await expect(page.getByRole("button", { name: "Undo call back" })).toBeVisible();
+    expect(await problems(page)).toEqual([]);
+  }
 });
