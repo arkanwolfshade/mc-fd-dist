@@ -14,7 +14,7 @@ Read `[SPEC]` blocks for the steps. This card is a summary of the front desk gui
 **[SPEC]**
 1. **Intake operator**: tap or type the initials of the volunteer at the intake device.
 2. **# in Family**: type the number of people.
-3. **Location or transport**: tap one. For **Other**, describe it in **Note for distribution**.
+3. **Location or transport**: tap one. For **Other**, describe it in the note.
 4. **Senior Box**, then **Cheese**: tap them if the Family gets them.
 5. **Note for distribution**: type what distribution must know. Never type a name.
 6. Tap **Save card**. Give the Family the card with the number in the green message.
@@ -22,8 +22,7 @@ Read `[SPEC]` blocks for the steps. This card is a summary of the front desk gui
 ## Call a Family back
 
 **[SPEC]**
-1. Tap **Call back** on their card.
-2. Wrong card? Tap **Undo call back**.
+- Tap **Call back** on their card. Wrong card? Tap **Undo call back**.
 
 ## Correct a card
 
@@ -36,9 +35,8 @@ Read `[SPEC]` blocks for the steps. This card is a summary of the front desk gui
 
 **[SPEC]**
 - **Connection lost**: continue to work. The device sends the cards later.
-- **The form asks for Card #**: take the next card from the stack and type its number.
+- **The form asks for Card #**: type the number of the next card in the stack.
 - **No number yet**: wait for the number before you give the Family a card.
 - **Card is taken**: tap **Get a new number**. Give the Family the new card.
-- **Red message about an earlier shift**: ask distribution to close that shift. Then tap **Open today's shift**.
-- **The app is down for more than a few minutes**: tell an admin.
-- For more help, tap **Help** at the top of the screen.
+- **An earlier shift is still open**: ask distribution to close it. Then tap **Open today's shift**.
+- **The app is down for more than a few minutes**: tell an admin. For more help, tap **Help**.
