@@ -136,19 +136,14 @@ To reopen today's shift:
 **[SPEC]**
 To reopen the shift of an earlier day:
 
-1. Reopen an earlier shift before anyone opens today's shift, or on a day without a shift. <!-- help:reports -->
+1. If today's shift is open, wait until distribution closes it. <!-- help:reports -->
 2. Open **Admin**. Find the earlier shift in **Shifts and reports** and tap **Reopen**. <!-- help:reports -->
 3. Open **Distribution**. It shows that shift under a red message.
 4. Make the correction, then tap **Close shift**.
-5. The stations can now open today's shift.
+5. The stations go back to today. If today has no shift yet, they can now open it.
 
 **[NOTE]**
-Only one shift can be open at a time. The stations can open today's shift only after you close the earlier one.
-
-**[BUG] You reopened an earlier shift, but the stations do not show it**
-Symptom: **Admin** says that the earlier shift is **Open**. **Distribution** shows today's closed shift.
-Cause: If today has a shift, the stations show that shift, open or closed.
-Fix: Tap **Close** beside the earlier shift. Correct it tomorrow, before anyone opens the new shift. To continue today's shift, tap **Reopen** beside it.
+Only one shift can be open at a time. While an earlier shift is open, all the stations show it, and nobody can open or reopen today's shift.
 
 ---
 
