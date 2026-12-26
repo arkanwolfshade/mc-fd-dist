@@ -1,5 +1,5 @@
 # Front desk guide
-**Version 1.10.0** · Food bank shift tracker · 2026-12-23 · For front desk volunteers
+**Version 2.0.0** · Food bank shift tracker · 2026-12-26 · For front desk volunteers
 
 ---
 
@@ -14,28 +14,40 @@ Read `[NOTE]` only if the reason behind a step is needed.
 ## 1. Your screen
 
 **[SPEC]**
-- Left: the **New card** form.
-- Right: the list of today's cards, newest first.
+- The **New card** form is on the left.
+- The list of today's cards is on the right. The newest card is at the top.
+- On a small screen, the list is below the form.
 
 ![The front desk screen](../images/front-desk.png)
 
 ---
 
-## 2. Entering a Family
+## 2. Enter a Family
 
 **[SPEC]**
-1. **Intake operator**: the initials of the volunteer who typed the Family's details in at the intake computer, not the Family's initials. Tap them if they are already shown, or type new ones (2 to 4 letters) in the box. They stay chosen for the next card, shown as, for example, **AB chosen. Tap other initials to switch.** When the next Family's details come from another intake operator, tap or type theirs. <!-- help:info-from -->
-2. **Card #**: while the station is connected, there is nothing to fill in. The server gives each card its number when you save it, so several front desks can enter cards at the same time without giving out the same number. <!-- help:card-number -->
-3. **# in Family**: type how many people are in the Family.
-4. **Location or transport**: tap one: East, West, Around corner, Bus, Walk or Other. Tap **Other** when none of the others fits, and describe it in the **Note for distribution** box.
-5. Tap **Senior Box** if it applies. **Cheese** comes only with a Senior Box, so it can be tapped once **Senior Box** is ticked. Tap again to undo. <!-- help:boxes -->
-6. **Note for distribution**: anything else distribution should know. Optional, unless **Other** is the location or transport: then the box reads **Note for distribution (describe location or transport)** and must be filled in. It appears on distribution's card as a note from the front desk, and on the wall display in distribution. Put the most important words first, because the wall shows one line, and never type a name.
-7. Tap **Save card**. A green line below shows the number the server gave and what was saved, for example **Saved: give the Family card 18. Family of 4**. Hand the Family the card with that number, or write the number on a blank card. The card you saved last is highlighted in the list on the right.
+1. **Intake operator**: tap the initials of the volunteer who typed the Family's details at the intake device. If you do not see them, type 2 to 4 letters in **New initials**. <!-- help:info-from -->
+2. **# in Family**: type the number of people in the Family.
+3. **Location or transport**: tap one. If you tap **Other**, describe it in **Note for distribution**.
+4. **Senior Box**: tap it if the Family gets one. <!-- help:boxes -->
+5. **Cheese**: tap it if the Family gets it. Cheese comes only with a Senior Box, so tap **Senior Box** first. <!-- help:boxes -->
+6. **Note for distribution**: type anything else that distribution must know. Never type a name.
+7. Tap **Save card**.
+8. Read the green message below the button. It shows the card number, for example **Saved: give the Family card 18**.
+9. Give the Family the card with that number.
 
 ![A card being entered](../images/front-desk-new-card.png)
 
 **[SPEC]**
-- TEFAP bags are worked out for you from the Family size:
+- Do not enter the Family's initials. The initials stay for the next card, so tap different initials when the operator changes. <!-- help:info-from -->
+- To remove a Senior Box or Cheese, tap the button again. <!-- help:boxes -->
+- The server gives each card its number when you save it. Two front desks never get the same number. <!-- help:card-number -->
+- If the station is offline, take the next card from the stack and type its number in **Card #**. <!-- help:card-number -->
+- Give the Family a card only after you save their details.
+- The form clears when you tap **Save card**. You can start the next Family immediately.
+- The wall display shows one line of the note, so put the most important words first.
+
+**[SPEC]**
+The app calculates the TEFAP bags from the size of the Family:
 
 | People in Family | TEFAP bags |
 |---|---|
@@ -43,99 +55,122 @@ Read `[NOTE]` only if the reason behind a step is needed.
 | 5 to 8 | 2 |
 | 9 or more | 3 |
 
-**[SPEC]**
-- Each Family is given a card **after** their details are saved, not before.
-- While the station is **Offline**, **Card #** appears and must be filled in. Take the next card from the stack and type its number. The card is sent when the connection returns.
-
 **[NOTE]**
-The form clears as soon as you tap **Save card**, so you can start the next Family straight away, even before the last card has finished saving. Only the intake operator's initials stay, until you switch them, reload the page or a new shift starts. Initials used earlier in the shift stay as buttons, so you rarely need to type them twice.
-
-**[NOTE]**
-Only the initials are recorded, never a volunteer's name. Distribution sees them on the card as **Intake:** and the initials.
-
-**[BUG] The card is not saved and asks for the intake operator's initials**
-Symptom: A message says **Choose the intake operator's initials.**
-Cause: No initials were chosen or typed in **Intake operator**, or the typed initials are not 2 to 4 letters.
-Fix: Tap the intake operator's initials, or type them, then **Save card** again.
-
-**[BUG] The card is not saved and asks for the location or transport**
-Symptom: A message says **Choose the Family's location or transport.**
-Cause: Nothing was chosen under **Location or transport**.
-Fix: Tap East, West, Around corner, Bus, Walk or Other, then **Save card** again.
-
-**[BUG] The card is not saved and asks you to describe the location or transport**
-Symptom: A message says **Describe the Family's location or transport in Note for distribution**.
-Cause: **Other** was chosen under **Location or transport**, but the **Note for distribution** box is empty.
-Fix: Type where the Family is or how they came in the **Note for distribution** box, then **Save card** again.
-
-**[BUG] A red message shows instead of the New card form**
-Symptom: A red message says yesterday's shift is still open.
-Cause: Only one shift can be open at a time. Yesterday's had a Family still waiting, so it did not close overnight. Today's Families must not go into it, so the form is hidden.
-Fix: Ask distribution or staff to finish yesterday's cards and close it. **Open today's shift** then appears.
-
-**[BUG] The card says to type the number from the stack**
-Symptom: The top of the form says **Offline: type the number from the card stack below.** and **Save card** does not save until **Card #** is filled in.
-Cause: The station has lost its connection, so the server cannot give the card a number.
-Fix: Take the next card from the stack, type its number in **Card #**, then **Save card**. The card is sent when the connection returns.
-
-**[BUG] The card is saved, but there is no number yet**
-Symptom: The green line says **Saved, but no number yet**, and the card in the list shows **No number yet** and **waiting to send**.
-Cause: The connection dropped before the server's answer arrived. The card is kept on this device and sent again.
-Fix: Wait. Do not give the Family a card yet. The number appears in the list once the card reaches the server, and the card is highlighted. If it does not, tell staff.
-
-**[BUG] A card says its number is taken**
-Symptom: A card in the list shows **Card 14 is taken** with a **Get a new number** button.
-Cause: The card was entered while the station was offline with a number typed from the stack. Another front desk was given that number before the card was sent.
-Fix: Tap **Get a new number**. The Family's details are kept and the card gets the next number. Take back the Family's old card and give them the card with the new number.
-
-**[BUG] A card was not saved because its number is already in use**
-Symptom: A red message says the card was not saved because the number is already in use. The Family's details are back in the form.
-Cause: The number typed in **Card #** was already entered today. Door Dash and Helping Hands Families use numbers from the same card stack.
-Fix: Empty **Card #** and **Save card** again, so the server gives the next number. Offline, check the number on the Family's card and type the right one.
+The app records only the initials of the intake operator, never the name. Distribution sees them on the card after the word **Intake:**.
 
 ---
 
-## 3. Calling a Family back
+## 3. Call a Family back
 
 **[SPEC]**
-- When it is the Family's turn, tap **Call back** on their card, as you would call back to distribution on the radio.
-- The card goes to the distribution queue straight away.
-- Tapped it by mistake? Tap **Undo call back**.
+1. When it is the Family's turn, find their card in the list.
+2. Tap **Call back**. The card goes to the distribution queue immediately.
+3. If you tapped the wrong card, tap **Undo call back**.
 
 ![Cards called back](../images/front-desk-cards.png)
 
 **[SPEC]**
-- Something wrong on a card you have not called back yet? Tap **Correct details** on it. You can change the card number, the intake operator's initials, the Family size, the location or transport, Senior Box, Cheese and **Note for distribution**. Then tap **Save correction**.
-- Once you call a card back, **Correct details** goes from it, and distribution corrects it instead. Distribution can't change the card number or the initials. To fix either, tap **Undo call back**, correct the card, then call it back again. If distribution has already confirmed the card, ask them to tap **Undo confirm** first.
+Each card shows its status:
 
-**[SPEC]**
-Each card shows where it is:
-
-| Label | Meaning |
+| Status | Meaning |
 |---|---|
-| Waiting | Saved, not yet called back |
-| Called back | Called back to distribution, waiting for them to confirm |
-| Confirmed | Distribution has checked the card number and details and confirmed them |
-| Distributed | Food given out |
-| Left without food | The Family left before being served |
-| Deleted | Staff removed the card as a mistake. It stays in the list, struck out, with no buttons, and is not counted |
-
-**[NOTE]**
-A card marked **waiting to send** has no **Call back** button yet. It gets one once the connection returns and the card reaches the server.
+| Waiting | You saved the card. You did not call the Family back yet |
+| Called back | You called the Family back. Distribution did not confirm the card yet |
+| Confirmed | Distribution checked the card and is packing the food |
+| Distributed | The Family has their food |
+| Left without food | The Family left before distribution served them |
+| Deleted | An admin deleted the card because it was a mistake. The app does not count it |
 
 ---
 
-## 4. Changes from distribution
+## 4. Correct a card
 
 **[SPEC]**
-- If distribution corrects a card, for example the Family size, your list updates by itself.
-- If you and distribution change the same card at the same moment, a message asks you to check it. Look at the card again, then make your change.
-- Door Dash and Helping Hands Families are entered by distribution at the end of the shift. They are not shown in your list, but they count in the totals.
+Before you call the Family back:
+
+1. Tap **Correct details** on the card.
+2. Change the details. You can also change the card number and the initials.
+3. Tap **Save correction**.
+
+**[SPEC]**
+After you call the Family back, distribution corrects the card. Distribution cannot change the card number or the initials. To correct those:
+
+1. If the card is **Confirmed**, ask distribution to tap **Undo confirm**.
+2. Tap **Undo call back**.
+3. Tap **Correct details**, make the change, then tap **Save correction**.
+4. Tap **Call back** again.
+
+**[SPEC]**
+- If you entered a card by mistake, ask an admin to delete it.
+- If distribution corrects a card, your list changes too.
 
 ---
 
-## 5. Totals
+## 5. Work without a connection
 
 **[SPEC]**
-- Tap **Totals** at the top to see the shift totals at any time.
-- They update live. There is no page footer to add up.
+1. Take the next card from the stack.
+2. Type its number in **Card #**. This box appears when the station is offline.
+3. Enter the other details, then tap **Save card**.
+4. Give the Family that card.
+
+**[SPEC]**
+- The card shows **waiting to send** until the connection returns. You cannot call the Family back before then.
+- Read section 6 of **Getting started** for more about a lost connection.
+
+---
+
+## 6. See the totals
+
+**[SPEC]**
+- Tap **Totals** at the top. The totals change as stations save cards.
+- Door Dash and Helping Hands Families are in the totals. They are not in your list, because distribution enters them.
+
+---
+
+## 7. Fix a problem
+
+**[BUG] The app asks for the intake operator's initials**
+Symptom: A message says **Choose the intake operator's initials.**
+Cause: You chose no initials, or you typed initials that are not 2 to 4 letters.
+Fix: Tap or type the initials. Then tap **Save card** again.
+
+**[BUG] The app asks for the location or transport**
+Symptom: A message says **Choose the Family's location or transport.**
+Cause: You did not tap a location or transport.
+Fix: Tap one. Then tap **Save card** again.
+
+**[BUG] The app asks you to describe the location or transport**
+Symptom: A message says **Describe the Family's location or transport in Note for distribution**.
+Cause: You tapped **Other**, but the note is empty.
+Fix: Type where the Family is, or how they came. Then tap **Save card** again.
+
+**[BUG] The app asks for a number from the stack**
+Symptom: The form says **Offline: type the number from the card stack below.**
+Cause: The station is offline, so the server cannot give the card a number.
+Fix: Do the steps in section 5.
+
+**[BUG] The card is saved, but it has no number**
+Symptom: The green message says **Saved, but no number yet**.
+Cause: The connection stopped before the server answered. The device kept the card and will send it again.
+Fix: Wait. Do not give the Family a card yet. The number appears in the list when the card reaches the server. If it does not appear, tell an admin.
+
+**[BUG] A card says its number is taken**
+Symptom: A card in the list says **Card 14 is taken** and has a **Get a new number** button.
+Cause: You typed this number while the station was offline. Another station used the number first.
+Fix: Tap **Get a new number**. The app keeps the Family's details. Take back the old card and give the Family the card with the new number.
+
+**[BUG] The number is already in use**
+Symptom: A red message says the card was not saved because the number is already in use. The details return to the form.
+Cause: A card with that number is already in today's shift. Door Dash and Helping Hands cards use the same numbers.
+Fix: Clear **Card #** and tap **Save card** again. The server gives the next number.
+
+**[BUG] A message says to review a card**
+Symptom: A red message says a card **was changed at another station. Please review it.**
+Cause: You and another station changed the same card at the same time. The app kept the other change, not yours.
+Fix: Look at the card. If it still needs your change, make the change again.
+
+**[BUG] A red message appears in place of the form**
+Symptom: The message says that the shift of an earlier day is still open.
+Cause: That shift has a Family still waiting, or an admin reopened it. Today's Families must not go into it.
+Fix: Ask distribution to finish and close that shift. Then tap **Open today's shift**.

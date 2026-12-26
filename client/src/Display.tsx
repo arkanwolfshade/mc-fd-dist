@@ -33,7 +33,7 @@ function clockTime(time: number): string {
   return new Date(time).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }
 
-// The front desk's note on one line. What does not fit is read on the tablet.
+// The front desk's note on one line. What does not fit is read on the distribution device.
 function Note(props: { text: string }) {
   const line = useRef<HTMLSpanElement>(null);
   const text = useRef<HTMLSpanElement>(null);
@@ -55,7 +55,7 @@ function Note(props: { text: string }) {
       <span class="wall-note-text" ref={text}>
         {props.text}
       </span>
-      {cut && <span class="wall-see">See tablet</span>}
+      {cut && <span class="wall-see">See device</span>}
     </span>
   );
 }
@@ -321,7 +321,7 @@ export function Display(props: { onSignedOut: () => void; onClose?: () => void }
       {screen === "offline" && (
         <div class="wall-notice offline" role="alert">
           <p class="wall-notice-title">Not connected</p>
-          <p>The queue is hidden until the connection returns. Check the tablets.</p>
+          <p>The queue is hidden until the connection returns. Check the devices.</p>
           <p>Last updated {clockTime(lastHeard)}</p>
         </div>
       )}

@@ -40,6 +40,8 @@ function ticket(page: Page, number: number) {
 }
 
 async function shot(target: Page | Locator, name: string): Promise<void> {
+  // A whole screen is shown from its top, where the messages are, not where the last tap left it.
+  if ("goto" in target) await target.evaluate(() => window.scrollTo(0, 0));
   await target.screenshot({ path: `${OUTPUT}/${name}.png`, animations: "disabled" });
   console.log(`wrote ${name}.png`);
 }
@@ -134,6 +136,11 @@ async function run(browser: Browser, url: string, password: string): Promise<voi
   await queue(2).getByRole("button", { name: "Save correction" }).click();
   // A Family of 5 has one cart.
   await queue(1).getByRole("button", { name: "Confirm card 1" }).click();
+  const wall = await station(browser, url);
+  await signIn(wall, "wall", password);
+  await expect(wall.getByRole("heading", { name: "Confirmed (1)" })).toBeVisible();
+  await expect(wall.getByRole("heading", { name: "Called back (1)" })).toBeVisible();
+  await shot(wall, "wall-display");
   await queue(1).getByLabel("Cart 1 (lb)").fill("20.5");
   await shot(queue(1), "distribution-weights");
   await queue(1).getByRole("button", { name: "Mark distributed" }).click();
@@ -158,18 +165,16 @@ async function run(browser: Browser, url: string, password: string): Promise<voi
   const partners = dist.locator("section", { hasText: "End of shift" });
   await partners.locator("summary").click();
   await partners.getByRole("button", { name: "Door Dash", exact: true }).click();
-  await partners.getByLabel("Card #").fill("40");
   await partners.getByLabel("# in Family").fill("4");
   await partners.getByLabel("Cart 1 (lb)").fill("40");
   await partners.getByRole("button", { name: "Add partner Family" }).click();
   await expect(
     partners
       .locator("li")
-      .filter({ has: ticket(dist, 40) })
+      .filter({ has: ticket(dist, 4) })
       .filter({ hasText: "40 lb" }),
   ).toBeVisible();
   await partners.getByRole("button", { name: "Helping Hands", exact: true }).click();
-  await partners.getByLabel("Card #").fill("41");
   await partners.getByLabel("# in Family").fill("6");
   await partners.getByLabel("Cart 1 (lb)").fill("25");
   await shot(partners, "distribution-last-cards");
@@ -188,6 +193,16 @@ async function run(browser: Browser, url: string, password: string): Promise<voi
   await shot(fd, "front-desk-offline");
   await fd.context().setOffline(false);
   await expect(fd.getByText("waiting to send")).toHaveCount(0, { timeout: 15000 });
+
+  // An admin deletes a card, up to the question.
+  const admin = await station(browser, url);
+  await signIn(admin, "pat", password);
+  const adminCards = admin.locator("section.panel", { hasText: "Cards (" });
+  const mistake = adminCards.locator("li").filter({ has: ticket(admin, 3) });
+  await mistake.getByRole("button", { name: "Delete" }).click();
+  await expect(mistake.getByRole("button", { name: "Yes, delete" })).toBeVisible();
+  await shot(mistake, "admin-delete-card");
+  await mistake.getByRole("button", { name: "Cancel" }).click();
 
   // Totals and closing.
   await dist.getByRole("button", { name: "Totals", exact: true }).click();
@@ -208,8 +223,10 @@ async function run(browser: Browser, url: string, password: string): Promise<voi
   await shot(fd, "shift-closed");
 
   // Admin.
-  const admin = await station(browser, url);
-  await signIn(admin, "pat", password);
+  await admin.getByRole("button", { name: "Reopen shift" }).click();
+  await expect(admin.getByRole("button", { name: "Yes, reopen the shift" })).toBeVisible();
+  await shot(admin, "admin-reopen");
+  await admin.getByRole("button", { name: "Cancel" }).click();
   await admin.getByRole("button", { name: "Admin", exact: true }).click();
   const reports = admin.locator("section.panel", { hasText: "Shifts and reports" });
   await reports.getByRole("button", { name: "Show totals" }).click();
@@ -229,6 +246,7 @@ const password = randomBytes(18).toString("base64url");
 await createAccount(db, { username: "front-desk", password, role: "front_desk" });
 await createAccount(db, { username: "distribution", password, role: "distribution" });
 await createAccount(db, { username: "pat", password, role: "admin" });
+await createAccount(db, { username: "wall", password, role: "display" });
 const app = await buildApp({
   db,
   cookieSecure: false,

@@ -57,3 +57,7 @@ An admin has a **Wall** button beside the other screens, which opens this screen
 
 - **A new tab, not a panel in the page:** the screen's sizes follow the window's height, so a panel would need them reworked, at some risk to the real wall. A frame would also mean allowing the app to be framed, which its security headers forbid.
 - **Not tried:** how an installed app on a real tablet opens the tab.
+
+## Amendment, 2026-12-26
+
+A note that is cut is now marked **See device**, not **See tablet**, and the notice shown without a connection says "Check the devices." The food bank can change what kind of device a station uses at any time.

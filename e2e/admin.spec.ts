@@ -141,9 +141,9 @@ test("each Admin panel has a help popout", async ({ signIn }) => {
   const admin = await signIn("pat");
   await admin.getByRole("button", { name: "Admin", exact: true }).click();
   for (const [title, words] of [
-    ["Reports and past shifts", "The shifts of this month so far"],
-    ["Sign-ins for staff and stations", "You cannot turn off or remove yourself"],
-    ["The record of changes", "which station or admin made them"],
+    ["Reports and past shifts", "It lists this month's shifts"],
+    ["Sign-ins for staff and stations", "You cannot turn off or remove your own account"],
+    ["The record of changes", "the username that made the change"],
   ] as const) {
     await admin.getByRole("button", { name: `Help: ${title}`, exact: true }).click();
     const card = admin.getByRole("dialog", { name: title });
