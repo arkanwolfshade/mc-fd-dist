@@ -70,3 +70,38 @@ test("yesterday's shift still open is finished before today's opens", async ({
   await expect(frontDesk.getByRole("heading", { name: "New card" })).toBeVisible();
   await expect(frontDesk.locator(".shift-banner")).toHaveCount(0);
 });
+
+// Reopening an earlier shift used to leave the stations on today's closed one. See #201.
+test("an admin corrects an earlier shift after today's has opened and closed", async ({
+  signIn,
+  serverUrl,
+}) => {
+  const distribution = await signIn("distribution");
+  const admin = await signIn("pat");
+  const post = async (path: string, data?: object) => {
+    const response = await admin.request.post(`${serverUrl}api/${path}`, { data });
+    expect(response.ok()).toBe(true);
+    return response.json();
+  };
+  const earlier = await post("shifts", { date: isoDay(1) });
+  await post(`shifts/${earlier.id}/returned-batches`, {
+    clientId: crypto.randomUUID(),
+    weight: 12,
+  });
+  await post(`shifts/${earlier.id}/close`);
+  const today = await post("shifts", { date: isoDay(0) });
+  await post(`shifts/${today.id}/close`);
+  await expect(distribution.getByText("This shift is closed")).toBeVisible();
+
+  // The station moves to the earlier shift by itself, and its entries can be corrected.
+  await post(`admin/shifts/${earlier.id}/reopen`);
+  await expect(distribution.locator(".shift-banner")).toContainText("shift is still open");
+  await distribution.getByRole("button", { name: "Remove" }).click();
+  await expect(distribution.getByRole("button", { name: "Remove" })).toHaveCount(0);
+
+  // Once it closes, the station goes back to today's shift, which is still closed.
+  await distribution.getByRole("button", { name: "Close shift" }).click();
+  await distribution.getByRole("button", { name: "Yes, close the shift" }).click();
+  await expect(distribution.getByText("This shift is closed")).toBeVisible();
+  await expect(distribution.getByRole("button", { name: "Open today's shift" })).toHaveCount(0);
+});

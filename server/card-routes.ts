@@ -383,12 +383,13 @@ export function registerCardRoutes(app: FastifyInstance, context: CardRouteConte
       schema: { querystring: DATE_OBJECT },
     },
     async (request, reply) => {
-      // With no shift for the day, an earlier one still open is answered instead, so the stations
-      // can finish it before the day's shift opens. See ADR 0040.
-      const earlier = findOpenShift(db);
+      // Unless the day's own shift is open, an earlier one that is open is answered instead: one
+      // left open is finished before the day's opens, and one an admin reopened is corrected.
+      // See ADR 0040.
+      const requested = findShiftByDate(db, request.query.date);
+      const open = findOpenShift(db);
       const shift =
-        findShiftByDate(db, request.query.date) ??
-        (earlier && earlier.date < request.query.date ? earlier : null);
+        requested?.status !== "open" && open && open.date < request.query.date ? open : requested;
       if (!shift) {
         return reply.code(404).send({ error: "No shift for that date" });
       }

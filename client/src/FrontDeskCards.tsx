@@ -43,7 +43,7 @@ export function FrontDeskCards(props: {
   return (
     <section class="panel">
       <h2>Cards ({count})</h2>
-      <ul class="cards">
+      <ul class="cards desk-cards">
         {pendingCards.map((card) => (
           <PendingRow key={card.id} card={card} onRetake={numbering.onRetake} />
         ))}

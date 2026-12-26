@@ -167,6 +167,25 @@ describe("useShiftSync", () => {
     expect(hook.current.shift?.cards.map((each) => each.number)).toEqual([3, 4]);
   });
 
+  // An admin may have reopened an earlier shift, which this station must now show. See #201.
+  it("asks the server which shift to show when one opens or closes", async () => {
+    const { hook, handlers } = await station();
+    calls = [];
+    const earlier = { ...shiftOn("2026-12-19"), id: 2 };
+    request.mockImplementationOnce((method, url) => {
+      calls.push(`${method} ${url}`);
+      return Promise.resolve(earlier);
+    });
+
+    await act(() =>
+      handlers.onMessage({ type: "shift", shift: { id: 2, date: "2026-12-19", status: "open" } }),
+    );
+    await settle();
+
+    expect(calls).toEqual(["GET /api/shifts?date=2026-12-20"]);
+    expect(hook.current.shift?.date).toBe("2026-12-19");
+  });
+
   it("shows the connection lost when the live socket closes, and signs out if the session ended", async () => {
     const { hook, handlers, onSignedOut } = await station();
     request.mockRejectedValueOnce(new ApiError(401, { error: "Signed out" }));
