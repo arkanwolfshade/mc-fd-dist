@@ -21,6 +21,10 @@ engines:
       - "e2e/**"
       - "**/*.test.ts"
       - "server/test-support.ts"
+      # It writes the XML inside a Word file from this repository's own guides, and never a web
+      # page, but the rules for HTML in template strings fire on every line of it. CodeQL still
+      # checks it.
+      - "tools/handbooks.ts"
   lizard:
     # Size and complexity are worth watching in the server and the client. Not in the browser
     # tests and walkthrough scripts, which are long by nature, or in a one-off icon generator.
