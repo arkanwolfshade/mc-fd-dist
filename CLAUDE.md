@@ -38,7 +38,7 @@ distribution) with one live record shared by both stations. Not yet in use; chan
 `main` through pull requests, squash-merged (see Architecture Decision Record (ADR) 0028 in `docs/adr/`),
 with Conventional Commit titles, one logical change each.
 
-## Checks
+## Commands and checks
 
 Before committing, run `npm run format:check`, `npm run lint`, `npm run typecheck` and
 `npm run test:coverage`; add `npm run test:e2e` when a screen changes and `npm run docs:check`
