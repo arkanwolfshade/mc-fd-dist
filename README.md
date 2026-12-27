@@ -11,7 +11,7 @@ Distribution tracker for a food bank. It replaces the printed front-desk and dis
 
 ## Documentation
 
-For volunteers and staff, in the app's Help tab and as printable PDFs (`npm run docs:pdf`):
+For volunteers and staff, in the app's Help tab and as printable PDFs (`npm run docs:pdf`), or as one handbook per station (`npm run docs:handbooks`):
 
 - [Getting started](docs/guides/en/getting-started.md)
 - [Front desk guide](docs/guides/en/front-desk.md) and [quick card](docs/guides/en/front-desk-card.md)
