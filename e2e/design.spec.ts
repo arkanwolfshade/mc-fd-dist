@@ -264,3 +264,23 @@ test("on a wide screen distribution's queue gets the wide column", async ({ sign
   expect(finish?.x).toBe(done?.x);
   expect(done?.x ?? 0).toBeGreaterThan(queue?.x ?? 0);
 });
+
+// The browser shows them only under the pointer, so nobody knew they were there. See issue #215.
+test("a number field shows its arrows before the pointer reaches it", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  test.skip(
+    await frontDesk.evaluate(() => matchMedia("(pointer: coarse)").matches),
+    "A touch screen has a number pad instead of arrows",
+  );
+  await openShift(frontDesk);
+  const size = frontDesk.getByLabel("# in Family");
+  const box = (await size.boundingBox())!;
+  const slice = (x: number) =>
+    frontDesk.screenshot({ clip: { x, y: box.y + 8, width: 24, height: box.height - 16 } });
+
+  // An empty field is blank in the middle, so its end differs only if the arrows are drawn.
+  expect(await slice(box.x + box.width - 30)).not.toEqual(await slice(box.x + box.width / 2));
+
+  await frontDesk.mouse.click(box.x + box.width - 18, box.y + box.height * 0.35);
+  await expect(size).toHaveValue("1");
+});

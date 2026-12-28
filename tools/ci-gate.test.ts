@@ -17,7 +17,12 @@ interface Job {
     matrix?: { include?: { group: string; projects: string }[] };
   };
   container?: string | { image: string; options?: string };
-  steps?: { run?: string; env?: Record<string, string> }[];
+  steps?: {
+    uses?: string;
+    with?: Record<string, unknown>;
+    run?: string;
+    env?: Record<string, string>;
+  }[];
 }
 
 const workflow = parse(readFileSync(".github/workflows/ci.yml", "utf8")) as {
@@ -95,6 +100,29 @@ describe("the CI gate", () => {
     for (const context of requiredJobs) {
       expect(needsOf(publish)).toContain(context);
     }
+  });
+});
+
+// StepSecurity's Harden-Runner records what a job connects to, from the first step on. It can't
+// run in a job that is itself a container, and publish holds write access. See ADR 0058.
+describe("the watch on outgoing connections", () => {
+  const codeql = parse(readFileSync(".github/workflows/codeql.yml", "utf8")) as typeof workflow;
+  const watched = [...jobs, ...Object.entries(codeql.jobs)].filter(
+    ([id, job]) =>
+      id !== "publish" &&
+      !job.container &&
+      job.steps?.some((step) => step.uses?.startsWith("actions/checkout@")),
+  );
+
+  it("covers the jobs that run other people's code on a pull request", () => {
+    expect(watched.map(([id]) => id)).toEqual(["quality", "container", "secrets", "analyze"]);
+  });
+
+  it.each(watched)("starts %s, and only watches", (_id, job) => {
+    const first = job.steps?.[0];
+    expect(first?.uses).toMatch(/^step-security\/harden-runner@[0-9a-f]{40}$/);
+    // The action's own default is "block", which would refuse every address not on a list.
+    expect(first?.with?.["egress-policy"]).toBe("audit");
   });
 });
 

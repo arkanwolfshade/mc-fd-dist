@@ -2,9 +2,10 @@ import cookie from "@fastify/cookie";
 import rateLimit, { normalizeIP } from "@fastify/rate-limit";
 import fastifyStatic from "@fastify/static";
 import websocket from "@fastify/websocket";
+import type { WebSocket } from "@fastify/websocket";
 import type { Database } from "better-sqlite3";
 import Fastify from "fastify";
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { ROLES, WORKING_ROLES } from "./accounts.js";
 import type { Account, Connection, Role } from "./accounts.js";
 import { registerAdminRoutes } from "./admin-routes.js";
@@ -29,7 +30,8 @@ export interface AppOptions {
   // attempts. Set it only when a proxy you control, such as the Cloudflare Tunnel, always writes
   // it: on a server reachable directly, a client could write it and dodge the limit.
   clientIpHeader?: string;
-  logger?: boolean;
+  // A test gives a stream of its own, to read what is logged.
+  logger?: boolean | { stream: { write(line: string): void } };
   now?: () => number;
   clientDir?: string;
   autoCloseTimeZone?: string;
@@ -92,6 +94,25 @@ function clientAddress(header: string | undefined) {
   };
 }
 
+// The limits themselves are in CARD_DETAIL_PROPERTIES (card-routes.ts).
+const LIMITS: Record<string, string> = {
+  "/familySize": "# in Family must be a whole number from 1 to 100",
+  "/number": "Card # must be a whole number from 1 to 9999",
+};
+
+// Fastify answers a value outside a route's schema with "Bad Request", and the stations show a
+// refusal to the volunteer word for word.
+function explainRefusedValues(app: FastifyInstance): void {
+  app.setErrorHandler((error: FastifyError, request, reply) => {
+    if (!error.validation) return reply.send(error);
+    request.log.info({ err: error }, error.message);
+    const field = error.validation[0]?.instancePath ?? "";
+    return reply
+      .code(400)
+      .send({ error: LIMITS[field] ?? "Check what you entered, then try again" });
+  });
+}
+
 // For uptime monitoring and the container health check, so it needs no sign-in.
 function registerHealthRoute(app: FastifyInstance, db: Database, build: AppOptions["build"]): void {
   app.get("/api/health", async (_request, reply) => {
@@ -115,6 +136,21 @@ function keepConnectionsAlive(app: FastifyInstance): void {
   app.addHook("onClose", async () => clearInterval(timer));
 }
 
+// A device that fell behind can then be checked against its connection. The opening is logged as a
+// request, but nothing else says that a live connection ended.
+function logClose(
+  socket: WebSocket,
+  request: FastifyRequest,
+  who: { username: string; wall: boolean },
+  now: () => number,
+): void {
+  const openedAt = now();
+  socket.on("close", (code) => {
+    const seconds = Math.round((now() - openedAt) / 1000);
+    request.log.info({ ...who, code, seconds }, "live connection closed");
+  });
+}
+
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const { db, cookieSecure, clientIpHeader, now = Date.now } = options;
   const app = Fastify({
@@ -123,6 +159,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   });
 
   registerSecurityHeaders(app, cookieSecure);
+  explainRefusedValues(app);
 
   await app.register(cookie);
   await app.register(rateLimit, { global: false, keyGenerator: clientAddress(clientIpHeader) });
@@ -179,7 +216,9 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     (socket, request) => {
       const { username, role } = currentAccount(request) as Account;
       const token = request.cookies[SESSION_COOKIE] as string;
-      listeners.set(socket, { username, token, wall: hearsAsWall(role, request.url) });
+      const wall = hearsAsWall(role, request.url);
+      listeners.set(socket, { username, token, wall });
+      logClose(socket, request, { username, wall }, now);
     },
   );
 

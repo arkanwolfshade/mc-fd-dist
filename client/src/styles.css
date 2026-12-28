@@ -165,6 +165,17 @@ input {
   background: var(--surface);
 }
 
+/* The browser's own arrows, which it shows small and only under the pointer. A touch screen has a
+   number pad instead. */
+input[type="number"] {
+  padding-right: 4px;
+}
+
+input[type="number"]::-webkit-inner-spin-button {
+  opacity: 1;
+  zoom: 1.6;
+}
+
 label {
   display: block;
   flex: 1;
@@ -655,6 +666,11 @@ a.button {
 span.info-from {
   color: var(--muted);
   font-size: var(--text-body);
+}
+
+/* Under the details in the front desk's list, so it matches them. */
+.who > span.info-from {
+  font-size: var(--text-small);
 }
 
 /* Help popouts (ADR 0038): the ? right after a field's name or a panel's heading, and the

@@ -35,6 +35,7 @@ test("a card moves between stations live, with no reload", async ({ signIn }) =>
   await expect(card).toContainText("Senior Box");
   await expect(card).toContainText("2 TEFAP bags");
   await expect(card).toContainText("Intake: AB");
+  await expect(cardRow(frontDesk, 1)).toContainText("Intake: AB");
 
   await card.getByRole("button", { name: "Confirm" }).click();
   await fillCarts(card, ["12.5", "8"]);
