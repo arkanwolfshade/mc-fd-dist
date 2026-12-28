@@ -4,6 +4,7 @@ import {
   CorrectDetails,
   DeleteCardButton,
   Family,
+  InfoFrom,
   PendingNumber,
   StatusLabel,
   TakenCard,
@@ -84,7 +85,9 @@ function CardRow(props: RowProps) {
   return (
     <li class={cardRowClass(card, props.justSaved)}>
       <Ticket number={card.number} />
-      <Family card={card} />
+      <Family card={card}>
+        <InfoFrom initials={card.intakeInitials} />
+      </Family>
       <StatusLabel status={card.status} />
       <RowActions {...props} />
       {props.correcting && card.status === "entered" && (
