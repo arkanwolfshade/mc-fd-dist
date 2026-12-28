@@ -1,5 +1,5 @@
 import { useRef, useState } from "preact/hooks";
-import { cartCount, getsExtras, waitingCardsRule } from "../../server/rules.js";
+import { cartsShown, getsExtras, waitingCardsRule } from "../../server/rules.js";
 import { CartFields, PartnerCards, ReturnedBatches } from "./Batches.js";
 import {
   CorrectDetails,
@@ -76,18 +76,7 @@ export function Distribution(props: {
           )}
           <ul class="cards">
             {[...done].reverse().map((card) => (
-              <li class="card-row" key={card.id}>
-                <Ticket number={card.number} />
-                <span class="who">
-                  <strong class="family">{familyLabel(card)}</strong>
-                  <span class="details">{distributedDetails(card)}</span>
-                </span>
-                <span class="row-actions">
-                  <button onClick={() => onUpdate(card, { status: "confirmed" })}>
-                    Undo<ScreenReaderText> distributed, card {card.number}</ScreenReaderText>
-                  </button>
-                </span>
-              </li>
+              <DistributedRow key={card.id} card={card} onUpdate={onUpdate} />
             ))}
             {left.map((card) => (
               <li class="card-row" key={card.id}>
@@ -162,6 +151,37 @@ export function Distribution(props: {
   );
 }
 
+function DistributedRow(props: { card: Card; onUpdate: UpdateCard }) {
+  const { card, onUpdate } = props;
+  const [correcting, setCorrecting] = useState(false);
+  return (
+    <li class="card-row">
+      <Ticket number={card.number} />
+      <span class="who">
+        <strong class="family">{familyLabel(card)}</strong>
+        <span class="details">{distributedDetails(card)}</span>
+      </span>
+      <span class="row-actions">
+        <button aria-expanded={correcting} onClick={() => setCorrecting(!correcting)}>
+          Correct details<ScreenReaderText>, card {card.number}</ScreenReaderText>
+        </button>
+        <button onClick={() => onUpdate(card, { status: "confirmed" })}>
+          Undo<ScreenReaderText> distributed, card {card.number}</ScreenReaderText>
+        </button>
+      </span>
+      {/* Back to confirmed in the same save: after a separate Undo, another station could distribute
+          the card again before the correction was saved. */}
+      {correcting && (
+        <CorrectDetails
+          card={card}
+          onUpdate={(current, changes) => onUpdate(current, { ...changes, status: "confirmed" })}
+          onDone={() => setCorrecting(false)}
+        />
+      )}
+    </li>
+  );
+}
+
 // The cards that keep the shift from closing, each with the ways to resolve it.
 function WaitingCards(props: {
   cards: Card[];
@@ -196,12 +216,12 @@ function WaitingCards(props: {
 
 function QueueCard(props: { card: Card; onUpdate: UpdateCard }) {
   const { card, onUpdate } = props;
-  // Always three, as stored; only the carts this Family gets are shown. See ADR 0023.
+  // Always three, as stored; only this Family's carts are shown. See ADR 0023 and 0045.
   const [loads, setLoads] = useState(card.loads.map((load) => (load === null ? "" : String(load))));
   const [correcting, setCorrecting] = useState(false);
   // A cart without a weight stops the Family being distributed. See ADR 0039.
   const [stop, setStop] = useState<string | null>(null);
-  const carts = cartCount(card);
+  const carts = cartsShown(card);
 
   function markDistributed() {
     const check = checkBeforeDistribution(card, parseLoads(loads));

@@ -102,7 +102,20 @@ export function cartCount(card: { familySize: number }): number {
   return 3;
 }
 
-// True when no weight is recorded for a cart the Family does not get.
+// The carts a card shows weights for: those its size gives, and any further one already weighed. A
+// weight records what left the building, so correcting the size never hides or drops one. See the
+// amendment to ADR 0045.
+export function cartsShown(card: {
+  familySize: number;
+  loads: readonly (number | null)[];
+}): number {
+  return Math.max(
+    cartCount(card),
+    ...card.loads.map((load, index) => (load === null ? 0 : index + 1)),
+  );
+}
+
+// True when no weight is recorded for a cart past the first `carts`.
 export function fitsCarts(loads: readonly (number | null)[], carts: number): boolean {
   return loads.slice(carts).every((load) => load === null);
 }

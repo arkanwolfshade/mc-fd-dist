@@ -5,6 +5,7 @@ import {
   breaksDoorDashRule,
   canChangeStatus,
   cartCount,
+  cartsShown,
   getsExtras,
   isLateCallBack,
   isPartnerMethod,
@@ -63,6 +64,17 @@ describe("cartCount", () => {
   it("ignores TEFAP bags set by hand", () => {
     const card = { familySize: 2, tefapBags: 3 };
     expect(cartCount(card)).toBe(1);
+  });
+});
+
+describe("cartsShown", () => {
+  it.each([
+    ["the carts of its size when nothing is weighed", 8, [null, null, null], 2],
+    ["the carts of its size when only some are weighed", 12, [68, null, null], 3],
+    ["a cart weighed before the Family was corrected to fewer", 3, [68, 94, null], 2],
+    ["every cart up to the last one weighed", 3, [68, null, 50], 3],
+  ])("gives %s", (_what, familySize, loads, carts) => {
+    expect(cartsShown({ familySize, loads })).toBe(carts);
   });
 });
 
