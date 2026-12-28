@@ -98,6 +98,7 @@ Choose the download that you need:
 | Daily recap | One row for each day, in the layout of the Daily Numbers Recap sheet |
 | Shift totals | One row for each shift. The last column, `cards_deleted`, counts the deleted cards |
 | Cards | One row for each card |
+| Activity | One row for each change that someone made, with its date, time, username, code and details. Read section 7 for the codes |
 
 **[SPEC]**
 How to read the daily recap:
@@ -179,7 +180,9 @@ To delete a card that is a mistake, such as a duplicate:
 ## 7. Read Recent activity
 
 **[SPEC]**
-**Recent activity** shows the newest 200 changes. Each line has four parts: <!-- help:activity -->
+**Recent activity** shows the newest 200 changes. To get every change of a day, go to **Shifts and reports**, choose that day in **From** and **To**, then tap **Download activity**. <!-- help:activity -->
+
+Each line has four parts: <!-- help:activity -->
 
 - the date and time <!-- help:activity -->
 - the username that made the change. `automatic` means that the app closed the shift overnight <!-- help:activity -->

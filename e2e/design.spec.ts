@@ -224,7 +224,10 @@ test("an admin's list of shifts names each day in words, with its status apart",
   const admin = await signIn("pat");
   await openShift(frontDesk);
   await admin.getByRole("button", { name: "Admin", exact: true }).click();
-  const row = admin.locator("section.panel", { hasText: "Shifts and reports" }).locator("li");
+  const row = admin
+    .locator("section.panel")
+    .filter({ has: admin.getByRole("heading", { name: "Shifts and reports" }) })
+    .locator("li");
   await expect(row.locator(".who strong")).toHaveText(`${today()}, ${new Date().getFullYear()}`);
   await expect(row.locator(".who .details")).toHaveText("0 families · 0 lb net");
   await expect(row.locator(".status")).toHaveText("Open");

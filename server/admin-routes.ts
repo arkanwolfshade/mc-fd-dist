@@ -11,7 +11,7 @@ import {
   withDevices,
 } from "./accounts.js";
 import type { Account, Connection, Role } from "./accounts.js";
-import { listAudit } from "./audit.js";
+import { activityCsv, listAudit } from "./audit.js";
 import { listReturnedBatches } from "./batches.js";
 import { ID_PARAMS } from "./card-routes.js";
 import type { CardRouteContext } from "./card-routes.js";
@@ -41,6 +41,35 @@ type RangeQuery = { Querystring: { from: string; to: string } };
 
 export interface AdminRouteContext extends CardRouteContext {
   connections: () => Connection[];
+  timeZone: string | undefined;
+}
+
+// Every report checks its range, so that a reversed one is refused rather than answered empty.
+async function refuseReversedRange(request: FastifyRequest<RangeQuery>, reply: FastifyReply) {
+  if (request.query.from > request.query.to) {
+    return reply.code(400).send({ error: "The start date must not be after the end date" });
+  }
+  return undefined;
+}
+
+// The newest changes for the Admin screen, and every change of a range of days as a file.
+function registerActivityRoutes(app: FastifyInstance, context: AdminRouteContext): void {
+  const { db, requireRole, timeZone } = context;
+  const adminOnly = requireRole("admin");
+
+  app.get("/api/admin/audit", { preHandler: adminOnly }, async () => listAudit(db, AUDIT_LIMIT));
+
+  app.get<RangeQuery>(
+    "/api/admin/reports/activity.csv",
+    { preHandler: [adminOnly, refuseReversedRange], schema: { querystring: RANGE_QUERY } },
+    async (request, reply) => {
+      const { from, to } = request.query;
+      return reply
+        .type("text/csv; charset=utf-8")
+        .header("content-disposition", `attachment; filename="activity-${from}-to-${to}.csv"`)
+        .send(activityCsv(db, from, to, timeZone));
+    },
+  );
 }
 
 export function registerAdminRoutes(app: FastifyInstance, context: AdminRouteContext): void {
@@ -97,17 +126,8 @@ export function registerAdminRoutes(app: FastifyInstance, context: AdminRouteCon
     },
   );
 
-  // Every report checks its range, so that a reversed one is refused rather than answered empty.
   const rangeRoute = {
-    preHandler: [
-      adminOnly,
-      async (request: FastifyRequest<RangeQuery>, reply: FastifyReply) => {
-        if (request.query.from > request.query.to) {
-          return reply.code(400).send({ error: "The start date must not be after the end date" });
-        }
-        return undefined;
-      },
-    ],
+    preHandler: [adminOnly, refuseReversedRange],
     schema: { querystring: RANGE_QUERY },
   };
 
@@ -351,5 +371,5 @@ export function registerAdminRoutes(app: FastifyInstance, context: AdminRouteCon
     },
   );
 
-  app.get("/api/admin/audit", { preHandler: adminOnly }, async () => listAudit(db, AUDIT_LIMIT));
+  registerActivityRoutes(app, context);
 }

@@ -228,13 +228,13 @@ async function run(browser: Browser, url: string, password: string): Promise<voi
   await shot(admin, "admin-reopen");
   await admin.getByRole("button", { name: "Cancel" }).click();
   await admin.getByRole("button", { name: "Admin", exact: true }).click();
-  const reports = admin.locator("section.panel", { hasText: "Shifts and reports" });
-  await reports.getByRole("button", { name: "Show totals" }).click();
-  await expect(reports.getByText("All shifts in range")).toBeVisible();
-  await shot(reports, "admin-reports");
   // Picked by heading, because a panel's hidden help text can name another panel.
   const panel = (name: string) =>
     admin.locator("section.panel").filter({ has: admin.getByRole("heading", { name }) });
+  const reports = panel("Shifts and reports");
+  await reports.getByRole("button", { name: "Show totals" }).click();
+  await expect(reports.getByText("All shifts in range")).toBeVisible();
+  await shot(reports, "admin-reports");
   await shot(panel("Accounts"), "admin-accounts");
   await shot(panel("Recent activity"), "admin-activity");
 }
