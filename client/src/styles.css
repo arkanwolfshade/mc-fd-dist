@@ -651,6 +651,11 @@ span.info-from {
   font-size: var(--text-body);
 }
 
+/* Under the details in the front desk's list, so it matches them. */
+.who > span.info-from {
+  font-size: var(--text-small);
+}
+
 /* Help popouts (ADR 0038): the ? right after a field's name or a panel's heading, and the
    card it opens. */
 .panel-head {

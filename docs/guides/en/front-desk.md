@@ -1,5 +1,5 @@
 # Front desk guide
-**Version 2.0.0** · Food bank shift tracker · 2026-12-26 · For front desk volunteers
+**Version 2.1.0** · Food bank shift tracker · 2026-12-28 · For front desk volunteers
 
 ---
 
@@ -56,7 +56,7 @@ The app calculates the TEFAP bags from the size of the Family:
 | 9 or more | 3 |
 
 **[NOTE]**
-The app records only the initials of the intake operator, never the name. Distribution sees them on the card after the word **Intake:**.
+The app records only the initials of the intake operator, never the name. The front desk and distribution see them on the card after the word **Intake:**.
 
 ---
 
