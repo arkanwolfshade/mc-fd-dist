@@ -1,5 +1,5 @@
 # Admin guide
-**Version 2.0.0** · Food bank shift tracker · 2026-12-26 · For food bank staff
+**Version 2.1.0** · Food bank shift tracker · 2026-12-28 · For food bank staff
 
 ---
 
@@ -157,7 +157,7 @@ The shift must be open. If it is closed, do section 5 first. Then find the card'
 
 - **Waiting**: on **Front desk**, tap **Correct details**. You can also change the card number and the initials.
 - **Called back** or **Confirmed**: on **Distribution**, tap **Correct details**.
-- **Distributed**: on **Distribution**, tap **Undo**. Correct the details or the weights, then tap **Mark distributed** again.
+- **Distributed**: on **Distribution**, tap **Correct details**, or **Undo** if only a weight is wrong. The card goes back to **Confirmed**. Check the weights, then tap **Mark distributed** again.
 - **Left without food**: on **Distribution**, tap **Undo**. The card returns to **Waiting**.
 - **Door Dash or Helping Hands**: delete the card and enter the Family again.
 

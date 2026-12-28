@@ -3,6 +3,7 @@ import {
   addPartnerFamily,
   callBack,
   cardRow,
+  distribute,
   expect,
   openPartnerPanel,
   openShift,
@@ -72,6 +73,60 @@ test("distribution corrects the front desk's note, but not the number or initial
   await expect(card.locator(".note-from-desk")).toHaveText(
     "Note from the front desk: Walker, not a wheelchair",
   );
+});
+
+// One save, so that no other station can mark the card distributed again between an Undo and the
+// correction. See issue #214.
+test("a distributed card is corrected in one step, and goes back to Confirmed", async ({
+  signIn,
+}) => {
+  const frontDesk = await signIn("front-desk");
+  const distribution = await signIn("distribution");
+  const admin = await signIn("pat");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 1, method: "West" });
+  await callBack(frontDesk);
+  await distribute(distribution, 1, { carts: [78] });
+
+  await admin.getByRole("button", { name: "Distribution", exact: true }).click();
+  const row = cardRow(admin, 1);
+  await row.getByRole("button", { name: "Correct details" }).click();
+  await row.getByLabel("# in Family").fill("5");
+  // Until the correction is saved, the card stays distributed at the other station.
+  await expect(distribution.getByRole("heading", { name: "Queue (0)" })).toBeVisible();
+  await row.getByRole("button", { name: "Save correction" }).click();
+
+  for (const station of [admin, distribution]) {
+    const card = queueCard(station, 1);
+    await expect(card.locator(".status")).toHaveText("Confirmed");
+    await expect(card).toContainText("Family of 5");
+    await expect(card).toContainText("2 TEFAP bags");
+    await expect(card.getByLabel("Cart 1 (lb)")).toHaveValue("78");
+  }
+});
+
+// A weight records what left the building, so correcting the size never changes it. See the
+// amendment to ADR 0045.
+test("a distributed Family corrected to fewer carts keeps every weight", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  const distribution = await signIn("distribution");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 8, method: "West" });
+  await callBack(frontDesk);
+  await distribute(distribution, 1, { carts: [68, 94] });
+
+  const row = cardRow(distribution, 1);
+  await row.getByRole("button", { name: "Correct details" }).click();
+  await row.getByLabel("# in Family").fill("3");
+  await row.getByRole("button", { name: "Save correction" }).click();
+
+  // Both weights are on the card to check, and both are still there once it is distributed again.
+  const card = queueCard(distribution, 1);
+  await expect(card).toContainText("Family of 3");
+  await expect(card.getByLabel("Cart 1 (lb)")).toHaveValue("68");
+  await expect(card.getByLabel("Cart 2 (lb)")).toHaveValue("94");
+  await card.getByRole("button", { name: "Mark distributed" }).click();
+  await expect(cardRow(distribution, 1)).toContainText("162 lb");
 });
 
 test("distribution records a family who left without food, and can undo it", async ({ signIn }) => {
