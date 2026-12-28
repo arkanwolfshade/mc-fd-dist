@@ -56,3 +56,7 @@ Testers asked for the intake operator's initials to stay chosen from one card to
 - **How long:** For this station and this shift only. Nothing is saved on the device, so a reload, another station or a new shift starts with none chosen. A visit to another tab, such as Totals or Help, keeps them.
 - **Why now:** The radio person usually takes several Families in a row from one intake operator, and choosing the same initials for every card slowed entry. Since the amendment above, a wrong choice can be corrected on the card while it is waiting.
 - **The risk remains:** A radio person who forgets to switch still records the wrong operator, and nothing flags it. The correction catches it only if someone notices before the call back; after that it takes **Undo call back**, or an admin.
+
+## Amendment, 2026-12-28: initials in the front desk's list
+
+Each card in the front desk's list now shows "Intake: AB" as well (issue #217). The front desk already receives the initials with each card and can correct them, so this records nothing new and sends nothing to a new place. The wall display still never receives them (ADR 0033).

@@ -1,0 +1,4 @@
+# Chainguard suggests its reviewed copy of an action, as a comment, when a pull request changes a
+# workflow. The comments block nothing. "migrate" is left out, so Chainguard never opens pull
+# requests of its own. See ADR 0058.
+enabled: true
