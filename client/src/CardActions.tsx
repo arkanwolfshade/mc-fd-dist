@@ -187,11 +187,13 @@ export function InfoFrom(props: { initials: string | null }) {
 // Name and details stacked, as each row and card shows them.
 export function Family(props: {
   card: { familySize: number; arrivalMethod: ArrivalMethod; seniorBox: boolean; cheese: boolean };
+  children?: ComponentChildren;
 }) {
   return (
     <span class="who">
       <strong class="family">{familyLabel(props.card)}</strong>
       <span class="details">{cardDetails(props.card)}</span>
+      {props.children}
     </span>
   );
 }
