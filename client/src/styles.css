@@ -165,6 +165,17 @@ input {
   background: var(--surface);
 }
 
+/* The browser's own arrows, which it shows small and only under the pointer. A touch screen has a
+   number pad instead. */
+input[type="number"] {
+  padding-right: 4px;
+}
+
+input[type="number"]::-webkit-inner-spin-button {
+  opacity: 1;
+  zoom: 1.6;
+}
+
 label {
   display: block;
   flex: 1;
