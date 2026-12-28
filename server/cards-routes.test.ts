@@ -1303,6 +1303,27 @@ describe("shift and card routes", () => {
     });
   });
 
+  // Shown to the volunteer word for word, so "Bad Request" would tell them nothing.
+  describe("a value outside its limits", () => {
+    it.each([
+      ["a size of 0", { familySize: 0 }, "# in Family must be a whole number from 1 to 100"],
+      ["half a person", { familySize: 2.5 }, "# in Family must be a whole number from 1 to 100"],
+      ["a card number of 0", { number: 0 }, "Card # must be a whole number from 1 to 9999"],
+      ["anything else", { loads: [-1, null, null] }, "Check what you entered, then try again"],
+    ])("is refused in plain words: %s", async (_what, changes, error) => {
+      const shiftId = await openShift();
+      const card = await addCard(shiftId, { number: 1 });
+
+      const response = await request("PATCH", `/api/cards/${card.id}`, frontDesk, {
+        revision: card.revision,
+        ...changes,
+      });
+
+      expect(response.statusCode).toBe(400);
+      expect(response.json()).toEqual({ error });
+    });
+  });
+
   describe("live updates", () => {
     it("requires a session to connect", async () => {
       await app.ready();

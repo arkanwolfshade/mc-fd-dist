@@ -5,7 +5,7 @@ import websocket from "@fastify/websocket";
 import type { WebSocket } from "@fastify/websocket";
 import type { Database } from "better-sqlite3";
 import Fastify from "fastify";
-import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { ROLES, WORKING_ROLES } from "./accounts.js";
 import type { Account, Connection, Role } from "./accounts.js";
 import { registerAdminRoutes } from "./admin-routes.js";
@@ -94,6 +94,25 @@ function clientAddress(header: string | undefined) {
   };
 }
 
+// The limits themselves are in CARD_DETAIL_PROPERTIES (card-routes.ts).
+const LIMITS: Record<string, string> = {
+  "/familySize": "# in Family must be a whole number from 1 to 100",
+  "/number": "Card # must be a whole number from 1 to 9999",
+};
+
+// Fastify answers a value outside a route's schema with "Bad Request", and the stations show a
+// refusal to the volunteer word for word.
+function explainRefusedValues(app: FastifyInstance): void {
+  app.setErrorHandler((error: FastifyError, request, reply) => {
+    if (!error.validation) return reply.send(error);
+    request.log.info({ err: error }, error.message);
+    const field = error.validation[0]?.instancePath ?? "";
+    return reply
+      .code(400)
+      .send({ error: LIMITS[field] ?? "Check what you entered, then try again" });
+  });
+}
+
 // For uptime monitoring and the container health check, so it needs no sign-in.
 function registerHealthRoute(app: FastifyInstance, db: Database, build: AppOptions["build"]): void {
   app.get("/api/health", async (_request, reply) => {
@@ -140,6 +159,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   });
 
   registerSecurityHeaders(app, cookieSecure);
+  explainRefusedValues(app);
 
   await app.register(cookie);
   await app.register(rateLimit, { global: false, keyGenerator: clientAddress(clientIpHeader) });
