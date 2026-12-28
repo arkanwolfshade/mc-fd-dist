@@ -1,5 +1,5 @@
 # Operations runbook
-**Version 1.33.1** · mc-fd-dist · 2026-12-25 · For the maintainer and the staff owner
+**Version 1.34.0** · mc-fd-dist · 2026-12-28 · For the maintainer and the staff owner
 
 ---
 
@@ -294,6 +294,11 @@ Setting up the wall display in the distribution room (ADR 0033 and 0034):
 
 **[?]**
 The wall display has been tried only in an emulated browser. On the real television, check once that: the numbers can be read from the far side of the room; the queue follows the tablets within a second or two; it shows **Not connected** when the Wi-Fi is switched off for half a minute and recovers when it is switched on; and it is still on, and still signed in, after an idle night. Check also that a card's note can be read from where the carts are loaded, and that the screen can't be seen from where Families wait, because the note is free text (ADR 0033). Record the date, the television and anything that failed here.
+
+**[BUG] The wall display falls behind the devices**
+Symptom: A card confirmed at Distribution takes a while to move on the wall.
+Cause: Its live connection dropped, the browser slowed or stopped drawing a window that is minimized or covered, or the casting to the television lags.
+Fix: First compare the television with the wall page on the device that casts it. If the page is right and the television is late, the casting is the cause. If the page is late too, see whether its connection dropped: on the server, run `cd /opt/mc-fd-dist && sudo docker compose logs --since 6h app | grep "live connection closed"`. Each line gives the login, whether it was a wall, the close code and how many seconds it was open. Code 1001 is a page closed or reloaded, 1005 usually someone signing out, 1006 a connection lost without a goodbye, and 4401 a session that ended. A device that loses its Wi-Fi may show there long after it dropped.
 
 **[BUG] The wall display shows the sign-in form**
 Symptom: The screen in the distribution room asks for a username and password.
