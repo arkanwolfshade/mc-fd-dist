@@ -15,6 +15,7 @@ import {
   isoDate,
   loadsForCarts,
   mergeCard,
+  movedText,
   parseLoads,
   savedShift,
   settleShiftLoad,
@@ -388,6 +389,16 @@ describe("loadsForCarts", () => {
   });
 });
 
+describe("movedText", () => {
+  it.each([
+    ["distributed", "returns the card to Confirmed"],
+    ["confirmed", "is no longer in this list, and your correction is not saved yet"],
+    ["deleted", "was deleted, so your correction can't be saved"],
+  ] as const)("says what a card now %s means for the correction", (status, text) => {
+    expect(movedText({ number: 7, status })).toContain(text);
+  });
+});
+
 describe("distributionLists", () => {
   const cards = [
     card({ id: 1, number: 1, status: "entered" }),
@@ -418,6 +429,22 @@ describe("distributionLists", () => {
     expect(numbers(distributionLists(cards).deleted)).toEqual([8]);
   });
 
+  it("keeps a card being corrected in the list where its form is open", () => {
+    const lists = distributionLists(
+      cards,
+      new Map([
+        [2, "queue"],
+        [3, "done"],
+        [4, "queue"],
+      ]),
+    );
+    expect(new Set(numbers(lists.shownQueue))).toEqual(new Set([2, 3, 4]));
+    expect(numbers(lists.shownDone)).toEqual([3, 4]);
+    // The counts are still of the cards that belong there.
+    expect(numbers(lists.queue)).toEqual([2, 3]);
+    expect(numbers(lists.done)).toEqual([4]);
+  });
+
   it("finds the families still to be served or corrected at the end of a shift", () => {
     expect(numbers(distributionLists(cards).unserved)).toEqual([1, 2, 3]);
   });
@@ -425,7 +452,9 @@ describe("distributionLists", () => {
   it("is empty for a shift with no cards", () => {
     expect(distributionLists([])).toEqual({
       queue: [],
+      shownQueue: [],
       done: [],
+      shownDone: [],
       left: [],
       deleted: [],
       unserved: [],

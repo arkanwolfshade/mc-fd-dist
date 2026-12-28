@@ -1,5 +1,10 @@
-import { useRef, useState } from "preact/hooks";
-import { cartsShown, getsExtras, waitingCardsRule } from "../../server/rules.js";
+import { useEffect, useRef, useState } from "preact/hooks";
+import {
+  cartsShown,
+  getsExtras,
+  inDistributionQueue,
+  waitingCardsRule,
+} from "../../server/rules.js";
 import { CartFields, PartnerCards, ReturnedBatches } from "./Batches.js";
 import {
   CorrectDetails,
@@ -19,12 +24,40 @@ import {
   hasWeight,
   loadsForCarts,
   checkBeforeDistribution,
+  movedText,
   parseLoads,
 } from "./state.js";
+import type { Corrections } from "./state.js";
 import type { Card, Numbering, Submit, UpdateCard } from "./types.js";
 
 function distributedDetails(card: Card): string {
   return hasWeight(card.loads) ? `${card.totalWeight} lb` : "no weight";
+}
+
+interface Correcting {
+  open: boolean;
+  elsewhere: boolean;
+  onOpen: (open: boolean) => void;
+}
+
+// Which cards are being corrected, and in which list each form is open.
+function useCorrections() {
+  const [corrections, setCorrections] = useState<Corrections>(new Map());
+  function correctionIn(place: "queue" | "done", card: Card): Correcting {
+    const openIn = corrections.get(card.id);
+    return {
+      open: openIn === place,
+      elsewhere: openIn !== undefined && openIn !== place,
+      onOpen: (open) =>
+        setCorrections((current) => {
+          const next = new Map(current);
+          if (open) next.set(card.id, place);
+          else next.delete(card.id);
+          return next;
+        }),
+    };
+  }
+  return { corrections, correctionIn };
 }
 
 export function Distribution(props: {
@@ -49,7 +82,9 @@ export function Distribution(props: {
     afterRender(() => (asking ? keepOpen : closeButton).current?.focus());
   }
   const { cards } = shift;
-  const { queue, done, left, deleted, unserved } = distributionLists(cards);
+  const { corrections, correctionIn } = useCorrections();
+  const lists = distributionLists(cards, corrections);
+  const { queue, done, left, deleted, unserved } = lists;
 
   return (
     // The queue is the work of the whole shift, so on a wide screen it gets the wide column and
@@ -60,10 +95,15 @@ export function Distribution(props: {
           <h2>Queue ({queue.length})</h2>
           <HelpPopout topic="serving" />
         </div>
-        {queue.length === 0 && <p class="notice">No families are waiting.</p>}
+        {lists.shownQueue.length === 0 && <p class="notice">No families are waiting.</p>}
         <ul class="cards">
-          {queue.map((card) => (
-            <QueueCard key={card.id} card={card} onUpdate={onUpdate} />
+          {lists.shownQueue.map((card) => (
+            <QueueCard
+              key={card.id}
+              card={card}
+              onUpdate={onUpdate}
+              correcting={correctionIn("queue", card)}
+            />
           ))}
         </ul>
       </section>
@@ -71,12 +111,17 @@ export function Distribution(props: {
       <div class="side-panels">
         <section class="panel">
           <h2>Distributed ({done.length})</h2>
-          {done.length + left.length + deleted.length === 0 && (
+          {lists.shownDone.length + left.length + deleted.length === 0 && (
             <p class="notice">Families marked distributed or left without food are listed here.</p>
           )}
           <ul class="cards">
-            {[...done].reverse().map((card) => (
-              <DistributedRow key={card.id} card={card} onUpdate={onUpdate} />
+            {[...lists.shownDone].reverse().map((card) => (
+              <DistributedRow
+                key={card.id}
+                card={card}
+                onUpdate={onUpdate}
+                correcting={correctionIn("done", card)}
+              />
             ))}
             {left.map((card) => (
               <li class="card-row" key={card.id}>
@@ -151,9 +196,43 @@ export function Distribution(props: {
   );
 }
 
-function DistributedRow(props: { card: Card; onUpdate: UpdateCard }) {
-  const { card, onUpdate } = props;
-  const [correcting, setCorrecting] = useState(false);
+// The form for a card's details. It outlives the card's place in the list, and then says so.
+function Correction(props: {
+  card: Card;
+  moved: boolean;
+  onUpdate: UpdateCard;
+  onClose: () => void;
+}) {
+  const { card, moved, onUpdate, onClose } = props;
+  return (
+    <>
+      {moved && (
+        <div class="moved">
+          <p role="alert">{movedText(card)}</p>
+          <button onClick={onClose}>Close without saving</button>
+        </div>
+      )}
+      {/* A distributed card goes back to confirmed in the same save: after a separate Undo, another
+          station could distribute it again before the correction was saved. */}
+      {card.status !== "deleted" && (
+        <CorrectDetails
+          card={card}
+          onUpdate={(current, changes) =>
+            onUpdate(
+              current,
+              current.status === "distributed" ? { ...changes, status: "confirmed" } : changes,
+            )
+          }
+          onDone={onClose}
+        />
+      )}
+    </>
+  );
+}
+
+function DistributedRow(props: { card: Card; onUpdate: UpdateCard; correcting: Correcting }) {
+  const { card, onUpdate, correcting } = props;
+  const moved = card.status !== "distributed";
   return (
     <li class="card-row">
       <Ticket number={card.number} />
@@ -161,24 +240,34 @@ function DistributedRow(props: { card: Card; onUpdate: UpdateCard }) {
         <strong class="family">{familyLabel(card)}</strong>
         <span class="details">{distributedDetails(card)}</span>
       </span>
-      <span class="row-actions">
-        <button aria-expanded={correcting} onClick={() => setCorrecting(!correcting)}>
-          Correct details<ScreenReaderText>, card {card.number}</ScreenReaderText>
-        </button>
-        <button onClick={() => onUpdate(card, { status: "confirmed" })}>
-          Undo<ScreenReaderText> distributed, card {card.number}</ScreenReaderText>
-        </button>
-      </span>
-      {/* Back to confirmed in the same save: after a separate Undo, another station could distribute
-          the card again before the correction was saved. */}
-      {correcting && (
-        <CorrectDetails
+      {!moved && !correcting.elsewhere && (
+        <span class="row-actions">
+          <CorrectButton card={card} correcting={correcting} />
+          <button onClick={() => onUpdate(card, { status: "confirmed" })}>
+            Undo<ScreenReaderText> distributed, card {card.number}</ScreenReaderText>
+          </button>
+        </span>
+      )}
+      {correcting.open && (
+        <Correction
           card={card}
-          onUpdate={(current, changes) => onUpdate(current, { ...changes, status: "confirmed" })}
-          onDone={() => setCorrecting(false)}
+          moved={moved}
+          onUpdate={onUpdate}
+          onClose={() => correcting.onOpen(false)}
         />
       )}
     </li>
+  );
+}
+
+function CorrectButton(props: { card: Card; correcting: Correcting }) {
+  const { card, correcting } = props;
+  // The form is already open in the other list, with what was typed.
+  if (correcting.elsewhere) return null;
+  return (
+    <button aria-expanded={correcting.open} onClick={() => correcting.onOpen(!correcting.open)}>
+      Correct details<ScreenReaderText>, card {card.number}</ScreenReaderText>
+    </button>
   );
 }
 
@@ -214,11 +303,18 @@ function WaitingCards(props: {
   );
 }
 
-function QueueCard(props: { card: Card; onUpdate: UpdateCard }) {
-  const { card, onUpdate } = props;
+const asTyped = (loads: Card["loads"]) => loads.map((load) => (load === null ? "" : String(load)));
+
+function QueueCard(props: { card: Card; onUpdate: UpdateCard; correcting: Correcting }) {
+  const { card, onUpdate, correcting } = props;
   // Always three, as stored; only this Family's carts are shown. See ADR 0023 and 0045.
-  const [loads, setLoads] = useState(card.loads.map((load) => (load === null ? "" : String(load))));
-  const [correcting, setCorrecting] = useState(false);
+  const [loads, setLoads] = useState(asTyped(card.loads));
+  // A card kept here by its correction may be weighed again at another station.
+  const savedLoads = card.loads.join();
+  useEffect(() => {
+    setLoads(asTyped(card.loads));
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- only when a saved weight changes, or typed weights would be lost
+  }, [savedLoads]);
   // A cart without a weight stops the Family being distributed. See ADR 0039.
   const [stop, setStop] = useState<string | null>(null);
   const carts = cartsShown(card);
@@ -265,9 +361,7 @@ function QueueCard(props: { card: Card; onUpdate: UpdateCard }) {
           <button class="primary" onClick={() => onUpdate(card, { status: "confirmed" })}>
             Confirm card {card.number}
           </button>
-          <button aria-expanded={correcting} onClick={() => setCorrecting(!correcting)}>
-            Correct details<ScreenReaderText>, card {card.number}</ScreenReaderText>
-          </button>
+          <CorrectButton card={card} correcting={correcting} />
         </div>
       )}
 
@@ -286,12 +380,16 @@ function QueueCard(props: { card: Card; onUpdate: UpdateCard }) {
           onMarkDistributed={markDistributed}
           onUndoConfirm={() => onUpdate(card, { status: "called" })}
           correcting={correcting}
-          onCorrect={() => setCorrecting(!correcting)}
         />
       )}
 
-      {correcting && (
-        <CorrectDetails card={card} onUpdate={onUpdate} onDone={() => setCorrecting(false)} />
+      {correcting.open && (
+        <Correction
+          card={card}
+          moved={!inDistributionQueue(card)}
+          onUpdate={onUpdate}
+          onClose={() => correcting.onOpen(false)}
+        />
       )}
     </li>
   );
@@ -305,8 +403,7 @@ interface ConfirmedCardProps {
   onLoads: (loads: string[]) => void;
   onMarkDistributed: () => void;
   onUndoConfirm: () => void;
-  correcting: boolean;
-  onCorrect: () => void;
+  correcting: Correcting;
 }
 
 // What Distribution fills in once a card is confirmed: the weight of each cart.
@@ -321,9 +418,7 @@ function ConfirmedCard(props: ConfirmedCardProps) {
           Mark distributed{cardNumber}
         </button>
         <button onClick={props.onUndoConfirm}>Undo confirm{cardNumber}</button>
-        <button aria-expanded={props.correcting} onClick={props.onCorrect}>
-          Correct details{cardNumber}
-        </button>
+        <CorrectButton card={card} correcting={props.correcting} />
       </div>
       {/* Red stops, and says what to do. Read out as it appears. */}
       <div class="live" role="alert">

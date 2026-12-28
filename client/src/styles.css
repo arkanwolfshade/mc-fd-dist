@@ -525,6 +525,23 @@ a.button {
   grid-column: 1 / -1;
 }
 
+/* An open correction whose card has left the list, or that could not be saved. */
+.moved {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: var(--ticket-tint);
+}
+
+.moved > p {
+  flex: 1 1 14rem;
+  margin: 0;
+}
+
 .row-actions {
   display: flex;
   flex-wrap: wrap;

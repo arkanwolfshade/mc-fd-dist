@@ -11,6 +11,7 @@ import {
   WAITING_STATUSES,
   weighRule,
 } from "../../server/rules.js";
+import type { CardStatus } from "../../server/rules.js";
 import { ApiError } from "./api.js";
 import { classify } from "./outbox.js";
 import type { ShiftWithCards } from "./types.js";
@@ -151,14 +152,24 @@ export function distributionQueue(cards: Card[]): Card[] {
   return cards.filter(inDistributionQueue).sort(byCallOrder);
 }
 
-// How Distribution sorts a shift's cards.
-export function distributionLists(cards: Card[]) {
+// Partner cards are listed in their own panel, where they were entered.
+function isDone(card: Card): boolean {
+  return card.status === "distributed" && !isPartnerMethod(card.arrivalMethod);
+}
+
+// The cards being corrected at Distribution, and the list where each form was opened.
+export type Corrections = ReadonlyMap<number, "queue" | "done">;
+
+// How Distribution sorts a shift's cards. A card being corrected also stays in the list where its
+// form is open, so that a change at another station can't take the form away.
+export function distributionLists(cards: Card[], corrections: Corrections = new Map()) {
   return {
     queue: distributionQueue(cards),
-    // Partner cards are listed in their own panel, where they were entered.
-    done: cards.filter(
-      (card) => card.status === "distributed" && !isPartnerMethod(card.arrivalMethod),
-    ),
+    shownQueue: cards
+      .filter((card) => inDistributionQueue(card) || corrections.get(card.id) === "queue")
+      .sort(byCallOrder),
+    done: cards.filter(isDone),
+    shownDone: cards.filter((card) => isDone(card) || corrections.get(card.id) === "done"),
     left: cards.filter((card) => card.status === "left"),
     // Kept, struck out, for the record. Partner cards stay in their own panel. See ADR 0050.
     deleted: cards.filter(
@@ -167,6 +178,16 @@ export function distributionLists(cards: Card[]) {
     // Still counted as families, but at the end of a shift each one needs correcting.
     unserved: cards.filter((card) => WAITING_STATUSES.includes(card.status)),
   };
+}
+
+// Said beside an open correction once its card has left the list where the form was opened.
+export function movedText(card: { number: number; status: CardStatus }): string {
+  if (card.status === "deleted") {
+    return `Card ${card.number} was deleted, so your correction can't be saved.`;
+  }
+  return card.status === "distributed"
+    ? `Card ${card.number} was marked distributed, and your correction is not saved yet. Saving it returns the card to Confirmed.`
+    : `Card ${card.number} is no longer in this list, and your correction is not saved yet.`;
 }
 
 // What stops a Family being marked distributed, as the server would: a cart without a weight.

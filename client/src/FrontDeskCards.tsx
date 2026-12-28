@@ -95,6 +95,18 @@ function CardRow(props: RowProps) {
           knownInitials={props.knownInitials}
         />
       )}
+      {/* Another desk can call the Family back, or an admin delete the card, while it is open. */}
+      {props.correcting && card.status !== "entered" && (
+        <div class="moved">
+          <p role="alert">
+            Your correction to card {card.number} was not saved, because{" "}
+            {card.status === "deleted"
+              ? "the card was deleted."
+              : "the card is no longer waiting. Ask distribution to correct it."}
+          </p>
+          <button onClick={() => props.onCorrect(false)}>OK</button>
+        </div>
+      )}
     </li>
   );
 }

@@ -79,6 +79,7 @@ The size of the Family sets the number of carts:
 - If the Family is in the **Distributed** list, tap **Correct details** there. After you save, the card goes back to the **Queue** as **Confirmed**. Check the weights, then tap **Mark distributed** again.
 - The app never changes a weight when you correct the size. If the Family now gets fewer carts, the card still shows each weight that you entered. Clear a weight only if it is wrong.
 - If only a weight is wrong, tap **Undo**. Correct the weight, then tap **Mark distributed** again.
+- If another station moves the card before you save, your correction stays open and a message tells you. Tap **Save correction** to keep your change, or **Close without saving**.
 - Only the front desk can correct the card number or the initials. Ask them to do it.
 - If the card is a mistake, ask an admin to delete it.
 
