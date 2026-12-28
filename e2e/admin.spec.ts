@@ -210,6 +210,15 @@ test("an admin sees date-range totals and downloads CSV reports", async ({ signI
   expect(recapCsv.split("\r\n")[1]).toBe(
     "Date,Families,Bags,Total Weight,Avg Weight,Senior,Returned",
   );
+
+  const [activityDownload] = await Promise.all([
+    admin.waitForEvent("download"),
+    admin.getByRole("link", { name: "Download activity (CSV)" }).click(),
+  ]);
+  expect(activityDownload.suggestedFilename()).toMatch(/^activity-.*\.csv$/);
+  const activityCsv = readFileSync(await activityDownload.path(), "utf8");
+  expect(activityCsv.split("\r\n")[0]).toBe("date,time,username,action,details");
+  expect(activityCsv).toContain("card.create");
 });
 
 test("changing a station password signs that station out", async ({ signIn }) => {

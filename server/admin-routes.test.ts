@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createAccount } from "./accounts.js";
 import { buildApp } from "./app.js";
+import { recordAudit } from "./audit.js";
 import { openDatabase } from "./db.js";
 import { messageText, PASSWORD, signIn, stationSocket } from "./test-support.js";
 
@@ -189,7 +190,7 @@ describe("admin and closing routes", () => {
       expect((await request("GET", url, distribution)).statusCode).toBe(403);
     });
 
-    it.each(["totals", "shifts.csv", "cards.csv", "daily-recap.csv"])(
+    it.each(["totals", "shifts.csv", "cards.csv", "daily-recap.csv", "activity.csv"])(
       "rejects a range that ends before it starts, for %s",
       async (report) => {
         const url = `/api/admin/reports/${report}?from=2026-11-30&to=2026-11-01`;
@@ -754,6 +755,60 @@ describe("admin and closing routes", () => {
     it("does not record a rejected change", async () => {
       await request("POST", "/api/shifts/999/close", admin);
       expect(await auditEntries()).toEqual([]);
+    });
+
+    describe("downloaded", () => {
+      function record(at: string, action = "card.update", detail: object = {}) {
+        recordAudit(db, { at: Date.parse(at), actor: "front-desk", action, detail });
+      }
+
+      async function download(from: string, to = from) {
+        const local = await buildApp({
+          db,
+          cookieSecure: true,
+          autoCloseTimeZone: "America/Phoenix",
+        });
+        try {
+          const response = await local.inject({
+            url: `/api/admin/reports/activity.csv?from=${from}&to=${to}`,
+            headers: { cookie: admin },
+          });
+          expect(response.statusCode).toBe(200);
+          expect(response.headers["content-disposition"]).toBe(
+            `attachment; filename="activity-${from}-to-${to}.csv"`,
+          );
+          return response.body.trimEnd().split("\r\n");
+        } finally {
+          await local.close();
+        }
+      }
+
+      it("holds every change of the day, oldest first", async () => {
+        record("2026-12-28T15:57:11Z", "card.update", { number: 27, status: "confirmed" });
+        for (let i = 0; i < 250; i += 1) record("2026-12-28T16:00:00Z");
+
+        const lines = await download("2026-12-28");
+
+        expect(lines).toHaveLength(252);
+        expect(lines.slice(0, 2)).toEqual([
+          "date,time,username,action,details",
+          '2026-12-28,08:57:11,front-desk,card.update,"{""number"":27,""status"":""confirmed""}"',
+        ]);
+      });
+
+      it("starts and ends each day at midnight where the food bank is", async () => {
+        record("2026-12-28T06:59:59Z", "before");
+        record("2026-12-28T07:00:00Z", "first");
+        record("2026-12-30T06:59:59Z", "last");
+        record("2026-12-30T07:00:00Z", "after");
+
+        const lines = await download("2026-12-28", "2026-12-29");
+
+        expect(lines.slice(1)).toEqual([
+          "2026-12-28,00:00:00,front-desk,first,{}",
+          "2026-12-29,23:59:59,front-desk,last,{}",
+        ]);
+      });
     });
   });
 });

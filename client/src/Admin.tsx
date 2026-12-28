@@ -155,6 +155,7 @@ function CsvLinks(props: { range: string }) {
   const shiftsCsv = `/api/admin/reports/shifts.csv?${props.range}`;
   const cardsCsv = `/api/admin/reports/cards.csv?${props.range}`;
   const recapCsv = `/api/admin/reports/daily-recap.csv?${props.range}`;
+  const activityCsv = `/api/admin/reports/activity.csv?${props.range}`;
   return (
     <div class="choices">
       <a class="button" href={recapCsv} download>
@@ -165,6 +166,9 @@ function CsvLinks(props: { range: string }) {
       </a>
       <a class="button" href={cardsCsv} download>
         Download cards (CSV)
+      </a>
+      <a class="button" href={activityCsv} download>
+        Download activity (CSV)
       </a>
     </div>
   );

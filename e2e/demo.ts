@@ -840,7 +840,9 @@ async function run(
     partners.locator("li").filter({ has: ticket(dist, number) });
   const finish = dist.locator("section.panel", { hasText: "Finish" });
   const closing = dist.locator(".confirm");
-  const reports = adm.locator("section.panel", { hasText: "Shifts and reports" });
+  const reports = adm
+    .locator("section.panel")
+    .filter({ has: adm.getByRole("heading", { name: "Shifts and reports" }) });
   const accounts = adm
     .locator("section.panel")
     .filter({ has: adm.getByRole("heading", { name: "Accounts" }) });

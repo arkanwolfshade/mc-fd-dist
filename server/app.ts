@@ -230,7 +230,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   registerCardRoutes(app, routeContext);
   registerBatchRoutes(app, routeContext);
   registerDisplayRoutes(app, routeContext);
-  registerAdminRoutes(app, { ...routeContext, connections });
+  registerAdminRoutes(app, { ...routeContext, connections, timeZone: options.autoCloseTimeZone });
 
   if (options.autoCloseTimeZone) {
     scheduleAutoClose(app, { db, timeZone: options.autoCloseTimeZone, now, broadcast });
