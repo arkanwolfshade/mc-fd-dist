@@ -924,12 +924,41 @@ describe("shift and card routes", () => {
       });
     });
 
-    it("refuses a smaller Family while its weights fill more carts", async () => {
-      const card = await addCard(await openShift(), { familySize: 8 });
-      const weighed = await patchCard(card.id, distribution, { revision: 1, loads: [9, 8, null] });
-      expect(weighed.statusCode).toBe(200);
-      const response = await patchCard(card.id, distribution, { revision: 2, familySize: 3 });
-      expect(response.statusCode).toBe(400);
+    // A weight records what left the building, so only someone changing it may change it. See the
+    // amendment to ADR 0045.
+    describe("a weight for a cart the corrected Family no longer gets", () => {
+      async function correctedToThree() {
+        const card = await addCard(await openShift(), { familySize: 8 });
+        await patchCard(card.id, distribution, { revision: 1, loads: [68, 94, null] });
+        const response = await patchCard(card.id, distribution, { revision: 2, familySize: 3 });
+        return { id: card.id, response };
+      }
+
+      it("is kept", async () => {
+        const { response } = await correctedToThree();
+        expect(response.statusCode).toBe(200);
+        expect(response.json()).toMatchObject({
+          familySize: 3,
+          loads: [68, 94, null],
+          totalWeight: 162,
+        });
+      });
+
+      it("can be corrected or cleared, and not entered again", async () => {
+        const { id } = await correctedToThree();
+        const changed = await patchCard(id, distribution, { revision: 3, loads: [68, 90, null] });
+        expect(changed.json()).toMatchObject({ loads: [68, 90, null] });
+        const cleared = await patchCard(id, distribution, { revision: 4, loads: [68, null, null] });
+        expect(cleared.json()).toMatchObject({ loads: [68, null, null] });
+        const again = await patchCard(id, distribution, { revision: 5, loads: [68, 94, null] });
+        expect(again.statusCode).toBe(400);
+      });
+
+      it("does not let a weight in for a further cart", async () => {
+        const { id } = await correctedToThree();
+        const response = await patchCard(id, distribution, { revision: 3, loads: [68, 94, 5] });
+        expect(response.statusCode).toBe(400);
+      });
     });
 
     // A write queued on a device still running an older version may carry them.
