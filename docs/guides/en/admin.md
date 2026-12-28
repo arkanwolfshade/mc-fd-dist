@@ -255,7 +255,7 @@ Symptom: A message says **Another account has signed in on this browser**.
 Cause: Someone signed in with a different account in another tab of the same browser.
 Fix: Sign out, then sign in as an admin again.
 
-**[BUG] The app says Bad Request**
-Symptom: A message says **Bad Request**.
+**[BUG] The app does not accept a value**
+Symptom: A message says **Check what you entered, then try again**, or names the box and what it accepts.
 Cause: A box holds a value that the app cannot use. For example, a date is empty or a Family has 0 people.
 Fix: Check each box, then try again.
