@@ -538,6 +538,13 @@ a.button {
   justify-content: flex-start;
 }
 
+/* Distribution's side column is too narrow for two buttons beside the Family. */
+.side-panels .card-row > .row-actions:has(> :nth-child(2)) {
+  grid-column: 1 / -1;
+  justify-self: start;
+  justify-content: flex-start;
+}
+
 /* The front desk's rows also show a status, so in a narrow list the buttons take a line of their
    own, or they squeeze the size of the Family under it. The list is measured, not the screen,
    because it shares the screen with the form. A row needs about 480 px for one button and 670 px

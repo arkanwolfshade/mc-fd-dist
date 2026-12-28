@@ -23,6 +23,7 @@ import {
   canChangeStatus,
   cartCount,
   cartRule,
+  cartsShown,
   CHEESE_RULE,
   DELETED,
   DOOR_DASH_RULE,
@@ -264,10 +265,13 @@ function settleInitials(current: Card, changes: CardChanges): Refusal | null {
 }
 
 function refuseWeights(
+  current: Card,
   after: Pick<Card, "familySize" | "status"> & Required<Pick<CardChanges, "loads">>,
 ): Refusal | null {
   const carts = cartCount(after);
-  if (!fitsCarts(after.loads, carts)) {
+  // A cart weighed before the Family's size was corrected keeps its place.
+  const allowed = cartsShown({ familySize: after.familySize, loads: current.loads });
+  if (!fitsCarts(after.loads, allowed)) {
     return { code: 400, error: cartRule(carts) };
   }
   // Checked whenever the card is distributed after the change, so that a weight can't be
@@ -285,7 +289,7 @@ function refuseByRules(current: Card, changes: CardChanges): Refusal | null {
     refuseDescription(after) ??
     refuseMethod(current, after) ??
     settleInitials(current, changes) ??
-    refuseWeights(after)
+    refuseWeights(current, after)
   );
 }
 
