@@ -65,3 +65,4 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0055](0055-install-all-updates-at-night.md) | Install all of Ubuntu's updates at night, and alert when that stops | Accepted |
 | [0056](0056-release-dependency-updates-weekly.md) | Release dependency updates weekly, without being asked | Accepted |
 | [0057](0057-mute-outage-alerts-during-planned-downtime.md) | Mute the outage alerts while the site is meant to be down | Accepted |
+| [0058](0058-watch-ci-with-stepsecurity.md) | Watch CI's connections with StepSecurity, and take suggestions from Chainguard | Accepted |

@@ -1,5 +1,5 @@
 # Development
-**Version 1.26.0** · mc-fd-dist · 2026-12-26 · For developers
+**Version 1.27.0** · mc-fd-dist · 2026-12-28 · For developers
 
 ---
 
@@ -106,6 +106,15 @@ The CI jobs and what each runs:
 | `secrets` | gitleaks over the whole history |
 | `publish` | Pushes the image to `ghcr.io` after the other jobs pass on `main`, attests where it was built, and attests its SBOM |
 | CodeQL | Separate workflow: security analysis of the TypeScript and the workflows |
+
+**[SPEC]**
+Two outside services help to protect the workflows (ADR 0058):
+
+- **StepSecurity's Harden-Runner** is the first step of `quality`, `container`, `secrets` and CodeQL's `analyze`. It records what each job connects to, and blocks only addresses that StepSecurity knows to be part of an attack. To see a run's connections, open the link in that step's log.
+- It cannot run in `e2e`, because that whole job runs in a container. It is left out of the jobs that hold write access or deploy.
+- Give it to any new job that checks out the code and is not a container. `tools/ci-gate.test.ts` fails until it has it.
+- If a job fails because an address was blocked, treat it as a possible attack first: find which package or action made the call before running it again.
+- **Chainguard** comments on a pull request that changes a workflow when it has its own reviewed copy of an action (`.chainguard/actions.yaml`). Taking a suggestion is optional, and the comments block nothing.
 
 **[SPEC]**
 How the jobs fit together, and what keeps them honest:
