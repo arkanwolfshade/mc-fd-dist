@@ -129,6 +129,97 @@ test("a distributed Family corrected to fewer carts keeps every weight", async (
   await expect(cardRow(distribution, 1)).toContainText("162 lb");
 });
 
+// The form used to vanish with the card, and the old details stayed. See issue #214.
+test("a correction stays open when another station distributes the card", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  const distribution = await signIn("distribution");
+  const admin = await signIn("pat");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 1, method: "West" });
+  await callBack(frontDesk);
+  await distribute(distribution, 1, { carts: [78] });
+  await admin.getByRole("button", { name: "Distribution", exact: true }).click();
+  await cardRow(admin, 1).getByRole("button", { name: "Undo" }).click();
+  const card = queueCard(admin, 1);
+  await card.getByRole("button", { name: "Correct details" }).click();
+  await card.getByLabel("# in Family").fill("5");
+
+  const elsewhere = queueCard(distribution, 1);
+  await elsewhere.getByLabel("Cart 1 (lb)").fill("80");
+  await elsewhere.getByRole("button", { name: "Mark distributed" }).click();
+
+  await expect(card.getByRole("alert")).toContainText("Card 1 was marked distributed");
+  await expect(admin.getByRole("heading", { name: "Queue (0)" })).toBeVisible();
+  await expect(card.getByLabel("# in Family")).toHaveValue("5");
+  await card.getByRole("button", { name: "Save correction" }).click();
+  for (const station of [admin, distribution]) {
+    await expect(queueCard(station, 1).locator(".status")).toHaveText("Confirmed");
+    await expect(queueCard(station, 1)).toContainText("Family of 5");
+    // The weight the other station saved, not the one this station showed before.
+    await expect(queueCard(station, 1).getByLabel("Cart 1 (lb)")).toHaveValue("80");
+  }
+});
+
+test("a correction stays open when another station undoes the distribution", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  const distribution = await signIn("distribution");
+  const admin = await signIn("pat");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 1, method: "West" });
+  await callBack(frontDesk);
+  await distribute(distribution, 1, { carts: [78] });
+  const row = distribution.locator(".card-row", { hasText: "Family of 1" });
+  await row.getByRole("button", { name: "Correct details" }).click();
+  await row.getByLabel("# in Family").fill("5");
+
+  await admin.getByRole("button", { name: "Distribution", exact: true }).click();
+  await cardRow(admin, 1).getByRole("button", { name: "Undo" }).click();
+
+  await expect(row.getByRole("alert")).toContainText("your correction is not saved yet");
+  await expect(row.getByLabel("# in Family")).toHaveValue("5");
+  await row.getByRole("button", { name: "Save correction" }).click();
+  await expect(row).toHaveCount(0);
+  await expect(queueCard(distribution, 1)).toContainText("Family of 5");
+  await expect(queueCard(distribution, 1).locator(".status")).toHaveText("Confirmed");
+});
+
+test("an open correction says so when an admin deletes the card", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  const distribution = await signIn("distribution");
+  const admin = await signIn("pat");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 1, method: "West" });
+  await callBack(frontDesk);
+  const card = queueCard(distribution, 1);
+  await card.getByRole("button", { name: "Correct details" }).click();
+
+  await cardRow(admin, 1).getByRole("button", { name: "Delete" }).click();
+  await cardRow(admin, 1)
+    .getByRole("button", { name: /Yes, delete/ })
+    .click();
+
+  await expect(card.getByRole("alert")).toContainText("Card 1 was deleted");
+  await expect(card.getByRole("button", { name: "Save correction" })).toHaveCount(0);
+  await card.getByRole("button", { name: "Close without saving" }).click();
+  await expect(card).toHaveCount(0);
+});
+
+test("the front desk is told when a call back ends its correction", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  const secondDesk = await signIn("front-desk");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 1, method: "West" });
+  const row = cardRow(frontDesk, 1);
+  await row.getByRole("button", { name: "Correct details" }).click();
+  await row.getByLabel("# in Family").fill("5");
+
+  await callBack(secondDesk);
+
+  await expect(row.getByRole("alert")).toContainText("Your correction to card 1 was not saved");
+  await row.getByRole("button", { name: "OK" }).click();
+  await expect(row.getByRole("alert")).toHaveCount(0);
+});
+
 test("distribution records a family who left without food, and can undo it", async ({ signIn }) => {
   const frontDesk = await signIn("front-desk");
   const distribution = await signIn("distribution");
