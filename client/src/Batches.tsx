@@ -157,8 +157,31 @@ function PartnerList(props: {
   );
 }
 
-// Each Door Dash or Helping Hands Family is its own card, saved as distributed. They never
-// pass the intake computers, so they carry no initials. See ADR 0023.
+// The partner Families who go through the queue, so that no one enters them again. See ADR 0060.
+function FrontDeskPartners(props: { cards: Card[] }) {
+  return (
+    <div class="front-desk-partners">
+      <h3>Entered at the front desk</h3>
+      <p class="hint">Do not enter these Families again. Serve them from the queue.</p>
+      <ul class="cards">
+        {props.cards.map((card) => (
+          <li key={card.id} class="card-row">
+            <PendingNumber number={card.number} />
+            <span class="who">
+              <strong class="family">{familyLabel(card)}</strong>
+              <span class="details">{arrivalLabel(card.arrivalMethod)}</span>
+              {/* Under the Family, because beside it there is no room in the side column. */}
+              <StatusLabel status={card.status} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// Each Door Dash or Helping Hands Family entered here is its own card, saved as distributed. They
+// did not pass the intake computers, so they carry no initials. See ADR 0023.
 export function PartnerCards(props: {
   shift: ShiftView;
   submit: Submit;
@@ -171,10 +194,8 @@ export function PartnerCards(props: {
   const [error, setError] = useState("");
 
   const { partner, number, familySize, seniorBox, cheese, loads } = form;
-  const { size, bags, carts, partnerCards, pendingPartnerCards, count } = partnerFormView(
-    form,
-    shift,
-  );
+  const { size, bags, carts, partnerCards, frontDeskCards, pendingPartnerCards, count } =
+    partnerFormView(form, shift);
 
   function change(changes: Partial<PartnerForm>) {
     setForm((current) => ({ ...current, ...changes }));
@@ -209,6 +230,7 @@ export function PartnerCards(props: {
           <h2>End of shift: Door Dash and Helping Hands ({count})</h2>
         </summary>
         <div class="disclosure-body">
+          {frontDeskCards.length > 0 && <FrontDeskPartners cards={frontDeskCards} />}
           <form class="stack" onSubmit={add}>
             <div class="choices">
               {PARTNER_METHODS.map((option) => (

@@ -6,6 +6,7 @@ import {
   canChangeStatus,
   cartCount,
   cartsShown,
+  enteredServed,
   getsExtras,
   isLateCallBack,
   isPartnerMethod,
@@ -109,6 +110,13 @@ describe("partner methods", () => {
   it("names partners in full", () => {
     expect(arrivalLabel("DD")).toBe("Door Dash");
     expect(arrivalLabel("HH")).toBe("Helping Hands");
+  });
+
+  it("tells a partner Family entered already served from one the front desk entered", () => {
+    expect(enteredServed({ arrivalMethod: "DD", intakeInitials: null })).toBe(true);
+    expect(enteredServed({ arrivalMethod: "DD", intakeInitials: "AB" })).toBe(false);
+    // From before intake initials were kept.
+    expect(enteredServed({ arrivalMethod: "Walk", intakeInitials: null })).toBe(false);
   });
 
   it("gives a Door Dash Family no Senior Box, and leaves Helping Hands alone", () => {

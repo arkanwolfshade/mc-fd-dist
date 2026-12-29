@@ -30,8 +30,8 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0020](0020-food-bank-process-rules.md) | Follow the food bank's own process and words | Accepted; amended by 0023 |
 | [0021](0021-visual-design.md) | Give the screens a quiet design with the card number as a ticket | Accepted; amended by 0059 |
 | [0022](0022-github-deployments.md) | Release from GitHub Actions after approval, through narrow AWS roles | Accepted; amended by 0029; AWS stack torn down by 0048 |
-| [0023](0023-partner-families-carts-and-extras.md) | Enter partner Families as cards, and match carts and extras to the Family | Accepted; amended by 0039 and 0045 |
-| [0024](0024-intake-initials.md) | Record the intake volunteer's initials on each walk-in card | Accepted |
+| [0023](0023-partner-families-carts-and-extras.md) | Enter partner Families as cards, and match carts and extras to the Family | Accepted; amended by 0039, 0045 and 0060 |
+| [0024](0024-intake-initials.md) | Record the intake volunteer's initials on each walk-in card | Accepted; amended by 0060 |
 | [0025](0025-require-signed-commits.md) | Require signed commits on main | Accepted |
 | [0026](0026-license-the-project-under-mit.md) | License the project under MIT | Accepted |
 | [0027](0027-build-on-chainguard-node-images.md) | Build the app image on Chainguard's node images | Accepted; amended by 0044 |
@@ -67,3 +67,4 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0057](0057-mute-outage-alerts-during-planned-downtime.md) | Mute the outage alerts while the site is meant to be down | Accepted |
 | [0058](0058-watch-ci-with-stepsecurity.md) | Watch CI's connections with StepSecurity, and take suggestions from Chainguard | Accepted |
 | [0059](0059-show-each-card-state-as-a-colored-label-with-an-icon.md) | Show each card state as a colored label with an icon | Accepted |
+| [0060](0060-let-the-front-desk-enter-partner-families.md) | Let the front desk enter partner Families | Accepted |

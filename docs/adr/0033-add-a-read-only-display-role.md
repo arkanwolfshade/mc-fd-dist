@@ -51,3 +51,5 @@ The display is now sent each queued card's note, the card's `other` text (issue 
 ## Amendment, 2026-12-24
 
 An admin can now read `GET /api/display`, and can ask for the display's live messages with `/api/live?view=wall`, so that the wall's screen can be opened from the admin screens (ADR 0034). The admin's wall is sent exactly what the display is, not full cards trimmed in the browser, so what an admin checks there is what the room sees. Admins could already read every card in full, so this shows them nothing new. The front desk and distribution are still refused, and the display's own access is unchanged.
+
+*Amended 2026-12-28:* partner Families called back by the front desk are in the queue, so the display shows them ([ADR 0060](0060-let-the-front-desk-enter-partner-families.md)).

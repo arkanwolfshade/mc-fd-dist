@@ -1,5 +1,5 @@
 # Front desk guide
-**Version 2.2.0** · Food bank shift tracker · 2026-12-28 · For front desk volunteers
+**Version 2.3.0** · Food bank shift tracker · 2026-12-28 · For front desk volunteers
 
 ---
 
@@ -27,7 +27,7 @@ Read `[NOTE]` only if the reason behind a step is needed.
 **[SPEC]**
 1. **Intake operator**: tap the initials of the volunteer who typed the Family's details at the intake device. If you do not see them, type 2 to 4 letters in **New initials**. <!-- help:info-from -->
 2. **# in Family**: type the number of people in the Family.
-3. **Location or transport**: tap one. If you tap **Other**, describe it in **Note for distribution**.
+3. **Location or transport**: tap one. If you tap **Other**, describe it in **Note for distribution**. For a partner Family, tap **Door Dash** or **Helping Hands**. Door Dash Families get no Senior Box, so that button is off.
 4. **Senior Box**: tap it if the Family gets one. <!-- help:boxes -->
 5. **Cheese**: tap it if the Family gets it. Cheese comes only with a Senior Box, so tap **Senior Box** first. <!-- help:boxes -->
 6. **Note for distribution**: type anything else that distribution must know. Never type a name.
@@ -127,7 +127,7 @@ After you call the Family back, distribution corrects the card. Distribution can
 
 **[SPEC]**
 - Tap **Totals** at the top. The totals change as stations save cards.
-- Door Dash and Helping Hands Families are in the totals. They are not in your list, because distribution enters them.
+- Door Dash and Helping Hands Families are in the totals. Those that distribution enters at the end of the shift are not in your list.
 
 ---
 

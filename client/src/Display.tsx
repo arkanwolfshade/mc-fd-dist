@@ -14,6 +14,7 @@ import {
   rowsThatFit,
   screenFor,
   settleLoad,
+  wallNote,
 } from "./display-state.js";
 import type { DisplayShift, KnownDisplayShift, QueueGroup } from "./display-state.js";
 import { classifyLoadFailure, dayInWords, isoDate } from "./state.js";
@@ -34,7 +35,7 @@ function clockTime(time: number): string {
   return new Date(time).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }
 
-// The front desk's note on one line. What does not fit is read on the distribution device.
+// The partner and the front desk's note on one line. What does not fit is read on the distribution device.
 function Note(props: { text: string }) {
   const line = useRef<HTMLSpanElement>(null);
   const text = useRef<HTMLSpanElement>(null);
@@ -77,7 +78,7 @@ function Badges(props: { card: DisplayCard }) {
 
 function Row(props: { card: DisplayCard }) {
   const { card } = props;
-  const note = card.other.trim();
+  const note = wallNote(card);
   return (
     <li class={note ? "wall-row noted" : "wall-row"}>
       <span class="ticket wall-number">{card.number}</span>

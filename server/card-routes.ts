@@ -21,12 +21,14 @@ import {
   breaksCheeseRule,
   breaksDoorDashRule,
   canChangeStatus,
+  canSwapPartner,
   cartCount,
   cartRule,
   cartsShown,
   CHEESE_RULE,
   DELETED,
   DOOR_DASH_RULE,
+  enteredServed,
   fitsCarts,
   INITIALS_RULE,
   isLateCallBack,
@@ -34,6 +36,7 @@ import {
   missesOtherText,
   normalizeInitials,
   OTHER_TEXT_RULE,
+  PARTNER_SWAP_RULE,
   SETTABLE_STATUSES,
   stillOpenRule,
   unweighedCarts,
@@ -168,20 +171,29 @@ function refuseBags(
     : null;
 }
 
-// A Door Dash or Helping Hands Family: entered by Distribution, already served, no initials.
-function settlePartner(account: Account, input: NewCard): Refusal | null {
-  if (account.role === "front_desk") {
-    return { code: 400, error: "Door Dash and Helping Hands Families are entered by Distribution" };
-  }
+const NO_INITIALS_RULE = "A partner Family entered at distribution has no intake initials";
+
+// Whether this is a Door Dash or Helping Hands Family from Distribution's form. An admin uses both
+// stations' forms, and only the front desk's gives initials. See ADR 0060.
+function isFromDistribution(account: Account, input: NewCard): boolean {
+  if (!isPartnerMethod(input.arrivalMethod)) return false;
+  return (
+    account.role === "distribution" ||
+    (account.role === "admin" && input.intakeInitials === undefined)
+  );
+}
+
+// A partner Family entered by Distribution: already served, no initials.
+function settleServed(input: NewCard): Refusal | null {
   if (input.intakeInitials !== undefined) {
-    return { code: 400, error: "Partner Families have no intake initials" };
+    return { code: 400, error: NO_INITIALS_RULE };
   }
   input.status = "distributed";
   return null;
 }
 
-// A walk-in Family: entered at the front desk, with the initials of who gave the details.
-function settleWalkIn(account: Account, input: NewCard): Refusal | null {
+// Any Family entered at the front desk, with the initials of who gave the details.
+function settleWaiting(account: Account, input: NewCard): Refusal | null {
   if (account.role === "distribution") {
     return { code: 403, error: "Walk-in Families are entered at the front desk" };
   }
@@ -210,9 +222,7 @@ export function newCardFrom(account: Account, body: NewCard): NewCard | Refusal 
   const input = allowedFields(body);
   const refusal =
     refuseBags(account, input) ??
-    (isPartnerMethod(input.arrivalMethod)
-      ? settlePartner(account, input)
-      : settleWalkIn(account, input));
+    (isFromDistribution(account, input) ? settleServed(input) : settleWaiting(account, input));
   if (refusal) {
     return refusal;
   }
@@ -220,7 +230,7 @@ export function newCardFrom(account: Account, body: NewCard): NewCard | Refusal 
   if (!fitsCarts(input.loads ?? [], carts)) {
     return { code: 400, error: cartRule(carts) };
   }
-  // A partner Family is saved as distributed, so its carts are weighed already.
+  // One saved as distributed has its carts weighed already.
   const unweighed = unweighedCarts(input.loads ?? [], carts);
   if (input.status === "distributed" && unweighed.length > 0) {
     return { code: 400, error: weighRule(unweighed, "add the partner Family") };
@@ -242,8 +252,9 @@ function refuseMethod(
   current: Card,
   after: Pick<Card, "arrivalMethod" | "seniorBox">,
 ): Refusal | null {
-  if (isPartnerMethod(after.arrivalMethod) !== isPartnerMethod(current.arrivalMethod)) {
-    return { code: 400, error: "A walk-in Family and a partner Family cannot be swapped" };
+  const swaps = isPartnerMethod(after.arrivalMethod) !== isPartnerMethod(current.arrivalMethod);
+  if (swaps && !canSwapPartner(current)) {
+    return { code: 400, error: PARTNER_SWAP_RULE };
   }
   return breaksDoorDashRule(after) ? { code: 400, error: DOOR_DASH_RULE } : null;
 }
@@ -253,8 +264,8 @@ function settleInitials(current: Card, changes: CardChanges): Refusal | null {
   if (changes.intakeInitials === undefined) {
     return null;
   }
-  if (isPartnerMethod(current.arrivalMethod)) {
-    return { code: 400, error: "Partner Families have no intake initials" };
+  if (enteredServed(current)) {
+    return { code: 400, error: NO_INITIALS_RULE };
   }
   const initials = normalizeInitials(changes.intakeInitials);
   if (!initials) {
@@ -408,8 +419,8 @@ export function registerCardRoutes(app: FastifyInstance, context: CardRouteConte
     },
   );
 
-  // The front desk enters walk-in Families. Distribution enters Door Dash and Helping Hands
-  // Families at the end of a shift, already served. See ADR 0023.
+  // The front desk enters Families who wait. Distribution enters Door Dash and Helping Hands
+  // Families at the end of a shift, already served. See ADR 0023 and 0060.
   app.post<{ Params: { shiftId: number }; Body: NewCard }>(
     "/api/shifts/:shiftId/cards",
     {

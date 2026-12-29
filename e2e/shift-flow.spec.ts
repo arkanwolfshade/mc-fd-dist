@@ -148,7 +148,16 @@ test("the front desk previews TEFAP bags and requires a location or transport", 
   );
   await expect(
     frontDesk.getByRole("group", { name: "Location or transport" }).getByRole("button"),
-  ).toHaveText(["East", "West", "Around corner", "Bus", "Walk", "Other"]);
+  ).toHaveText([
+    "East",
+    "West",
+    "Around corner",
+    "Bus",
+    "Walk",
+    "Other",
+    "Door Dash",
+    "Helping Hands",
+  ]);
 });
 
 // The radio person usually takes several Families from one intake operator. See ADR 0024.

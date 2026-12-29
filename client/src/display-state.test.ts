@@ -9,6 +9,7 @@ import {
   screenFor,
   settleLoad,
   SILENT_LIMIT_MS,
+  wallNote,
 } from "./display-state.js";
 import type { DisplayShift } from "./display-state.js";
 
@@ -257,5 +258,18 @@ describe("settleLoad", () => {
 
   it("is the answer itself when nothing was heard", () => {
     expect(settleLoad(SHIFT, [], TODAY)).toBe(SHIFT);
+  });
+});
+
+// The partner comes first, because a long note is cut at its end. See ADR 0060.
+describe("wallNote", () => {
+  it("names Door Dash or Helping Hands before the front desk's note", () => {
+    expect(wallNote(card({ arrivalMethod: "DD", other: " No milk " }))).toBe("Door Dash · No milk");
+    expect(wallNote(card({ arrivalMethod: "HH" }))).toBe("Helping Hands");
+  });
+
+  it("is the note alone for any other Family", () => {
+    expect(wallNote(card({ other: "Needs help carrying" }))).toBe("Needs help carrying");
+    expect(wallNote(card({}))).toBe("");
   });
 });

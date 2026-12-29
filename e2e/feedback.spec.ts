@@ -183,7 +183,7 @@ test("a Door Dash Family entered at the end of the shift counts in the totals", 
   await expect(row).toContainText("Door Dash");
   await expect(row).toContainText("40 lb");
 
-  // Partner Families never pass the front desk, so they stay off its list and the queue.
+  // A partner Family entered here never passed the front desk, so it stays off its list and the queue.
   await expect(cardRow(frontDesk, 2)).toHaveCount(0);
   await expect(frontDesk.getByRole("heading", { name: "Cards (1)" })).toBeVisible();
   await expect(queueCard(distribution, 2)).toHaveCount(0);
