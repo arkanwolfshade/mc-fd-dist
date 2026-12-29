@@ -1,8 +1,11 @@
+import { cpSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import {
   addCard,
   addPartnerFamily,
   callBack,
+  cardRow,
   expect,
   LOST,
   fillCarts,
@@ -319,4 +322,94 @@ test("a station reloaded while the server is failing shows the shift it saved", 
   await expect(frontDesk.locator(".connection")).toHaveText("Offline", LOST);
   await expect(frontDesk.getByRole("heading", { name: "Cards (1)" })).toBeVisible();
   await expect(frontDesk.locator(".error")).toHaveCount(0);
+});
+
+test.describe("an update that only partly arrives", () => {
+  test.use({
+    // A copy, because the test changes the page the server gives.
+    // oxlint-disable-next-line no-empty-pattern -- Playwright requires the first argument to be a pattern
+    clientDir: async ({}, use, testInfo) => {
+      const copy = testInfo.outputPath("client");
+      cpSync("dist/client", copy, { recursive: true });
+      await use(copy);
+    },
+  });
+
+  test("leaves the version already on the device for offline use", async ({
+    signIn,
+    clientDir,
+  }) => {
+    const frontDesk = await signIn("front-desk");
+    await openShift(frontDesk);
+    await waitForOfflineReady(frontDesk);
+
+    // The new version's page arrives, but the connection drops before its script does.
+    const index = join(clientDir, "index.html");
+    const page = readFileSync(index, "utf8");
+    writeFileSync(
+      index,
+      page.replace(/\/assets\/index-[^"]+\.js/, "/assets/index-never-arrives.js"),
+    );
+    await frontDesk.reload();
+    await expect(frontDesk.getByRole("heading", { name: "New card" })).toHaveCount(0);
+
+    await frontDesk.context().setOffline(true);
+    await frontDesk.reload();
+    await expect(frontDesk.getByRole("heading", { name: "New card" })).toBeVisible();
+  });
+});
+
+// The service worker would hide these requests from the route that stands in for the network.
+test.describe("a connection that fails partway through a save", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("a change whose reply was lost does not stop the next one", async ({ signIn }) => {
+    const frontDesk = await signIn("front-desk");
+    const distribution = await signIn("distribution", { muteLive: true });
+    await openShift(frontDesk);
+    await addCard(frontDesk, { familySize: 3, method: "Walk" });
+    await callBack(frontDesk);
+    const card = queueCard(distribution, 1);
+    await expect(async () => {
+      await distribution.reload();
+      await expect(card).toBeVisible({ timeout: 1000 });
+    }).toPass();
+
+    // The server saves the first change, but neither its reply nor news of it arrives.
+    let failing = true;
+    await distribution.context().route("**/api/**", async (route) => {
+      if (!failing) return route.continue();
+      if (route.request().method() === "PATCH") await route.fetch();
+      return route.abort();
+    });
+    await card.getByRole("button", { name: "Confirm card 1" }).click();
+    await expect(distribution.getByText("1 entry waiting to send")).toBeVisible();
+    await fillCarts(card, ["55"]);
+    await card.getByRole("button", { name: "Mark distributed" }).click();
+    await expect(distribution.getByText("2 entries waiting to send")).toBeVisible();
+
+    failing = false;
+    await distribution.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect(frontDesk.locator(".status")).toHaveText("Distributed");
+    await expect(distribution.getByText("55 lb")).toBeVisible();
+    await expect(distribution.getByText("waiting to send")).toHaveCount(0);
+    await expect(distribution.locator(".error")).toHaveCount(0);
+  });
+
+  test("a card still being saved when the page reloads is kept", async ({ signIn }) => {
+    const frontDesk = await signIn("front-desk");
+    await openShift(frontDesk);
+    let reached!: () => void;
+    const saving = new Promise<void>((resolve) => {
+      reached = resolve;
+    });
+    // Neither answered nor refused, as when Wi-Fi stalls.
+    await frontDesk.route("**/api/shifts/*/cards", () => reached(), { times: 1 });
+    await addCard(frontDesk, { familySize: 4, method: "Walk" });
+    await saving;
+
+    await frontDesk.reload();
+    await expect(frontDesk.getByRole("heading", { name: "Cards (1)" })).toBeVisible();
+    await expect(cardRow(frontDesk, 1)).toContainText("Family of 4");
+  });
 });

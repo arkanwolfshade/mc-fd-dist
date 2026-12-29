@@ -53,6 +53,9 @@ function isNumberTaken(write: QueuedWrite, error: unknown): boolean {
 // See ADR 0014.
 export class Outbox {
   items: QueuedWrite[];
+  // Being sent for the first time. Kept on the device too, so that a reload before the answer
+  // sends them again, but not shown as waiting, because nothing is wrong yet.
+  private sending: QueuedWrite[] = [];
   private flushing: Promise<void> | null = null;
   private listeners: ((items: QueuedWrite[]) => void)[] = [];
 
@@ -74,9 +77,14 @@ export class Outbox {
       return { status: "queued" };
     }
 
+    this.sending.push(item);
+    this.save();
     try {
-      return { status: "sent", data: await this.options.send(item) };
+      const data = await this.options.send(item);
+      this.settle(item);
+      return { status: "sent", data };
     } catch (error) {
+      this.settle(item);
       const outcome = classify(error);
       if (outcome === "rejected") throw error;
       this.enqueue(item);
@@ -150,6 +158,11 @@ export class Outbox {
     this.save();
   }
 
+  private settle(item: QueuedWrite): void {
+    this.sending = this.sending.filter((other) => other !== item);
+    this.save();
+  }
+
   private enqueue(item: QueuedWrite): void {
     this.items = [...this.items, item];
     this.changed();
@@ -168,7 +181,10 @@ export class Outbox {
   }
 
   private save(): void {
-    this.options.storage.setItem(this.options.key, JSON.stringify(this.items));
+    this.options.storage.setItem(
+      this.options.key,
+      JSON.stringify([...this.items, ...this.sending]),
+    );
   }
 
   private load(): QueuedWrite[] {

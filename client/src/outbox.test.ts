@@ -107,6 +107,26 @@ describe("Outbox", () => {
       expect(outbox().items.map((item) => item.label)).toEqual(["kept"]);
     });
 
+    it("keeps a write that is still being sent, in case the page is reloaded", async () => {
+      let answer: (value: unknown) => void = () => {};
+      respond = () => new Promise((resolve) => (answer = resolve));
+      const box = outbox();
+      const saving = box.submit(write({ label: "being sent" }));
+      expect(outbox().items.map((item) => item.label)).toEqual(["being sent"]);
+      // Nothing is wrong yet, so it is not shown as waiting.
+      expect(box.items).toEqual([]);
+
+      answer({ ok: true });
+      await saving;
+      expect(outbox().items).toEqual([]);
+    });
+
+    it("forgets a write that was refused while being sent", async () => {
+      respond = () => Promise.reject(new ApiError(409, {}));
+      await expect(outbox().submit(write())).rejects.toBeInstanceOf(ApiError);
+      expect(outbox().items).toEqual([]);
+    });
+
     it("forgets a write once it has been sent", async () => {
       respond = () => Promise.reject(NETWORK_DOWN);
       const box = outbox();

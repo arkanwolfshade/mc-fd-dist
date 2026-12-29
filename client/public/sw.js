@@ -1,17 +1,27 @@
 // Keeps the app's own files available during an outage. It never touches /api, so
 // data is always live, and writes during an outage are handled by the outbox.
 const CACHE = "shell-v1";
-const SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
+const SHELL = ["/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 async function precache() {
   const cache = await caches.open(CACHE);
   await cache.addAll(SHELL);
+  const page = await fetch("/");
+  if (!page.ok) throw new Error(`The page answered ${page.status}`);
+  await storePage(cache, page);
+}
 
+// Stores the page only once its files are stored. An update that arrives in part must not replace
+// a page that works offline with one that can't start.
+async function storePage(cache, response) {
   // Script and style names change with each build, so read them from the page.
-  const page = await (await cache.match("/")).text();
+  const page = await response.clone().text();
   const assets = [...page.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((match) => match[1]);
-  await cache.addAll(assets);
-  await precacheFonts(cache, assets);
+  const stored = await Promise.all(assets.map((asset) => cache.match(asset)));
+  const missing = assets.filter((_asset, index) => !stored[index]);
+  await cache.addAll(missing);
+  await precacheFonts(cache, missing);
+  await cache.put("/", response);
 }
 
 // Fonts are named in the stylesheet, not the page, so without this an offline reload right after
@@ -32,11 +42,12 @@ async function removeOldCaches() {
 }
 
 // The newest page when online, so that updates arrive on the next load.
-async function pageFirstFromNetwork() {
+async function pageFirstFromNetwork(event) {
   const cache = await caches.open(CACHE);
   try {
     const response = await fetch("/");
-    if (response.ok) await cache.put("/", response.clone());
+    // Not waited for, so that storing the files never delays the page.
+    if (response.ok) event.waitUntil(storePage(cache, response.clone()));
     return response;
   } catch (error) {
     const cached = await cache.match("/");
@@ -72,6 +83,6 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname === "/third-party-notices.txt") return;
 
   event.respondWith(
-    request.mode === "navigate" ? pageFirstFromNetwork() : fileFromCacheFirst(request),
+    request.mode === "navigate" ? pageFirstFromNetwork(event) : fileFromCacheFirst(request),
   );
 });

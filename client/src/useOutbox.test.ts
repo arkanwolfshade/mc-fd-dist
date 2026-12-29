@@ -73,6 +73,18 @@ describe("useOutbox", () => {
     expect(hook.current.taken.map((write) => write.label)).toEqual(["Card 8"]);
   });
 
+  it("sends a card's change with its own id, so that the server knows a repeat", async () => {
+    stored(update(7));
+    send.mockResolvedValue(card(7, 2));
+    const { hook } = await station();
+    await act(() => hook.current.outbox.flush());
+    expect(send).toHaveBeenCalledWith("PATCH", "/api/cards/7", {
+      revision: 1,
+      status: "called",
+      writeId: "update-7",
+    });
+  });
+
   it("records a card made here when it is saved at once", async () => {
     send.mockResolvedValue(card(12));
     const { hook } = await station();

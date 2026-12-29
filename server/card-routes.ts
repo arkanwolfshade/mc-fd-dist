@@ -111,6 +111,7 @@ const CARD_CHANGES_BODY = {
   additionalProperties: false,
   properties: {
     revision: { type: "integer", minimum: 1 },
+    writeId: { type: "string", minLength: 1, maxLength: 100 },
     ...CARD_DETAIL_PROPERTIES,
     tefapBags: { type: ["integer", "null"], minimum: 0, maximum: 20 },
     intakeInitials: { type: "string", maxLength: 10 },
@@ -366,6 +367,42 @@ function isDayOver({ db, today }: CardRouteContext, card: Card): boolean {
   return (findShift(db, card.shiftId) as Shift).date < today();
 }
 
+// For a card entered by mistake. The card stays, struck out, and the activity log keeps what it
+// held. See ADR 0019 and 0050.
+function registerDeleteRoute(
+  app: FastifyInstance,
+  { db, requireRole, broadcast, audit }: CardRouteContext,
+  lastWrites: Map<number, string | undefined>,
+): void {
+  app.delete<{ Params: { id: number } }>(
+    "/api/cards/:id",
+    {
+      preHandler: requireRole("admin"),
+      schema: { params: ID_PARAMS },
+    },
+    async (request, reply) => {
+      const card = findCard(db, request.params.id);
+      if (!card) {
+        return reply.code(404).send({ error: "Card not found" });
+      }
+      if (!checkShiftOpen(db, card.shiftId, reply)) {
+        return reply;
+      }
+
+      if (card.status === DELETED) {
+        return reply.code(409).send({ error: "That card was already deleted", card });
+      }
+
+      const deleted = deleteCard(db, card.id);
+      lastWrites.delete(card.id);
+      const { id: _id, ...details } = card;
+      audit(request, "card.delete", { shiftId: card.shiftId, number: card.number, card: details });
+      broadcast({ type: "card", card: deleted });
+      return deleted;
+    },
+  );
+}
+
 export function registerCardRoutes(app: FastifyInstance, context: CardRouteContext): void {
   const { db, currentAccount, requireRole, broadcast, audit } = context;
 
@@ -455,7 +492,16 @@ export function registerCardRoutes(app: FastifyInstance, context: CardRouteConte
     },
   );
 
-  app.patch<{ Params: { id: number }; Body: CardChanges & { revision: number } }>(
+  // The change each card was last given, so that one sent again because its reply was lost is
+  // recognized rather than refused as out of date. See ADR 0014.
+  // shortcut: kept in memory, so a repeat after a restart is refused as before. Store it with the
+  // card if that is ever seen in a shift.
+  const lastWrites = new Map<number, string | undefined>();
+
+  app.patch<{
+    Params: { id: number };
+    Body: CardChanges & { revision: number; writeId?: string };
+  }>(
     "/api/cards/:id",
     {
       preHandler: requireRole(),
@@ -463,11 +509,14 @@ export function registerCardRoutes(app: FastifyInstance, context: CardRouteConte
     },
     async (request, reply) => {
       const account = currentAccount(request) as Account;
-      const { revision, ...changes } = request.body;
+      const { revision, writeId, ...changes } = request.body;
 
       const current = findCard(db, request.params.id);
       if (!current) {
         return reply.code(404).send({ error: "Card not found" });
+      }
+      if (writeId && lastWrites.get(current.id) === writeId) {
+        return current;
       }
       if (!checkShiftOpen(db, current.shiftId, reply)) {
         return reply;
@@ -491,38 +540,12 @@ export function registerCardRoutes(app: FastifyInstance, context: CardRouteConte
       if (result === "duplicate") {
         return reply.code(409).send({ error: "That card number is already in use" });
       }
+      lastWrites.set(result.id, writeId);
       audit(request, "card.update", { shiftId: result.shiftId, number: result.number, changes });
       broadcast({ type: "card", card: result });
       return result;
     },
   );
 
-  // For a card entered by mistake. The card stays, struck out, and the activity log keeps what it
-  // held. See ADR 0019 and 0050.
-  app.delete<{ Params: { id: number } }>(
-    "/api/cards/:id",
-    {
-      preHandler: requireRole("admin"),
-      schema: { params: ID_PARAMS },
-    },
-    async (request, reply) => {
-      const card = findCard(db, request.params.id);
-      if (!card) {
-        return reply.code(404).send({ error: "Card not found" });
-      }
-      if (!checkShiftOpen(db, card.shiftId, reply)) {
-        return reply;
-      }
-
-      if (card.status === DELETED) {
-        return reply.code(409).send({ error: "That card was already deleted", card });
-      }
-
-      const deleted = deleteCard(db, card.id);
-      const { id: _id, ...details } = card;
-      audit(request, "card.delete", { shiftId: card.shiftId, number: card.number, card: details });
-      broadcast({ type: "card", card: deleted });
-      return deleted;
-    },
-  );
+  registerDeleteRoute(app, context, lastWrites);
 }

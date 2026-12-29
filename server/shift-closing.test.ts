@@ -6,6 +6,7 @@ import { closeExpiredShifts, localDate, setShiftStatus } from "./shift-closing.j
 import { createCard, createShift, findShift } from "./cards.js";
 import type { NewCard, Shift } from "./cards.js";
 import { openDatabase } from "./db.js";
+import { WAITING_STATUSES } from "./rules.js";
 
 describe("localDate", () => {
   const instant = Date.UTC(2026, 10, 7, 3, 30);
@@ -69,9 +70,9 @@ describe("closeExpiredShifts", () => {
   });
 
   // Its cards must be resolved first, so it waits for a person. See ADR 0040.
-  it("leaves open an earlier shift with cards still waiting", () => {
+  it.each(WAITING_STATUSES)("leaves open an earlier shift with a card still %s", (status) => {
     const old = shift("2026-11-05");
-    createCard(db, old.id, CARD);
+    createCard(db, old.id, { ...CARD, status });
     expect(closeExpiredShifts(db, "2026-11-06")).toEqual([]);
     expect(findShift(db, old.id)?.status).toBe("open");
   });

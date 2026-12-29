@@ -3,6 +3,7 @@ import type { Card } from "../../server/cards.js";
 import {
   chooseMethod,
   choosePartner,
+  correctedFields,
   EMPTY_FORM,
   EMPTY_PARTNER_FORM,
   formAfterSave,
@@ -324,6 +325,32 @@ describe("chooseMethod", () => {
 
   it("leaves them alone for any other", () => {
     expect(chooseMethod("Walk")).toEqual({ method: "Walk" });
+  });
+});
+
+describe("correctedFields", () => {
+  const opened = card({ familySize: 3, other: "", intakeInitials: "AB" });
+  const { number, familySize, arrivalMethod, seniorBox, cheese, other, intakeInitials } = opened;
+  const form = { number, familySize, arrivalMethod, seniorBox, cheese, other, intakeInitials };
+
+  // Another desk may have corrected the rest while the form was open.
+  it("gives only what the volunteer changed", () => {
+    expect(correctedFields(opened, { ...form, other: "wheelchair" })).toEqual({
+      other: "wheelchair",
+    });
+  });
+
+  it("gives nothing when nothing was changed", () => {
+    expect(correctedFields(opened, form)).toEqual({});
+  });
+
+  it("gives a box that was taken off and a note that was cleared", () => {
+    const before = card({ seniorBox: true, cheese: true, other: "note" });
+    expect(correctedFields(before, { seniorBox: false, cheese: false, other: "" })).toEqual({
+      seniorBox: false,
+      cheese: false,
+      other: "",
+    });
   });
 });
 

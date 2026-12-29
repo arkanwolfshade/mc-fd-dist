@@ -19,6 +19,13 @@ import { useShiftState } from "./useShiftState.js";
 // The admin and help screens don't depend on today's shift.
 const SHIFT_VIEWS: ReadonlySet<View> = new Set(["front_desk", "distribution", "summary"]);
 
+// Why a change to a card was refused, given the card as the server has it.
+function outdatedText(number: number, current: Card): string {
+  return current.status === "deleted"
+    ? `Card ${number} was deleted, so it cannot be changed.`
+    : `Card ${number} was changed at another station. Please review it.`;
+}
+
 export function Station(props: { identity: StationIdentity; onSignedOut: () => void }) {
   const { identity } = props;
   const [notice, setNotice] = useState("");
@@ -114,18 +121,16 @@ export function Station(props: { identity: StationIdentity; onSignedOut: () => v
       if (result.status === "sent") {
         applyCard(result.data as Card);
       }
+      return null;
     } catch (failure) {
+      let refusal = errorText(failure, "Could not save that change");
       if (failure instanceof ApiError && failure.body.card) {
         const current = failure.body.card as Card;
         applyCard(current);
-        setNotice(
-          current.status === "deleted"
-            ? `Card ${card.number} was deleted, so it cannot be changed.`
-            : `Card ${card.number} was changed at another station. Please review it.`,
-        );
-      } else {
-        setNotice(errorText(failure, "Could not save that change"));
+        refusal = outdatedText(card.number, current);
       }
+      setNotice(refusal);
+      return refusal;
     }
   };
 

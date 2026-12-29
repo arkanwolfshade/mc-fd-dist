@@ -3,7 +3,7 @@ import { useId, useState } from "preact/hooks";
 import { arrivalLabel } from "../../server/rules.js";
 import type { ArrivalMethod, CardStatus } from "../../server/rules.js";
 import { ConfirmButton, NoteField, ScreenReaderText } from "./Controls.js";
-import { chooseMethod, methodChoices } from "./forms.js";
+import { chooseMethod, correctedFields, methodChoices } from "./forms.js";
 import type { CardForm } from "./forms.js";
 import { boxesHint, toggleSeniorBox } from "./state.js";
 import type { Card, UpdateCard } from "./types.js";
@@ -244,6 +244,29 @@ export function LeftWithoutFoodButton(props: { card: Card; onUpdate: UpdateCard 
   );
 }
 
+function CorrectMethod(props: {
+  card: Card;
+  method: ArrivalMethod;
+  onChoose: (option: ArrivalMethod) => void;
+}) {
+  return (
+    <fieldset>
+      <legend>Location or transport</legend>
+      <div class="choices">
+        {methodChoices(props.card).map((option) => (
+          <ChoiceButton
+            key={option}
+            selected={props.method === option}
+            onClick={() => props.onChoose(option)}
+          >
+            {arrivalLabel(option)}
+          </ChoiceButton>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export function CorrectDetails(props: {
   card: Card;
   onUpdate: UpdateCard;
@@ -253,6 +276,8 @@ export function CorrectDetails(props: {
   knownInitials?: string[];
 }) {
   const { card, onUpdate, onDone, knownInitials } = props;
+  const [opened] = useState(card);
+  const [refusal, setRefusal] = useState<string | null>(null);
   const [number, setNumber] = useState(String(card.number));
   const [familySize, setFamilySize] = useState(String(card.familySize));
   const [method, setMethod] = useState<ArrivalMethod>(card.arrivalMethod);
@@ -301,26 +326,16 @@ export function CorrectDetails(props: {
           onInput={(e) => setFamilySize(e.currentTarget.value)}
         />
       </label>
-      <fieldset>
-        <legend>Location or transport</legend>
-        <div class="choices">
-          {methodChoices(card).map((option) => (
-            <button
-              key={option}
-              class={method === option ? "selected" : ""}
-              aria-pressed={method === option}
-              onClick={() => {
-                const chosen = chooseMethod(option);
-                setMethod(chosen.method);
-                setSeniorBox(chosen.seniorBox ?? seniorBox);
-                setCheese(chosen.cheese ?? cheese);
-              }}
-            >
-              {arrivalLabel(option)}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      <CorrectMethod
+        card={card}
+        method={method}
+        onChoose={(option) => {
+          const chosen = chooseMethod(option);
+          setMethod(chosen.method);
+          setSeniorBox(chosen.seniorBox ?? seniorBox);
+          setCheese(chosen.cheese ?? cheese);
+        }}
+      />
       <SeniorBoxAndCheese
         seniorBox={seniorBox}
         cheese={cheese}
@@ -332,19 +347,26 @@ export function CorrectDetails(props: {
         }}
       />
       <NoteField value={other} describesLocation={method === "Other"} onChange={setOther} />
+      {/* Also at the top of the screen, which reads it out but is often scrolled out of view. */}
+      {refusal && <p class="stop">{refusal}</p>}
       <button
         class="primary"
         onClick={async () => {
-          await onUpdate(card, {
-            familySize: Number(familySize),
-            arrivalMethod: method,
-            seniorBox,
-            cheese,
-            other,
-            // Distribution may not change these, so its form leaves them out.
-            ...(knownInitials ? { number: Number(number), intakeInitials: who.initials } : {}),
-          });
-          onDone();
+          const refused = await onUpdate(
+            card,
+            correctedFields(opened, {
+              familySize: Number(familySize),
+              arrivalMethod: method,
+              seniorBox,
+              cheese,
+              other,
+              // Distribution may not change these, so its form leaves them out.
+              ...(knownInitials ? { number: Number(number), intakeInitials: who.initials } : {}),
+            }),
+          );
+          // Refused, it stays open with what was typed.
+          setRefusal(refused);
+          if (!refused) onDone();
         }}
       >
         Save correction

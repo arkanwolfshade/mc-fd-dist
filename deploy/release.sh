@@ -75,6 +75,10 @@ docker compose pull --quiet
 if start; then
   echo "$version $digest" > release-version
   rm -f release-commit
+  # Every release leaves the last image behind, and a full disk would stop the app saving. A month
+  # of them is kept. Going back further downloads the image again.
+  docker image prune --all --force --filter until=720h > /dev/null ||
+    echo "Old images could not be deleted. Check the disk's free space." >&2
   echo "Released $version"
   exit 0
 fi
