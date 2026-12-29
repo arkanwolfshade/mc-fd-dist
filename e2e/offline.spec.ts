@@ -221,6 +221,10 @@ test("an offline card whose typed number was taken keeps its details and gets a 
   await first.context().setOffline(false);
   const held = first.locator(".pending-card");
   await expect(held).toContainText("Card 1 is taken", { timeout: 15000 });
+  // Waiting is red too, so a problem is a solid red with its own icon. See ADR 0059.
+  await expect(held.locator(".status.taken svg")).toBeVisible();
+  const family = (await held.locator(".family").boundingBox())!;
+  expect(family.height, "the size of the Family breaks over two lines").toBeLessThan(30);
   await expect(held).toContainText("Family of 2");
   await expect(first.getByText("given a number another desk already used")).toBeVisible();
   await expect(first.locator(".rejected")).toHaveCount(0);

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import type { DisplayCard, DisplayMessage } from "../../server/display.js";
 import { cartCount } from "../../server/rules.js";
 import { loadServerBuild } from "./About.js";
+import { StateLabel } from "./CardActions.js";
 import { ConfirmButton } from "./Controls.js";
 import { SCREEN_COMMIT, wallVersion, type ServerBuild } from "./version.js";
 import { api, ApiError, connectLive } from "./api.js";
@@ -89,14 +90,19 @@ function Row(props: { card: DisplayCard }) {
   );
 }
 
-function Group(props: { title: string; hint: string; group: QueueGroup }) {
-  const { title, hint, group } = props;
+function Group(props: {
+  state: "confirmed" | "called";
+  title: string;
+  hint: string;
+  group: QueueGroup;
+}) {
+  const { state, title, hint, group } = props;
   return (
     <section class="wall-group">
       <h2>
-        <span>
+        <StateLabel state={state} class="wall-state">
           {title} ({group.total})
-        </span>
+        </StateLabel>
         <span class="wall-hint">{hint}</span>
       </h2>
       <ul class="wall-list">
@@ -314,8 +320,8 @@ export function Display(props: { onSignedOut: () => void; onClose?: () => void }
       <Corners server={server} lastHeard={lastHeard} {...props} />
       {screen === "queue" && (
         <div class="wall-groups" ref={groups}>
-          <Group title="Confirmed" hint="Being packed" group={view.confirmed} />
-          <Group title="Called back" hint="Not yet confirmed" group={view.called} />
+          <Group state="confirmed" title="Confirmed" hint="Being packed" group={view.confirmed} />
+          <Group state="called" title="Called back" hint="Not yet confirmed" group={view.called} />
         </div>
       )}
       {screen === "offline" && (

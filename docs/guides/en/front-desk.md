@@ -1,5 +1,5 @@
 # Front desk guide
-**Version 2.1.0** · Food bank shift tracker · 2026-12-28 · For front desk volunteers
+**Version 2.2.0** · Food bank shift tracker · 2026-12-28 · For front desk volunteers
 
 ---
 
@@ -70,16 +70,19 @@ The app records only the initials of the intake operator, never the name. The fr
 ![Cards called back](../images/front-desk-cards.png)
 
 **[SPEC]**
-Each card shows its status:
+Each card shows its status as a colored label:
 
 | Status | Meaning |
 |---|---|
-| Waiting | You saved the card. You did not call the Family back yet |
-| Called back | You called the Family back. Distribution did not confirm the card yet |
-| Confirmed | Distribution checked the card and is packing the food |
-| Distributed | The Family has their food |
-| Left without food | The Family left before distribution served them |
-| Deleted | An admin deleted the card because it was a mistake. The app does not count it |
+| Waiting | Red, with a clock. You saved the card. You did not call the Family back yet |
+| Called back | Yellow, with a bell. You called the Family back. Distribution did not confirm the card yet |
+| Confirmed | Blue, with a box. Distribution checked the card and is packing the food |
+| Distributed | Green, with a check mark. The Family has their food |
+| Left without food | Gray, with an arrow. The Family left before distribution served them |
+| Deleted | Gray, with a trash can. An admin deleted the card because it was a mistake. The app does not count it |
+
+**[NOTE]**
+A solid red label with a warning sign is a problem, such as **Card 14 is taken**. If **Color-blind friendly colors** is on, Waiting is orange, Confirmed is purple and Distributed is blue.
 
 ---
 

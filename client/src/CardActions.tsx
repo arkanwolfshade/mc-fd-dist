@@ -17,8 +17,36 @@ const STATUS_LABELS: Record<CardStatus, string> = {
   deleted: "Deleted",
 };
 
+// Drawn on a 20 by 20 grid. The word beside each says the same. See ADR 0059.
+const STATE_ICONS: Record<CardStatus | "taken", string> = {
+  // A clock, a bell, a box being packed, a check mark, a way out, a trash can, a warning sign.
+  entered: "M10 2.5a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15M10 5.5V10l3 2",
+  called: "M5 14V9a5 5 0 0 1 10 0v5l1.5 1.5h-13zM8.5 18h3",
+  confirmed: "M3 7l7-4 7 4v7l-7 4-7-4zM3 7l7 4 7-4M10 11v7",
+  distributed: "M3.5 10.5l4.5 4.5 8.5-10",
+  left: "M11 3H4v14h7M8 10h9M14 6.5l3.5 3.5-3.5 3.5",
+  deleted: "M3.5 5.5h13M8 5.5V3h4v2.5M5 5.5l1 12h8l1-12M8.5 9v5M11.5 9v5",
+  taken: "M10 2.5l8 14.5H2zM10 8v4M10 14.4v.2",
+};
+
+// A card's state as a colored label: an icon, and the word for it.
+export function StateLabel(props: {
+  state: CardStatus | "taken";
+  children: ComponentChildren;
+  class?: string;
+}) {
+  return (
+    <span class={`${props.class ?? "status"} state ${props.state}`}>
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d={STATE_ICONS[props.state]} />
+      </svg>
+      <span>{props.children}</span>
+    </span>
+  );
+}
+
 export function StatusLabel(props: { status: CardStatus }) {
-  return <span class={`status ${props.status}`}>{STATUS_LABELS[props.status]}</span>;
+  return <StateLabel state={props.status}>{STATUS_LABELS[props.status]}</StateLabel>;
 }
 
 // A button that is either picked or not, as one choice among several.
@@ -155,7 +183,7 @@ export function TakenCard(props: {
 }) {
   return (
     <>
-      <span class="status taken">Card {props.number} is taken</span>
+      <StateLabel state="taken">Card {props.number} is taken</StateLabel>
       <button class="primary" onClick={() => props.onRetake(props.id)}>
         Get a new number
         <ScreenReaderText> for the Family that was given card {props.number}</ScreenReaderText>

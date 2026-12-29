@@ -28,7 +28,7 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0018](0018-documentation.md) | Write the guides and developer docs once, in HADS Markdown | Accepted |
 | [0019](0019-correcting-unserved-cards.md) | Correct unserved cards by recording them as left, or by deleting them | Accepted; amended by 0020 and 0050 |
 | [0020](0020-food-bank-process-rules.md) | Follow the food bank's own process and words | Accepted; amended by 0023 |
-| [0021](0021-visual-design.md) | Give the screens a quiet design with the card number as a ticket | Accepted |
+| [0021](0021-visual-design.md) | Give the screens a quiet design with the card number as a ticket | Accepted; amended by 0059 |
 | [0022](0022-github-deployments.md) | Release from GitHub Actions after approval, through narrow AWS roles | Accepted; amended by 0029; AWS stack torn down by 0048 |
 | [0023](0023-partner-families-carts-and-extras.md) | Enter partner Families as cards, and match carts and extras to the Family | Accepted; amended by 0039 and 0045 |
 | [0024](0024-intake-initials.md) | Record the intake volunteer's initials on each walk-in card | Accepted |
@@ -48,7 +48,7 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0038](0038-show-help-popouts-from-the-guides.md) | Show help popouts taken from the guides | Accepted |
 | [0039](0039-require-a-positive-weight-for-every-cart.md) | Require a positive weight for every cart, and show stops in red | Accepted |
 | [0040](0040-one-open-shift-closed-when-every-card-is-resolved.md) | Keep one shift open at a time, and close it only when every card is resolved | Accepted |
-| [0041](0041-offer-color-blind-friendly-colors.md) | Offer color-blind friendly colors | Accepted |
+| [0041](0041-offer-color-blind-friendly-colors.md) | Offer color-blind friendly colors | Accepted; amended by 0059 |
 | [0042](0042-show-getting-started-before-sign-in.md) | Show the getting started guide before sign-in | Accepted |
 | [0043](0043-prefer-post-quantum-key-exchange.md) | Prefer post-quantum key exchange where clients support it | Accepted |
 | [0044](0044-merge-dependabot-updates-automatically.md) | Merge Dependabot's minor, patch and digest updates automatically | Accepted |
@@ -66,3 +66,4 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0056](0056-release-dependency-updates-weekly.md) | Release dependency updates weekly, without being asked | Accepted |
 | [0057](0057-mute-outage-alerts-during-planned-downtime.md) | Mute the outage alerts while the site is meant to be down | Accepted |
 | [0058](0058-watch-ci-with-stepsecurity.md) | Watch CI's connections with StepSecurity, and take suggestions from Chainguard | Accepted |
+| [0059](0059-show-each-card-state-as-a-colored-label-with-an-icon.md) | Show each card state as a colored label with an icon | Accepted |
