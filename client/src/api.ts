@@ -19,11 +19,16 @@ export function errorText(failure: unknown, fallback: string): string {
   return failure instanceof Error ? failure.message : fallback;
 }
 
+// A stalled connection never says that it failed, so a request with no answer is given up after
+// this long. It is then handled as a lost connection.
+const REQUEST_TIMEOUT_MS = 10 * 1000;
+
 export async function api<T>(method: string, url: string, body?: object): Promise<T> {
   let response: Response;
   try {
     response = await fetch(url, {
       method,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       ...(body
         ? { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }
         : {}),

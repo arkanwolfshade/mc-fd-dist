@@ -727,6 +727,61 @@ describe("shift and card routes", () => {
       expect(stale.json().card).toMatchObject({ familySize: 2, revision: 2 });
     });
 
+    describe("a change sent again because its reply was lost", () => {
+      const confirm = { revision: 2, status: "confirmed", writeId: "w1" };
+
+      async function calledCard() {
+        const card = await addCard(await openShift());
+        await patchCard(card.id, frontDesk, { revision: 1, status: "called" });
+        return card;
+      }
+      const entries = () =>
+        db.prepare("SELECT detail FROM audit_log WHERE action = 'card.update'").all() as {
+          detail: string;
+        }[];
+
+      it("is answered with the saved card, and is not logged twice", async () => {
+        const card = await calledCard();
+        const first = await patchCard(card.id, distribution, confirm);
+        const again = await patchCard(card.id, distribution, confirm);
+        expect(again.statusCode).toBe(200);
+        expect(again.json()).toEqual(first.json());
+        expect(entries()).toHaveLength(2);
+        expect(entries()[1]?.detail).not.toContain("w1");
+      });
+
+      it("is answered even if the shift closed in the meantime", async () => {
+        const card = await calledCard();
+        const left = { revision: 2, status: "left", writeId: "w1" };
+        await patchCard(card.id, distribution, left);
+        const closed = await request("POST", `/api/shifts/${card.shiftId}/close`, distribution);
+        expect(closed.statusCode).toBe(200);
+        expect((await patchCard(card.id, distribution, left)).statusCode).toBe(200);
+      });
+
+      // Both may be about to pack for this Family, so the second must be told.
+      it("is not confused with the same change from another station", async () => {
+        const card = await calledCard();
+        await patchCard(card.id, distribution, confirm);
+        const other = await patchCard(card.id, distribution, { ...confirm, writeId: "w2" });
+        expect(other.statusCode).toBe(409);
+      });
+
+      it("is refused once the card has changed again", async () => {
+        const card = await calledCard();
+        await patchCard(card.id, distribution, confirm);
+        await patchCard(card.id, distribution, { revision: 3, familySize: 2 });
+        expect((await patchCard(card.id, distribution, confirm)).statusCode).toBe(409);
+      });
+
+      it("is refused once an admin has deleted the card", async () => {
+        const card = await calledCard();
+        await patchCard(card.id, distribution, confirm);
+        await request("DELETE", `/api/cards/${card.id}`, admin);
+        expect((await patchCard(card.id, distribution, confirm)).statusCode).toBe(409);
+      });
+    });
+
     it("logs only the changes it makes, not fields it does not accept", async () => {
       const card = await addCard(await openShift());
       const response = await patchCard(card.id, distribution, {

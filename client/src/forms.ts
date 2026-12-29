@@ -181,6 +181,23 @@ export function methodChoices(
   return isPartnerMethod(card.arrivalMethod) ? PARTNER_METHODS : ARRIVAL_METHODS;
 }
 
+type CorrectableFields = Pick<
+  Card,
+  "number" | "familySize" | "arrivalMethod" | "seniorBox" | "cheese" | "other" | "intakeInitials"
+>;
+
+// The fields of a correction that differ from the card as it was when the form was opened. The
+// rest are left out, because another desk may have corrected them since.
+export function correctedFields<T extends Partial<CorrectableFields>>(
+  opened: CorrectableFields,
+  form: T,
+): Partial<T> {
+  const changed = Object.entries(form).filter(
+    ([field, value]) => value !== opened[field as keyof CorrectableFields],
+  );
+  return Object.fromEntries(changed) as Partial<T>;
+}
+
 // What a family size means for the form: how many bags and carts.
 function partnerSizing(familySize: string) {
   const size = Number(familySize);

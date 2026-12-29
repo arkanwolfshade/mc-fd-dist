@@ -4,6 +4,7 @@ import { AUTOMATIC_ACTOR, recordAudit } from "./audit.js";
 import type { LiveMessage } from "./card-routes.js";
 import { findShift } from "./cards.js";
 import type { Shift } from "./cards.js";
+import { WAITING_STATUSES } from "./rules.js";
 
 const AUTO_CLOSE_INTERVAL_MS = 60 * 60 * 1000;
 
@@ -35,10 +36,10 @@ export function closeExpiredShifts(db: Database, today: string): Shift[] {
        WHERE status = 'open' AND reopened = 0 AND date < ?
          AND NOT EXISTS (SELECT 1 FROM card
                          WHERE card.shift_id = shift.id
-                           AND card.status IN ('entered', 'called', 'confirmed'))
+                           AND card.status IN (${WAITING_STATUSES.map(() => "?").join(", ")}))
        RETURNING id, date, status`,
     )
-    .all(today) as Shift[];
+    .all(today, ...WAITING_STATUSES) as Shift[];
 }
 
 // Closes the shifts of earlier days when the server starts and every hour after. Each one is

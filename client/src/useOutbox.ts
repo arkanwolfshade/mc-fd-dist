@@ -14,6 +14,12 @@ export interface Rejection {
   message: string;
 }
 
+// A write may be sent again when its reply was lost. The server knows a repeated new record by its
+// clientId, and a repeated change to a card by this id. See ADR 0014.
+function sendWrite({ id, kind, method, url, body }: QueuedWrite): Promise<unknown> {
+  return api(method, url, kind === "card-update" ? { ...body, writeId: id } : body);
+}
+
 // The station's writes: sent at once when possible, otherwise kept on the device and sent in
 // order once the connection returns. See ADR 0014.
 export function useOutbox(options: {
@@ -37,7 +43,7 @@ export function useOutbox(options: {
       new Outbox({
         storage: localStorage,
         key: `outbox:${username}`,
-        send: (write) => api(write.method, write.url, write.body),
+        send: sendWrite,
         onSent: (write, data) => {
           if (write.kind === "card-create" || write.kind === "card-update") {
             applyCard(data as Card);

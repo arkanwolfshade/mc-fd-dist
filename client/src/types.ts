@@ -33,5 +33,6 @@ export interface Numbering {
   onRetake: (id: string) => void;
 }
 
-// Sends a change to one card. The parent handles stale writes and shows errors.
-export type UpdateCard = (card: Card, changes: CardChanges) => Promise<void>;
+// Sends a change to one card. The parent handles stale writes and shows errors. Answers why
+// the change was refused, or null if it was saved or is waiting to send.
+export type UpdateCard = (card: Card, changes: CardChanges) => Promise<string | null>;

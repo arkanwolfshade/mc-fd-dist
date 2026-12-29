@@ -126,6 +126,7 @@ The tables and what each holds:
 
 **[SPEC]**
 - A write with an old revision gets `409` and the current card. The station shows it and asks the volunteer to review.
+- A change to a card can carry a `writeId`. If it was the last change made to that card, repeating it returns the card and changes nothing, so a change sent again after a lost reply is not refused as old. The server keeps these IDs in memory only (ADR 0014).
 - Records are created with a client-generated `clientId`. Repeating a create returns the existing record, so retries never duplicate.
 - Status moves one step at a time: entered, called, confirmed, distributed (ADR 0010).
 - Off that path, distribution or an admin can record "left", left without food, on any card not yet distributed. Admins can delete a card while its shift is open (ADR 0019).
@@ -137,8 +138,9 @@ The tables and what each holds:
 ## 6. Offline behavior
 
 **[SPEC]**
-- The service worker keeps the app's own files for offline use. It never handles `/api`.
+- The service worker keeps the app's own files for offline use, and stores a new page only after its files. It never handles `/api`.
 - Writes go through the outbox (`client/src/outbox.ts`). It sends in order and keeps writes in `localStorage` per login while the connection is down.
+- A write is stored before it is first sent, so a reload before the answer does not lose it. A request with no answer in 10 seconds counts as a network error.
 - Later queued changes to a card are rebased on the revision returned by the earlier one.
 - Network errors, 5xx, 408 and 429 retry later. 401 keeps the queue and signs out. Other 4xx drop the write and report it on screen.
 - Loading the shift follows the same rule: a failure the outbox would retry, including an error page that is not JSON, puts the station in offline mode with the shift saved on the device.

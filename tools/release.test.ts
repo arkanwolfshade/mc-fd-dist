@@ -36,6 +36,7 @@ case "$1 $2" in
     fi ;;
   "compose ps") case "$*" in *--status*) ;; *) echo container-id ;; esac ;;
   "inspect "*) echo healthy ;;
+  "image prune") echo "$*" > pruned; exit "\${PRUNE_EXIT:-0}" ;;
 esac
 `;
 
@@ -66,6 +67,7 @@ interface Run {
   digest?: string;
   block?: "works" | "fails";
   patch?: "works" | "fails";
+  prune?: "works" | "fails";
 }
 
 function release({
@@ -76,6 +78,7 @@ function release({
   digest = RELEASED,
   block = "works",
   patch = "works",
+  prune = "works",
 }: Run) {
   const dir = mkdtempSync(join(tmpdir(), "release-")).replaceAll("\\", "/");
   const bin = `${dir}/bin`;
@@ -97,7 +100,14 @@ function release({
     .join(delimiter);
   const result = spawnSync(BASH, [`${dir}/release.sh`, version, digest], {
     cwd: dir,
-    env: { ...process.env, PATH: path, FAILING: failing, BLOCK: block, PATCH: patch },
+    env: {
+      ...process.env,
+      PATH: path,
+      FAILING: failing,
+      BLOCK: block,
+      PATCH: patch,
+      PRUNE_EXIT: prune === "works" ? "0" : "1",
+    },
     encoding: "utf8",
   });
   const read = (file: string) =>
@@ -109,6 +119,7 @@ function release({
     releaseCommit: read("release-commit"),
     blockedWhile: read("blocked-while"),
     patched: read("patched") !== undefined,
+    pruned: read("pruned"),
   };
 }
 
@@ -150,6 +161,21 @@ describe.skipIf(WINDOWS && !existsSync(BASH))("release.sh", { timeout: 30_000 },
     const result = release({ failing: "no-such-image", patch: "fails" });
     expect(result.status).toBe(1);
     expect(result.env).toBe(`APP_IMAGE=${PREVIOUS}`);
+  });
+
+  it("deletes images no longer used, once the new one is healthy", () => {
+    const { pruned } = release({ failing: "no-such-image" });
+    expect(pruned).toBe("image prune --all --force --filter until=720h");
+  });
+
+  it("deletes nothing when the new image cannot start, so that it can go back", () => {
+    expect(release({ failing: RELEASED }).pruned).toBeUndefined();
+  });
+
+  it("still counts as released when old images cannot be deleted", () => {
+    const result = release({ failing: "no-such-image", prune: "fails" });
+    expect(result.status).toBe(0);
+    expect(result.releaseVersion).toBe(`${VERSION} ${RELEASED}`);
   });
 
   it("goes back to the previous image when the new one cannot start", () => {

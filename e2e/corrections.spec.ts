@@ -49,6 +49,47 @@ test("the front desk corrects a waiting card, and Distribution gets it corrected
   await expect(card).toContainText("Intake: CD");
 });
 
+test("two desks correcting one card each keep what the other changed", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  const other = await signIn("front-desk");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 3, method: "Walk" });
+  const [row, otherRow] = [cardRow(frontDesk, 1), cardRow(other, 1)];
+  await row.getByRole("button", { name: "Correct details" }).click();
+  await otherRow.getByRole("button", { name: "Correct details" }).click();
+
+  await otherRow.getByLabel("# in Family").fill("7");
+  await otherRow.getByRole("button", { name: "Save correction" }).click();
+  await expect(row.locator(".family")).toHaveText("Family of 7");
+
+  await row.getByRole("button", { name: "Senior Box" }).click();
+  await row.getByRole("button", { name: "Save correction" }).click();
+  await expect(otherRow).toContainText("Senior Box");
+  await expect(otherRow.locator(".family")).toHaveText("Family of 7");
+});
+
+test("a refused correction stays open with what was typed", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 3, method: "Walk" });
+  const row = cardRow(frontDesk, 1);
+  await row.getByRole("button", { name: "Correct details" }).click();
+  await row.getByLabel("Note for distribution").fill("wheelchair");
+  await row.getByLabel("# in Family").fill("");
+  await row.getByRole("button", { name: "Save correction" }).click();
+  // Said beside the button as well as at the top, which can be out of view.
+  for (const message of [frontDesk.locator(".error"), row.locator(".stop")]) {
+    await expect(message).toHaveText("# in Family must be a whole number from 1 to 100");
+  }
+  await expect(row.locator(".stop")).toBeInViewport();
+  await expect(row.getByLabel("Note for distribution")).toHaveValue("wheelchair");
+
+  await row.getByLabel("# in Family").fill("4");
+  await row.getByRole("button", { name: "Save correction" }).click();
+  await expect(row.locator(".correct")).toHaveCount(0);
+  await expect(row.locator(".family")).toHaveText("Family of 4");
+});
+
 test("distribution corrects the front desk's note, but not the number or initials", async ({
   signIn,
 }) => {

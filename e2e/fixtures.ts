@@ -22,6 +22,8 @@ interface Fixtures {
   withDisplay: boolean;
   // The release the server says it is running. Empty, as on a copy that was never released.
   release: string;
+  // The folder the server gives the app's own files from.
+  clientDir: string;
   serverUrl: string;
   signIn: (
     username: string,
@@ -33,9 +35,10 @@ interface Fixtures {
 export const test = base.extend<Fixtures>({
   withDisplay: [false, { option: true }],
   release: ["", { option: true }],
+  clientDir: [resolve("dist/client"), { option: true }],
 
   // Own server and database per test, because each date allows only one shift.
-  serverUrl: async ({ withDisplay, release }, use) => {
+  serverUrl: async ({ withDisplay, release, clientDir }, use) => {
     const db = openDatabase(":memory:");
     await createAccount(db, { username: "front-desk", password: PASSWORD, role: "front_desk" });
     await createAccount(db, { username: "distribution", password: PASSWORD, role: "distribution" });
@@ -46,7 +49,7 @@ export const test = base.extend<Fixtures>({
     const app = await buildApp({
       db,
       cookieSecure: false,
-      clientDir: resolve("dist/client"),
+      clientDir,
       build: { version: release, commit: "" },
     });
     await app.listen({ port: 0, host: "127.0.0.1" });

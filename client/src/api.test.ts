@@ -29,6 +29,7 @@ describe("api", () => {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ date: "2026-11-12" }),
+      signal: expect.any(AbortSignal) as AbortSignal,
     });
   });
 
@@ -59,6 +60,27 @@ describe("api", () => {
       vi.fn<typeof fetch>().mockRejectedValue(new TypeError("Failed to fetch")),
     );
     await expect(api("GET", "/api/shifts")).rejects.toBeInstanceOf(NetworkError);
+  });
+});
+
+describe("a request that gets no answer", () => {
+  it("is given up after ten seconds, as if the connection had failed", async () => {
+    const giveUp = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(giveUp.signal);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(
+        (_url, init) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () => reject(new Error("timed out")));
+          }),
+      ),
+    );
+    const failure = api("GET", "/api/shifts").catch((error: unknown) => error);
+    giveUp.abort();
+    expect(await failure).toBeInstanceOf(NetworkError);
+    expect(timeout).toHaveBeenCalledWith(10_000);
+    timeout.mockRestore();
   });
 });
 

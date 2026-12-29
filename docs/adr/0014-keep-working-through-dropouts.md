@@ -52,3 +52,16 @@ A station now waits five seconds before it shows **Connection lost** or asks for
 
 - **What this costs:** for up to five seconds a station looks connected but cannot see other stations' entries. A card saved then has no number until it is sent, as ADR 0049 describes for a save with no reply. Waiting entries still show as waiting at once.
 - **Alternatives:** the wall display's 20 seconds, which is long enough for a front desk to finish a card without knowing it is offline; or only steadying the connection, which cannot prevent every drop.
+
+## Amendment, 2026-12-28: saves on a connection that stalls or loses a reply
+
+An audit found three ways to lose work that this decision meant to keep. A save on a connection that stalled, rather than failed, was held only in memory: the form cleared, nothing on screen said so, and a reload lost the card. A change that the server saved but whose reply was lost was sent again and refused as "changed at another station", and so was every later change to that card in the queue. And a page from a new release replaced the stored one before its own files had arrived, so a device could be left with a page that does not start offline.
+
+- **Time limit:** A request with no answer in 10 seconds is given up and handled as a lost connection, so the entry joins the queue and shows as waiting.
+- **Kept while sending:** A write is stored on the device before it is first sent, and removed once it is answered. After a reload it is sent again. It is not shown as waiting in the meantime, because nothing is wrong yet.
+- **A change carries its own ID:** Every change to a card is sent with `writeId`, which stays the same when it is sent again. If it is the last change the server made to that card, the server answers with the card as it is, without making the change or logging it twice. A change from another station has another ID, so two volunteers who confirm the same Family are still told.
+- **Stored page:** The service worker stores a new page only after its script, styles and fonts.
+
+**Alternatives:** Accepting any change that the card already shows needs no ID, but would hide that another volunteer is serving the same Family. Storing the ID in the database would survive a restart, but needs a schema change, after which an earlier release can't run.
+
+**What this costs:** The server remembers the last ID for each card in memory only, so a change sent again after a restart is still refused, as before. The limit on two tabs of one login now also applies while they are online, because every save touches the stored queue.
