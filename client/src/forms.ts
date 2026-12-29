@@ -1,13 +1,18 @@
 import {
+  ALL_ARRIVAL_METHODS,
+  ARRIVAL_METHODS,
   arrivalLabel,
   breaksDoorDashRule,
+  canSwapPartner,
   cartCount,
   DELETED,
   DOOR_DASH_RULE,
+  enteredServed,
   isPartnerMethod,
   missesOtherText,
   normalizeInitials,
   OTHER_TEXT_RULE,
+  PARTNER_METHODS,
   tefapBags,
   unweighedCarts,
   weighRule,
@@ -15,6 +20,7 @@ import {
 import type { ArrivalMethod, PartnerMethod } from "../../server/rules.js";
 import type { QueuedWrite } from "./outbox.js";
 import type { ShiftView } from "./pending.js";
+import type { Card } from "./types.js";
 import { loadsForCarts, parseLoads } from "./state.js";
 
 export interface CardForm {
@@ -56,13 +62,13 @@ export function untouchedSince(form: CardForm, entry: CardForm): boolean {
 
 // What the front desk shows of the shift.
 export function frontDeskView(shift: ShiftView) {
-  const cards = shift.cards.filter((card) => !isPartnerMethod(card.arrivalMethod));
+  const cards = shift.cards.filter((card) => !enteredServed(card));
   return {
-    // Door Dash and Helping Hands cards are entered at Batches, not here. See ADR 0023.
+    // Those that Distribution enters at the end of a shift are not here. See ADR 0060.
     cards,
     // A deleted card stays in the list, struck out, but is no longer one of the cards. See ADR 0050.
     count: cards.filter((card) => card.status !== DELETED).length,
-    pendingCards: shift.pendingCards.filter((card) => !isPartnerMethod(card.arrivalMethod)),
+    pendingCards: shift.pendingCards.filter((card) => !enteredServed(card)),
     knownInitials: [
       ...new Set(shift.cards.flatMap((card) => (card.intakeInitials ? [card.intakeInitials] : []))),
     ].sort(),
@@ -111,7 +117,7 @@ export function prepareCard(form: CardForm, shiftId: number, connected: boolean)
     return { ok: false, error: OFFLINE_NUMBER_RULE };
   }
   const size = Number(familySize);
-  const label = `${cardNumber ? `Card ${cardNumber}` : "New card"} (Family of ${size}, ${method})`;
+  const label = `${cardNumber ? `Card ${cardNumber}` : "New card"} (Family of ${size}, ${arrivalLabel(method)})`;
   return {
     ok: true,
     cardNumber,
@@ -155,8 +161,24 @@ export const EMPTY_PARTNER_FORM: PartnerForm = {
 };
 
 // A Door Dash Family gets no Senior Box, and so no Cheese. See the amendment to ADR 0023.
-export function choosePartner(partner: PartnerMethod): Partial<PartnerForm> {
-  return partner === "DD" ? { partner, seniorBox: false, cheese: false } : { partner };
+function boxesFor(method: ArrivalMethod): { seniorBox?: false; cheese?: false } {
+  return method === "DD" ? { seniorBox: false, cheese: false } : {};
+}
+
+export function chooseMethod(method: ArrivalMethod) {
+  return { method, ...boxesFor(method) };
+}
+
+export function choosePartner(partner: PartnerMethod) {
+  return { partner, ...boxesFor(partner) };
+}
+
+// What a card's location or transport can be corrected to. See ADR 0060.
+export function methodChoices(
+  card: Pick<Card, "arrivalMethod" | "intakeInitials" | "status">,
+): readonly ArrivalMethod[] {
+  if (canSwapPartner(card)) return ALL_ARRIVAL_METHODS;
+  return isPartnerMethod(card.arrivalMethod) ? PARTNER_METHODS : ARRIVAL_METHODS;
 }
 
 // What a family size means for the form: how many bags and carts.
@@ -168,16 +190,22 @@ function partnerSizing(familySize: string) {
 
 // What the partner form shows of the form and the shift.
 export function partnerFormView(form: PartnerForm, shift: ShiftView) {
-  const partnerCards = shift.cards.filter((card) => isPartnerMethod(card.arrivalMethod));
-  const pendingPartnerCards = shift.pendingCards.filter((card) =>
-    isPartnerMethod(card.arrivalMethod),
+  const partnerCards = shift.cards.filter(enteredServed);
+  // Shown so that Distribution does not enter them again. A deleted one is among its deleted cards.
+  const frontDeskCards = shift.cards.filter(
+    (card) =>
+      isPartnerMethod(card.arrivalMethod) && !enteredServed(card) && card.status !== DELETED,
   );
+  const pendingPartnerCards = shift.pendingCards.filter(enteredServed);
   return {
     ...partnerSizing(form.familySize),
     partnerCards,
+    frontDeskCards,
     pendingPartnerCards,
     count:
-      partnerCards.filter((card) => card.status !== DELETED).length + pendingPartnerCards.length,
+      partnerCards.filter((card) => card.status !== DELETED).length +
+      frontDeskCards.length +
+      pendingPartnerCards.length,
   };
 }
 

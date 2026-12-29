@@ -1,5 +1,5 @@
 import type { DisplayCard, DisplayMessage } from "../../server/display.js";
-import { byCallOrder } from "../../server/rules.js";
+import { arrivalLabel, byCallOrder, isPartnerMethod } from "../../server/rules.js";
 
 // What the wall display knows of today's shift: only the families in the queue. See ADR 0033.
 export interface DisplayShift {
@@ -89,6 +89,12 @@ export function queueView(cards: DisplayCard[], capacity: number): QueueView {
       capacity,
     ),
   };
+}
+
+// The line under a Family's bags. The partner comes first, because a long note is cut at its end.
+export function wallNote(card: DisplayCard): string {
+  const partner = isPartnerMethod(card.arrivalMethod) ? arrivalLabel(card.arrivalMethod) : "";
+  return [partner, card.other.trim()].filter(Boolean).join(" · ");
 }
 
 // Whole rows that fit in a space, and at least one.

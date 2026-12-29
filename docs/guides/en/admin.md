@@ -1,5 +1,5 @@
 # Admin guide
-**Version 2.1.0** · Food bank shift tracker · 2026-12-28 · For food bank staff
+**Version 2.2.0** · Food bank shift tracker · 2026-12-28 · For food bank staff
 
 ---
 
@@ -115,7 +115,7 @@ How to read the cards file:
 
 - To count Families, leave out the rows with the `status` value `deleted` or `left`.
 - `cart_1`, `cart_2` and `cart_3` are the cart weights in pounds.
-- `intake_initials` is the initials of the intake operator. Door Dash and Helping Hands cards have none.
+- `intake_initials` is the initials of the intake operator. Door Dash and Helping Hands cards that distribution entered have none.
 
 **[NOTE]**
 Spreadsheets made before 2026-11-11 use the old names `load_1` to `load_3` for the carts. The columns `extras_added` and `extras_note` ended on 2026-12-07.
@@ -160,12 +160,12 @@ The shift must be open. If it is closed, do section 5 first. Then find the card'
 - **Called back** or **Confirmed**: on **Distribution**, tap **Correct details**.
 - **Distributed**: on **Distribution**, tap **Correct details**, or **Undo** if only a weight is wrong. The card goes back to **Confirmed**. Check the weights, then tap **Mark distributed** again.
 - **Left without food**: on **Distribution**, tap **Undo**. The card returns to **Waiting**.
-- **Door Dash or Helping Hands**: delete the card and enter the Family again.
+- **Door Dash or Helping Hands, entered on Distribution**: delete the card and enter the Family again. If the front desk entered it, correct it like any other card. It can change to or from Door Dash or Helping Hands only before the Family is served.
 
 **[SPEC]**
 To delete a card that is a mistake, such as a duplicate:
 
-1. Find the card on **Front desk**. For a partner Family, open **End of shift: Door Dash and Helping Hands** on **Distribution**.
+1. Find the card on **Front desk**. For a partner Family that distribution entered, open **End of shift: Door Dash and Helping Hands** on **Distribution**.
 2. Tap **Delete**, then **Yes, delete**. You cannot undo this.
 
 ![Deleting a card](../images/admin-delete-card.png)

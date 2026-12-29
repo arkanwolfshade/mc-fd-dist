@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Card } from "../../server/cards.js";
 import {
+  chooseMethod,
   choosePartner,
   EMPTY_FORM,
   EMPTY_PARTNER_FORM,
   formAfterSave,
   frontDeskView,
+  methodChoices,
   partnerFormView,
   prepareCard,
   preparePartnerCard,
@@ -46,6 +48,7 @@ function pendingCard(overrides: Partial<PendingCard>): PendingCard {
     cheese: false,
     tefapBags: 1,
     loads: [null, null, null],
+    intakeInitials: "AB",
     taken: false,
     ...overrides,
   };
@@ -101,11 +104,17 @@ describe("frontDeskView", () => {
     expect(view).not.toHaveProperty("suggested");
   });
 
-  it("leaves partner cards out of the lists", () => {
+  it("lists the partner cards entered here, not those entered by distribution", () => {
     const view = frontDeskView(
       shiftView(
-        [card({ id: 1, number: 1 }), card({ id: 2, number: 2, arrivalMethod: "DD" })],
-        [pendingCard({ number: 3, arrivalMethod: "HH" }), pendingCard({ id: "p2", number: 4 })],
+        [
+          card({ id: 1, number: 1, arrivalMethod: "HH", intakeInitials: "AB" }),
+          card({ id: 2, number: 2, arrivalMethod: "DD", intakeInitials: null }),
+        ],
+        [
+          pendingCard({ number: 3, arrivalMethod: "HH", intakeInitials: null }),
+          pendingCard({ id: "p2", number: 4, arrivalMethod: "DD" }),
+        ],
       ),
     );
     expect(view.cards.map((c) => c.number)).toEqual([1]);
@@ -259,8 +268,14 @@ describe("partnerFormView", () => {
     const view = partnerFormView(
       EMPTY_PARTNER_FORM,
       shiftView(
-        [card({ id: 1, number: 1 }), card({ id: 2, number: 2, arrivalMethod: "DD" })],
-        [pendingCard({ id: "p1", number: 3, arrivalMethod: "HH" }), pendingCard({ number: 4 })],
+        [
+          card({ id: 1, number: 1 }),
+          card({ id: 2, number: 2, arrivalMethod: "DD", intakeInitials: null }),
+        ],
+        [
+          pendingCard({ id: "p1", number: 3, arrivalMethod: "HH", intakeInitials: null }),
+          pendingCard({ number: 4 }),
+        ],
       ),
     );
     expect(view.partnerCards.map((c) => c.number)).toEqual([2]);
@@ -272,12 +287,56 @@ describe("partnerFormView", () => {
     const view = partnerFormView(
       EMPTY_PARTNER_FORM,
       shiftView([
-        card({ id: 2, number: 2, arrivalMethod: "DD" }),
-        card({ id: 3, number: 3, arrivalMethod: "HH", status: "deleted" }),
+        card({ id: 2, number: 2, arrivalMethod: "DD", intakeInitials: null }),
+        card({
+          id: 3,
+          number: 3,
+          arrivalMethod: "HH",
+          intakeInitials: null,
+          status: "deleted",
+        }),
       ]),
     );
     expect(view.partnerCards.map((c) => c.number)).toEqual([2, 3]);
     expect(view.count).toBe(1);
+  });
+
+  // Shown above the form, so that no Family is entered twice. See ADR 0060.
+  it("lists apart the partner cards the front desk entered, and counts them", () => {
+    const view = partnerFormView(
+      EMPTY_PARTNER_FORM,
+      shiftView([
+        card({ id: 2, number: 2, arrivalMethod: "DD", intakeInitials: null }),
+        card({ id: 3, number: 3, arrivalMethod: "HH", intakeInitials: "AB" }),
+        card({ id: 4, number: 4, arrivalMethod: "HH", intakeInitials: "AB", status: "deleted" }),
+      ]),
+    );
+    expect(view.partnerCards.map((c) => c.number)).toEqual([2]);
+    expect(view.frontDeskCards.map((c) => c.number)).toEqual([3]);
+    expect(view.count).toBe(2);
+  });
+});
+
+describe("chooseMethod", () => {
+  it("clears the Senior Box and Cheese when Door Dash is chosen", () => {
+    expect(chooseMethod("DD")).toEqual({ method: "DD", seniorBox: false, cheese: false });
+  });
+
+  it("leaves them alone for any other", () => {
+    expect(chooseMethod("Walk")).toEqual({ method: "Walk" });
+  });
+});
+
+describe("methodChoices", () => {
+  it("offers every location or transport until the Family is served", () => {
+    expect(methodChoices(card({ status: "confirmed" }))).toContain("DD");
+    expect(methodChoices(card({ arrivalMethod: "HH", intakeInitials: "AB" }))).toContain("Walk");
+  });
+
+  it("keeps a served Family among its own kind", () => {
+    expect(methodChoices(card({ status: "distributed" }))).not.toContain("DD");
+    const partner = card({ status: "distributed", arrivalMethod: "HH", intakeInitials: "AB" });
+    expect(methodChoices(partner)).toEqual(["DD", "HH"]);
   });
 });
 

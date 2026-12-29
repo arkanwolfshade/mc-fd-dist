@@ -9,6 +9,7 @@ const STATION_TESTS = [
   "help.spec.ts",
   "layout.spec.ts",
   "offline.spec.ts",
+  "partners.spec.ts",
   "popouts.spec.ts",
   "shift-flow.spec.ts",
   "shift-rules.spec.ts",

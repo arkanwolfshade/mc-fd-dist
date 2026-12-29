@@ -1,5 +1,5 @@
 # Distribution guide
-**Version 2.2.0** · Food bank shift tracker · 2026-12-28 · For distribution volunteers
+**Version 2.3.0** · Food bank shift tracker · 2026-12-28 · For distribution volunteers
 
 ---
 
@@ -33,7 +33,7 @@ Each card in the queue shows:
 - the note from the front desk, if there is one
 
 **[NOTE]**
-The front desk enters these Families. You enter only the Door Dash and Helping Hands Families.
+The front desk enters these Families, and some of them are Door Dash or Helping Hands. You enter only the Door Dash and Helping Hands Families that the front desk did not enter.
 
 ---
 
@@ -107,18 +107,19 @@ Returned weight belongs to the shift. It does not belong to a card.
 Do these steps at the end of the shift, for one Family at a time:
 
 1. Tap **End of shift: Door Dash and Helping Hands** to open the form.
-2. Tap **Door Dash** or **Helping Hands**.
-3. **Card #**: leave it empty. The server gives the next number. If the station is offline, take the next card from the stack and type its number.
-4. **# in Family**: type the number of people.
-5. Tap **Senior Box** and **Cheese** if the Family gets them. Door Dash Families get neither, so those buttons are off.
-6. Enter the weight of each cart that the form shows.
-7. Tap **Add partner Family**.
+2. Read **Entered at the front desk**, if you see it. Do not enter those Families again. Serve them from the queue, like any other Family.
+3. Tap **Door Dash** or **Helping Hands**.
+4. **Card #**: leave it empty. The server gives the next number. If the station is offline, take the next card from the stack and type its number.
+5. **# in Family**: type the number of people.
+6. Tap **Senior Box** and **Cheese** if the Family gets them. Door Dash Families get neither, so those buttons are off.
+7. Enter the weight of each cart that the form shows.
+8. Tap **Add partner Family**.
 
 ![Door Dash and Helping Hands Families](../images/distribution-last-cards.png)
 
 **[SPEC]**
-- The app saves each partner Family as distributed. They do not go into the queue.
-- You cannot correct a saved partner Family. Ask an admin to delete the card. Then enter the Family again, and change the number on their card to match.
+- The app saves each partner Family that you enter here as distributed. They do not go into the queue.
+- You cannot correct a partner Family that you entered here. Ask an admin to delete the card. Then enter the Family again, and change the number on their card to match.
 
 ---
 
@@ -172,7 +173,7 @@ Tap **Totals** at the top.
 
 **[SPEC]**
 - The wall display shows the same queue in large type. **Confirmed** lists the Families you are packing for. **Called back** lists the Families you did not confirm yet.
-- Each line shows the card number, people, carts, TEFAP bags and boxes. It also shows one line of the note.
+- Each line shows the card number, people, carts, TEFAP bags and boxes. It also shows one line of the note. For a Door Dash or Helping Hands Family, that line starts with **Door Dash** or **Helping Hands**.
 - **See device** means that the note is longer. Read all of it on the distribution device.
 - If the queue is longer than the screen, the last line shows how many more Families wait.
 - Use the distribution device to make changes and to see weights.

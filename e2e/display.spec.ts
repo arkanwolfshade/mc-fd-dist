@@ -462,3 +462,13 @@ test("the wall marks its two groups with the same icons and colors as the statio
     await expect(onWall).toHaveCSS("background-color", color);
   }
 });
+
+// See ADR 0060.
+test("the wall names Door Dash and Helping Hands", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  const wall = await signIn("wall");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 3, method: "Helping Hands" });
+  await callBack(frontDesk);
+  await expect(wall.locator(".wall-row")).toContainText("Helping Hands");
+});

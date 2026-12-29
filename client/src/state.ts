@@ -6,7 +6,7 @@ import {
   CHEESE_RULE,
   DOOR_DASH_RULE,
   inDistributionQueue,
-  isPartnerMethod,
+  enteredServed,
   unweighedCarts,
   WAITING_STATUSES,
   weighRule,
@@ -147,14 +147,13 @@ export function hasWeight(loads: readonly (number | null)[]): boolean {
   return loads.some((load) => load !== null);
 }
 
-// Partner cards are saved as distributed, so they never wait in the queue. See ADR 0023.
 export function distributionQueue(cards: Card[]): Card[] {
   return cards.filter(inDistributionQueue).sort(byCallOrder);
 }
 
-// Partner cards are listed in their own panel, where they were entered.
+// Partner cards entered at Distribution are listed in their own panel.
 function isDone(card: Card): boolean {
-  return card.status === "distributed" && !isPartnerMethod(card.arrivalMethod);
+  return card.status === "distributed" && !enteredServed(card);
 }
 
 // The cards being corrected at Distribution, and the list where each form was opened.
@@ -171,10 +170,8 @@ export function distributionLists(cards: Card[], corrections: Corrections = new 
     done: cards.filter(isDone),
     shownDone: cards.filter((card) => isDone(card) || corrections.get(card.id) === "done"),
     left: cards.filter((card) => card.status === "left"),
-    // Kept, struck out, for the record. Partner cards stay in their own panel. See ADR 0050.
-    deleted: cards.filter(
-      (card) => card.status === "deleted" && !isPartnerMethod(card.arrivalMethod),
-    ),
+    // Kept, struck out, for the record. See ADR 0050.
+    deleted: cards.filter((card) => card.status === "deleted" && !enteredServed(card)),
     // Still counted as families, but at the end of a shift each one needs correcting.
     unserved: cards.filter((card) => WAITING_STATUSES.includes(card.status)),
   };

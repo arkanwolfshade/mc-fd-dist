@@ -1,5 +1,5 @@
 # Getting started
-**Version 2.0.0** · Food bank shift tracker · 2026-12-26 · For volunteers and staff
+**Version 2.1.0** · Food bank shift tracker · 2026-12-28 · For volunteers and staff
 
 ---
 
@@ -16,7 +16,7 @@ Read `[NOTE]` only if the reason behind a step is needed.
 **[SPEC]**
 - The app replaces the two paper sheets: the front desk sheet and the distribution sheet.
 - The front desk enters each Family's details one time. Distribution sees them immediately.
-- At the end of the shift, distribution enters the Door Dash and Helping Hands Families.
+- The front desk can also enter Door Dash and Helping Hands Families. At the end of the shift, distribution enters the others.
 - The app calculates the totals. You do not add up pages.
 
 **[SPEC]**

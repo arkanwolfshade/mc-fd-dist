@@ -121,13 +121,12 @@ describe("distributionQueue", () => {
     expect(queue.map((c) => c.number)).toEqual([4, 7, 9]);
   });
 
-  it("leaves out partner cards", () => {
+  it("queues the partner Families the front desk called back with the rest", () => {
     const queue = distributionQueue([
-      card({ id: 1, number: 1, status: "called" }),
-      card({ id: 2, number: 2, status: "called", arrivalMethod: "DD", intakeInitials: null }),
-      card({ id: 3, number: 3, status: "confirmed", arrivalMethod: "HH", intakeInitials: null }),
+      card({ id: 1, number: 1, status: "called", calledOrder: 2 }),
+      card({ id: 2, number: 2, status: "called", calledOrder: 1, arrivalMethod: "DD" }),
     ]);
-    expect(queue.map((c) => c.number)).toEqual([1]);
+    expect(queue.map((c) => c.number)).toEqual([2, 1]);
   });
 });
 
@@ -406,27 +405,30 @@ describe("distributionLists", () => {
     card({ id: 3, number: 3, status: "confirmed" }),
     card({ id: 4, number: 4, status: "distributed" }),
     card({ id: 5, number: 5, status: "left" }),
-    card({ id: 6, number: 6, status: "distributed", arrivalMethod: "DD" }),
-    card({ id: 7, number: 7, status: "distributed", arrivalMethod: "HH" }),
+    card({ id: 6, number: 6, status: "distributed", arrivalMethod: "DD", intakeInitials: null }),
+    card({ id: 7, number: 7, status: "distributed", arrivalMethod: "HH", intakeInitials: null }),
     card({ id: 8, number: 8, status: "deleted" }),
-    card({ id: 9, number: 9, status: "deleted", arrivalMethod: "DD" }),
+    card({ id: 9, number: 9, status: "deleted", arrivalMethod: "DD", intakeInitials: null }),
+    // Entered at the front desk, so they are listed with the rest. See ADR 0060.
+    card({ id: 10, number: 10, status: "distributed", arrivalMethod: "DD", intakeInitials: "AB" }),
+    card({ id: 11, number: 11, status: "deleted", arrivalMethod: "HH", intakeInitials: "AB" }),
   ];
   const numbers = (list: Card[]) => list.map((c) => c.number);
 
-  it("queues the families called or confirmed, apart from partner cards", () => {
+  it("queues the families called or confirmed", () => {
     expect(numbers(distributionLists(cards).queue)).toEqual([2, 3]);
   });
 
-  it("lists distributed families, leaving partner cards to their own panel", () => {
-    expect(numbers(distributionLists(cards).done)).toEqual([4]);
+  it("lists distributed families, leaving partner cards entered here to their own panel", () => {
+    expect(numbers(distributionLists(cards).done)).toEqual([4, 10]);
   });
 
   it("lists the families who left", () => {
     expect(numbers(distributionLists(cards).left)).toEqual([5]);
   });
 
-  it("lists deleted cards apart, leaving partner cards to their own panel", () => {
-    expect(numbers(distributionLists(cards).deleted)).toEqual([8]);
+  it("lists deleted cards apart, leaving partner cards entered here to their own panel", () => {
+    expect(numbers(distributionLists(cards).deleted)).toEqual([8, 11]);
   });
 
   it("keeps a card being corrected in the list where its form is open", () => {
@@ -439,10 +441,10 @@ describe("distributionLists", () => {
       ]),
     );
     expect(new Set(numbers(lists.shownQueue))).toEqual(new Set([2, 3, 4]));
-    expect(numbers(lists.shownDone)).toEqual([3, 4]);
+    expect(numbers(lists.shownDone)).toEqual([3, 4, 10]);
     // The counts are still of the cards that belong there.
     expect(numbers(lists.queue)).toEqual([2, 3]);
-    expect(numbers(lists.done)).toEqual([4]);
+    expect(numbers(lists.done)).toEqual([4, 10]);
   });
 
   it("finds the families still to be served or corrected at the end of a shift", () => {

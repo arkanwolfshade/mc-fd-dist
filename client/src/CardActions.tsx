@@ -1,8 +1,9 @@
 import type { ComponentChildren } from "preact";
 import { useId, useState } from "preact/hooks";
-import { ARRIVAL_METHODS, arrivalLabel, isPartnerMethod } from "../../server/rules.js";
+import { arrivalLabel } from "../../server/rules.js";
 import type { ArrivalMethod, CardStatus } from "../../server/rules.js";
 import { ConfirmButton, NoteField, ScreenReaderText } from "./Controls.js";
+import { chooseMethod, methodChoices } from "./forms.js";
 import type { CardForm } from "./forms.js";
 import { boxesHint, toggleSeniorBox } from "./state.js";
 import type { Card, UpdateCard } from "./types.js";
@@ -263,8 +264,6 @@ export function CorrectDetails(props: {
     typedInitials: "",
   });
   const operatorId = useId();
-  // A partner card stays with its partner: the front desk's choices don't apply to it.
-  const isPartner = isPartnerMethod(card.arrivalMethod);
 
   return (
     <div class="correct">
@@ -302,28 +301,31 @@ export function CorrectDetails(props: {
           onInput={(e) => setFamilySize(e.currentTarget.value)}
         />
       </label>
-      {!isPartner && (
-        <fieldset>
-          <legend>Location or transport</legend>
-          <div class="choices">
-            {ARRIVAL_METHODS.map((option) => (
-              <button
-                key={option}
-                class={method === option ? "selected" : ""}
-                aria-pressed={method === option}
-                onClick={() => setMethod(option)}
-              >
-                {arrivalLabel(option)}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-      )}
+      <fieldset>
+        <legend>Location or transport</legend>
+        <div class="choices">
+          {methodChoices(card).map((option) => (
+            <button
+              key={option}
+              class={method === option ? "selected" : ""}
+              aria-pressed={method === option}
+              onClick={() => {
+                const chosen = chooseMethod(option);
+                setMethod(chosen.method);
+                setSeniorBox(chosen.seniorBox ?? seniorBox);
+                setCheese(chosen.cheese ?? cheese);
+              }}
+            >
+              {arrivalLabel(option)}
+            </button>
+          ))}
+        </div>
+      </fieldset>
       <SeniorBoxAndCheese
         seniorBox={seniorBox}
         cheese={cheese}
         // Left on while ticked, so that a box already there can still be taken off.
-        noSeniorBox={card.arrivalMethod === "DD" && !seniorBox}
+        noSeniorBox={method === "DD" && !seniorBox}
         onChange={(next) => {
           if (next.seniorBox !== undefined) setSeniorBox(next.seniorBox);
           if (next.cheese !== undefined) setCheese(next.cheese);

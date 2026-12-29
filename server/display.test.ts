@@ -60,7 +60,7 @@ describe("the queue display", () => {
   }
 
   // A walk-in with every private detail filled in, so any that leaks shows up.
-  async function addCard(shiftId: number, number: number) {
+  async function addCard(shiftId: number, number: number, overrides: object = {}) {
     const response = await request("POST", `/api/shifts/${shiftId}/cards`, frontDesk, {
       clientId: crypto.randomUUID(),
       number,
@@ -70,6 +70,7 @@ describe("the queue display", () => {
       cheese: false,
       other: "allergic to peanuts",
       intakeInitials: "AB",
+      ...overrides,
     });
     expect(response.statusCode).toBe(201);
     return response.json();
@@ -104,6 +105,14 @@ describe("the queue display", () => {
   }
 
   describe("what it can read", () => {
+    it("lists a Door Dash Family the front desk called back", async () => {
+      const shiftId = await openShift();
+      const card = await addCard(shiftId, 1, { arrivalMethod: "DD", seniorBox: false });
+      await move(card, frontDesk, "called");
+      const response = await request("GET", `/api/display?date=${DATE}`, wall);
+      expect(response.json().cards).toMatchObject([{ number: 1, arrivalMethod: "DD" }]);
+    });
+
     it("lists the families in the queue, in the order they were called, and nothing else about them", async () => {
       const shiftId = await openShift();
       const first = await addCard(shiftId, 1);

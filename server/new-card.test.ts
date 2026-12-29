@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Account } from "./accounts.js";
 import { newCardFrom } from "./card-routes.js";
-import type { NewCard } from "./cards.js";
+import type { Loads, NewCard } from "./cards.js";
 
 const frontDesk: Account = { id: 1, username: "front-desk", role: "front_desk" };
 const distribution: Account = { id: 2, username: "distribution", role: "distribution" };
+const admin: Account = { id: 3, username: "pat", role: "admin" };
 
 const WALK_IN: NewCard = {
   clientId: "c1",
@@ -29,7 +30,20 @@ describe("newCardFrom", () => {
     expect(input).not.toHaveProperty("id");
   });
 
-  it("starts a partner Family as distributed, whatever status is sent", () => {
+  it("queues a partner Family entered at the front desk, with the intake initials", () => {
+    const input = newCardFrom(frontDesk, { ...WALK_IN, arrivalMethod: "DD" });
+    expect(input).toMatchObject({ status: "entered", intakeInitials: "AB" });
+  });
+
+  // An admin uses both stations' forms. Only the front desk's gives initials.
+  it("tells an admin's two forms apart by the intake initials", () => {
+    const partner = { ...WALK_IN, arrivalMethod: "HH" } as NewCard;
+    expect(newCardFrom(admin, partner)).toMatchObject({ status: "entered" });
+    const { intakeInitials: _none, ...served } = { ...partner, loads: [10, null, null] as Loads };
+    expect(newCardFrom(admin, served)).toMatchObject({ status: "distributed" });
+  });
+
+  it("starts a partner Family entered by distribution as distributed, whatever status is sent", () => {
     const body = {
       ...WALK_IN,
       arrivalMethod: "DD",
@@ -44,9 +58,6 @@ describe("newCardFrom", () => {
     expect(newCardFrom(distribution, WALK_IN)).toEqual({
       code: 403,
       error: "Walk-in Families are entered at the front desk",
-    });
-    expect(newCardFrom(frontDesk, { ...WALK_IN, arrivalMethod: "DD" })).toMatchObject({
-      code: 400,
     });
     expect(newCardFrom(frontDesk, { ...WALK_IN, loads: [10, null, null] })).toMatchObject({
       code: 403,

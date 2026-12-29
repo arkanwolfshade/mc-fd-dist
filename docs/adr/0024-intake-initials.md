@@ -60,3 +60,5 @@ Testers asked for the intake operator's initials to stay chosen from one card to
 ## Amendment, 2026-12-28: initials in the front desk's list
 
 Each card in the front desk's list now shows "Intake: AB" as well (issue #217). The front desk already receives the initials with each card and can correct them, so this records nothing new and sends nothing to a new place. The wall display still never receives them (ADR 0033).
+
+*Amended 2026-12-28:* partner cards entered at the front desk carry initials. Those entered at Distribution still carry none ([ADR 0060](0060-let-the-front-desk-enter-partner-families.md)).
