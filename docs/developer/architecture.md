@@ -1,5 +1,5 @@
 # Architecture
-**Version 1.20.0** · mc-fd-dist · 2026-12-24 · For developers
+**Version 1.21.0** · mc-fd-dist · 2026-12-28 · For developers
 
 ---
 
@@ -47,7 +47,7 @@ Each server module and what it is responsible for:
 | `batches.ts`, `batch-routes.ts` | Returned items. Door Dash and Helping Hands Families are cards (ADR 0023) |
 | `admin-routes.ts` | Shift reports, CSV exports, accounts, activity log |
 | `display.ts` | The wall display's read-only role (ADR 0033): its trimmed copy of the queue, the routes it may use, and the trimmed messages on the live socket |
-| `rules.ts` | TEFAP bags, cart count, which sizes get extras, intake initials pattern, arrival and partner methods, allowed status changes by role |
+| `rules.ts` | TEFAP bags, cart count, which sizes get extras, intake initials pattern, arrival and partner methods, which station entered a partner card (ADR 0060), allowed status changes by role |
 | `summary.ts` | `shiftSummary`, the one calculation of shift totals (ADR 0012) |
 | `shift-closing.ts` | Closing shifts by hand and automatically overnight (ADR 0013) |
 | `audit.ts`, `csv.ts`, `recap.ts` | Activity log, spreadsheet-safe CSV, and the Daily Numbers Recap export |

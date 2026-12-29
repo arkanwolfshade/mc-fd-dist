@@ -14,6 +14,8 @@ export interface PendingCard {
   cheese: boolean;
   tefapBags: number;
   loads: (number | null)[];
+  // Null for a partner Family entered at Distribution. See ADR 0060.
+  intakeInitials: string | null;
   // Its typed number went to another card first, so it waits for a new one.
   taken: boolean;
 }
@@ -72,6 +74,7 @@ export function withPending(shift: ShiftWithCards, items: readonly QueuedWrite[]
         cheese: Boolean(body.cheese),
         tefapBags: (body.tefapBags as number | undefined) ?? tefapBags(familySize),
         loads: (body.loads as (number | null)[] | undefined) ?? [],
+        intakeInitials: (body.intakeInitials as string | undefined) ?? null,
         taken: item.taken === true,
       });
     } else if (item.kind === "returned") {

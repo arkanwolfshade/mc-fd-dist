@@ -14,7 +14,8 @@ export type CardStatus = (typeof ALL_CARD_STATUSES)[number];
 
 // The Family's location or transport, chosen at the front desk.
 export const ARRIVAL_METHODS = ["East", "West", "AC", "Bus", "Walk", "Other"] as const;
-// Families served through a partner, entered by Distribution at the end of a shift. See ADR 0023.
+// Families served through a partner: entered at the front desk like any other, or by Distribution
+// at the end of a shift. See ADR 0023 and 0060.
 export const PARTNER_METHODS = ["DD", "HH"] as const;
 export const ALL_ARRIVAL_METHODS = [...ARRIVAL_METHODS, ...PARTNER_METHODS] as const;
 export type ArrivalMethod = (typeof ALL_ARRIVAL_METHODS)[number];
@@ -38,6 +39,27 @@ export function arrivalLabel(method: ArrivalMethod): string {
 
 export function isPartnerMethod(method: string): method is PartnerMethod {
   return (PARTNER_METHODS as readonly string[]).includes(method);
+}
+
+// Whether Distribution entered this partner Family at the end of the shift, already served. Only the
+// front desk gives intake initials, so a card without any did not come from there. See ADR 0060.
+export function enteredServed(card: {
+  arrivalMethod: string;
+  intakeInitials: string | null;
+}): boolean {
+  return isPartnerMethod(card.arrivalMethod) && card.intakeInitials === null;
+}
+
+// Whether a card may still change to or from a partner Family. See ADR 0060.
+export const PARTNER_SWAP_RULE =
+  "Once a Family is served, their card can't change to or from Door Dash or Helping Hands";
+
+export function canSwapPartner(card: {
+  arrivalMethod: string;
+  intakeInitials: string | null;
+  status: CardStatus;
+}): boolean {
+  return card.status !== "distributed" && !enteredServed(card);
 }
 
 // The rule printed on the MC-FD and MC-Dist footers: 1-4 = 1, 5-8 = 2, 9+ = 3.
@@ -72,13 +94,9 @@ export function bagsAfter(current: BagState, changes: BagChanges): number {
     : tefapBags(changes.familySize ?? current.familySize);
 }
 
-// Whether a card waits in Distribution's queue: called or confirmed, and not a partner Family,
-// who is saved as already served. See ADR 0023.
-export function inDistributionQueue(card: { status: CardStatus; arrivalMethod: string }): boolean {
-  return (
-    (card.status === "called" || card.status === "confirmed") &&
-    !isPartnerMethod(card.arrivalMethod)
-  );
+// Whether a card waits in Distribution's queue.
+export function inDistributionQueue(card: { status: CardStatus }): boolean {
+  return card.status === "called" || card.status === "confirmed";
 }
 
 // The order families were called in. A family called before the order was kept has none, and was

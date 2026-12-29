@@ -142,7 +142,14 @@ describe("withPending", () => {
     ]);
     expect(view.pendingReturned).toMatchObject([{ weight: 3.5 }]);
     expect(view.pendingCards).toMatchObject([
-      { number: 60, arrivalMethod: "DD", tefapBags: 3, loads: [9, 8, 7] },
+      {
+        number: 60,
+        arrivalMethod: "DD",
+        tefapBags: 3,
+        loads: [9, 8, 7],
+        // Tells it from one the front desk entered. See ADR 0060.
+        intakeInitials: null,
+      },
     ]);
   });
 });

@@ -1,8 +1,9 @@
 import type { ComponentChildren } from "preact";
 import { useId } from "preact/hooks";
-import { ARRIVAL_METHODS, arrivalLabel, tefapBags } from "../../server/rules.js";
+import { ALL_ARRIVAL_METHODS, arrivalLabel, tefapBags } from "../../server/rules.js";
 import { cardDetails, InitialsField, SeniorBoxAndCheese, Ticket } from "./CardActions.js";
 import { ErrorMessage, NoteField, ScreenReaderText } from "./Controls.js";
+import { chooseMethod } from "./forms.js";
 import type { CardForm, SavedCard } from "./forms.js";
 import type { HelpTopic } from "./help-topics.js";
 import { HelpPopout } from "./HelpPopout.js";
@@ -160,13 +161,13 @@ function Arrival(props: FieldProps) {
     <fieldset>
       <legend>Location or transport</legend>
       <div class="choices">
-        {ARRIVAL_METHODS.map((option) => (
+        {ALL_ARRIVAL_METHODS.map((option) => (
           <button
             type="button"
             key={option}
             class={method === option ? "selected" : ""}
             aria-pressed={method === option}
-            onClick={() => props.onChange({ method: option })}
+            onClick={() => props.onChange(chooseMethod(option))}
           >
             {arrivalLabel(option)}
           </button>
@@ -177,7 +178,7 @@ function Arrival(props: FieldProps) {
 }
 
 function Boxes(props: FieldProps) {
-  const { seniorBox, cheese } = props.form;
+  const { method, seniorBox, cheese } = props.form;
   const nameId = useId();
   return (
     <div>
@@ -185,7 +186,12 @@ function Boxes(props: FieldProps) {
         <span id={nameId}>For seniors</span>
       </NameLine>
       <div role="group" aria-labelledby={nameId}>
-        <SeniorBoxAndCheese seniorBox={seniorBox} cheese={cheese} onChange={props.onChange} />
+        <SeniorBoxAndCheese
+          seniorBox={seniorBox}
+          cheese={cheese}
+          noSeniorBox={method === "DD"}
+          onChange={props.onChange}
+        />
       </div>
     </div>
   );

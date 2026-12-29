@@ -66,3 +66,5 @@ The **Extras check** is withdrawn (issue #106). Testers found Distribution no lo
 ## Amendment, 2026-12-07: no Senior Box for Door Dash
 
 The food bank asked that a Door Dash Family never get a Senior Box, and so never Cheese, which comes only with a Senior Box (ADR 0020). Helping Hands Families are unchanged. The server refuses a Door Dash card with a Senior Box with "Door Dash Families don't get a Senior Box", both when the card is entered and when a change would leave it so, including a Helping Hands card with a Senior Box switched to Door Dash. In the end-of-shift panel, choosing Door Dash clears the Senior Box and Cheese and turns the **Senior Box** button off, and the form refuses the same card before sending it.
+
+*Amended 2026-12-28:* the front desk can also enter Door Dash and Helping Hands Families, who then wait in the queue ([ADR 0060](0060-let-the-front-desk-enter-partner-families.md)).

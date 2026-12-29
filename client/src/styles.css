@@ -831,6 +831,22 @@ span.info-from {
   padding-top: 14px;
 }
 
+/* Partner Families from the front desk, listed above the form so that no one enters them again. */
+.front-desk-partners {
+  display: grid;
+  gap: 4px;
+}
+
+.front-desk-partners > h3,
+.front-desk-partners > p {
+  margin: 0;
+}
+
+.front-desk-partners .status {
+  justify-self: start;
+  margin-top: 4px;
+}
+
 @supports not selector(:popover-open) {
   .help-button {
     display: none;

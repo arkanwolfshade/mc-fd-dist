@@ -488,7 +488,8 @@ describe("shift and card routes", () => {
       ["a card number of zero", { number: 0 }],
       ["a card number above the cap", { number: 10000 }],
       ["an unknown arrival method", { arrivalMethod: "Helicopter" }],
-      ["a partner as an arrival method", { arrivalMethod: "DD" }],
+      ["a partner Family without initials", { arrivalMethod: "DD", intakeInitials: undefined }],
+      ["a Door Dash Family with a Senior Box", { arrivalMethod: "DD", seniorBox: true }],
     ])("rejects %s", async (_name, overrides) => {
       const shiftId = await openShift();
       const response = await request("POST", `/api/shifts/${shiftId}/cards`, frontDesk, {
@@ -611,7 +612,27 @@ describe("shift and card routes", () => {
       expect(response.json().error).toBe("Weigh cart 2, then add the partner Family");
     });
 
-    it("refuses intake initials, which partner Families do not have", async () => {
+    it("queues one the front desk enters, until distribution weighs and serves it", async () => {
+      const card = await addCard(await openShift(), {
+        arrivalMethod: "HH",
+        seniorBox: false,
+        familySize: 3,
+      });
+      expect(card).toMatchObject({ status: "entered", arrivalMethod: "HH", intakeInitials: "AB" });
+      await patchCard(card.id, frontDesk, { revision: 1, status: "called" });
+      await patchCard(card.id, distribution, { revision: 2, status: "confirmed" });
+      const early = await patchCard(card.id, distribution, { revision: 3, status: "distributed" });
+      expect(early.json().error).toBe("Weigh cart 1, then mark the Family distributed");
+      const served = await patchCard(card.id, distribution, {
+        revision: 3,
+        status: "distributed",
+        loads: [12, null, null],
+      });
+      expect(served.statusCode).toBe(200);
+      expect(served.json()).toMatchObject({ status: "distributed", totalWeight: 12 });
+    });
+
+    it("refuses intake initials from distribution, which has none to give", async () => {
       const response = await addPartnerCard(await openShift(), distribution, {
         intakeInitials: "AB",
       });
@@ -975,10 +996,50 @@ describe("shift and card routes", () => {
       expect(response.json()).not.toHaveProperty("extrasAdded");
     });
 
-    it("keeps a walk-in Family from becoming a partner Family", async () => {
-      const card = await addCard(await openShift());
-      const response = await patchCard(card.id, distribution, { revision: 1, arrivalMethod: "DD" });
+    it("changes a card to and from a partner Family until the Family is served", async () => {
+      const card = await addCard(await openShift(), { seniorBox: false, familySize: 3 });
+      const toPartner = await patchCard(card.id, frontDesk, { revision: 1, arrivalMethod: "DD" });
+      expect(toPartner.statusCode).toBe(200);
+      await patchCard(card.id, frontDesk, { revision: 2, status: "called" });
+      const back = await patchCard(card.id, distribution, { revision: 3, arrivalMethod: "Bus" });
+      expect(back.statusCode).toBe(200);
+      await patchCard(card.id, distribution, { revision: 4, status: "confirmed" });
+      await patchCard(card.id, distribution, {
+        revision: 5,
+        status: "distributed",
+        loads: [9, null, null],
+      });
+      const late = await patchCard(card.id, distribution, {
+        revision: 6,
+        status: "confirmed",
+        arrivalMethod: "DD",
+      });
+      expect(late.statusCode).toBe(400);
+      expect(late.json().error).toBe(
+        "Once a Family is served, their card can't change to or from Door Dash or Helping Hands",
+      );
+    });
+
+    it("keeps a partner Family entered by distribution a partner Family", async () => {
+      const created = await request(
+        "POST",
+        `/api/shifts/${await openShift()}/cards`,
+        distribution,
+        {
+          clientId: crypto.randomUUID(),
+          ...PARTNER_DETAILS,
+        },
+      );
+      const { id } = created.json();
+      await patchCard(id, distribution, { revision: 1, status: "confirmed" });
+      const response = await patchCard(id, distribution, { revision: 2, arrivalMethod: "Walk" });
       expect(response.statusCode).toBe(400);
+    });
+
+    it("lets the front desk correct the initials on a partner card it entered", async () => {
+      const card = await addCard(await openShift(), { arrivalMethod: "HH" });
+      const response = await patchCard(card.id, frontDesk, { revision: 1, intakeInitials: "CD" });
+      expect(response.json().intakeInitials).toBe("CD");
     });
 
     it("stops the front desk recording weights", async () => {
@@ -1083,7 +1144,7 @@ describe("shift and card routes", () => {
         expect(response.json().intakeInitials).toBe("CD");
       });
 
-      it("refuses initials on a partner card, which has none", async () => {
+      it("refuses initials on a partner card entered without any", async () => {
         const created = await request("POST", `/api/shifts/${await openShift()}/cards`, admin, {
           clientId: crypto.randomUUID(),
           ...PARTNER_DETAILS,
@@ -1093,7 +1154,9 @@ describe("shift and card routes", () => {
           intakeInitials: "CD",
         });
         expect(response.statusCode).toBe(400);
-        expect(response.json().error).toBe("Partner Families have no intake initials");
+        expect(response.json().error).toBe(
+          "A partner Family entered at distribution has no intake initials",
+        );
       });
 
       it("records the corrected initials in the activity log", async () => {
