@@ -1,5 +1,5 @@
 # Front desk guide
-**Version 2.3.0** · Food bank shift tracker · 2026-12-28 · For front desk volunteers
+**Version 2.4.0** · Food bank shift tracker · 2026-12-29 · For front desk volunteers
 
 ---
 
@@ -80,6 +80,9 @@ Each card shows its status as a colored label:
 | Distributed | Green, with a check mark. The Family has their food |
 | Left without food | Gray, with an arrow. The Family left before distribution served them |
 | Deleted | Gray, with a trash can. An admin deleted the card because it was a mistake. The app does not count it |
+
+**[SPEC]**
+If the card has a note, the list shows its first words after the word **Note:**. To read all of a long note, tap **Correct details** while the card is **Waiting**. After you call the Family back, ask distribution.
 
 **[NOTE]**
 A solid red label with a warning sign is a problem, such as **Card 14 is taken**. If **Color-blind friendly colors** is on, Waiting is orange, Confirmed is purple and Distributed is blue.

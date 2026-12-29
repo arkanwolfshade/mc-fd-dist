@@ -35,3 +35,11 @@ The `arrival_method` column has a CHECK constraint listing the allowed codes. SQ
 ## Amendment, 2026-12-23
 
 The card's box labelled **Other** is now labelled **Note for distribution**, or **Note for distribution (describe location or transport)** when Other is the location (issue 177). The field is still `other` in the database, the API and the CSV. The old label was the same word as the location choice, and did not say who reads the box. Both forms now carry a hint: the wall in distribution shows it, most important first, and never a name. The server's message reads "Describe the Family's location or transport in Note for distribution".
+
+## Amendment, 2026-12-29: the note in the front desk's list
+
+Each card in the front desk's list now shows its note, for example "Note: Has a cart", under the intake initials. It is there in every state of the card, for the whole shift. The front desk already receives the note with each card, so this records nothing new and sends nothing to a new place.
+
+- **Cut at one line:** Rows stay easy to scan in a list that holds every card of the day. The end of a long note can be read in **Correct details** while the card is **Waiting**, and at distribution after the call back. The form already asks for the most important first. Rejected: the whole note, which makes rows uneven, and a tap to open the rest, which is one more control to learn.
+- **Who sees it:** The note is free text, so a detail about a Family can be in it. The maintainer says only staff can read the front desk's screens. If a screen moves to where Families can read it, take the note off the list first, as for the wall (ADR 0033).
+- **Not on a card waiting to send:** Like the initials, the note appears once the card is saved.

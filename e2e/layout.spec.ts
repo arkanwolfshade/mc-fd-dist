@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { addCard, callBack, expect, openShift, queueCard, test } from "./fixtures.js";
+import { addCard, callBack, cardRow, expect, openShift, queueCard, test } from "./fixtures.js";
 
 // The size comes from the project, so this file runs once on each phone, tablet and desktop
 // profile (playwright.config.ts). See ADR 0031.
@@ -212,4 +212,33 @@ test("the size of a Family stays whole and uncovered in the front desk's list", 
     await expect(page.getByRole("button", { name: "Undo call back" })).toBeVisible();
     expect(await problems(page)).toEqual([]);
   }
+});
+
+test("the front desk's list shows each note on one line", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  await openShift(frontDesk);
+  const long = "Waiting by the east door with a walker, and needs help to the car. "
+    .repeat(5)
+    .trim();
+  await addCard(frontDesk, { familySize: 5, method: "Walk" });
+  await addCard(frontDesk, { familySize: 3, method: "Bus", other: long });
+  await addCard(frontDesk, { familySize: 4, method: "Walk", other: "Has a cart" });
+
+  const note = (number: number) => cardRow(frontDesk, number).locator(".desk-note");
+  await expect(note(3)).toHaveText("Note: Has a cart");
+  await expect(note(2)).toHaveText(`Note: ${long}`);
+  await expect(cardRow(frontDesk, 1)).toBeVisible();
+  await expect(note(1)).toHaveCount(0);
+
+  // The long note is cut at the end of its line, and does not widen the page.
+  const height = async (number: number) => (await note(number).boundingBox())?.height;
+  expect(await height(2)).toBe(await height(3));
+  expect(await note(2).evaluate((line) => line.scrollWidth > line.clientWidth)).toBe(true);
+  const page = frontDesk.locator("html");
+  expect(await page.evaluate((html) => html.scrollWidth <= html.clientWidth)).toBe(true);
+
+  // Still there once the card is distribution's. The newest card is called back first.
+  await callBack(frontDesk);
+  await expect(cardRow(frontDesk, 3)).toContainText("Called back");
+  await expect(note(3)).toHaveText("Note: Has a cart");
 });

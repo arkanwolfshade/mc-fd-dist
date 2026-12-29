@@ -87,6 +87,7 @@ function CardRow(props: RowProps) {
       <Ticket number={card.number} />
       <Family card={card}>
         <InfoFrom initials={card.intakeInitials} />
+        {card.other.trim() && <span class="desk-note">Note: {card.other}</span>}
       </Family>
       <StatusLabel status={card.status} />
       <RowActions {...props} />
