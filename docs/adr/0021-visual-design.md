@@ -50,3 +50,5 @@ A design review found the screens true to this decision, with small slips. These
 - **The browser bar** uses the app's green in light mode and the dark surface in dark mode, and the installed app's splash screen uses the sage paper.
 
 *Amended 2026-12-17:* the front desk no longer shows the next card number on a ticket. The server gives the number when the card is saved, and the screen shows it afterward ([ADR 0049](0049-let-the-server-give-out-card-numbers.md)).
+
+*Amended 2026-12-28:* each status is now a colored label with an icon, not a word with a mark ([ADR 0059](0059-show-each-card-state-as-a-colored-label-with-an-icon.md)).

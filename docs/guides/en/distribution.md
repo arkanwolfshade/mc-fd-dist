@@ -1,5 +1,5 @@
 # Distribution guide
-**Version 2.1.0** · Food bank shift tracker · 2026-12-28 · For distribution volunteers
+**Version 2.2.0** · Food bank shift tracker · 2026-12-28 · For distribution volunteers
 
 ---
 
@@ -26,6 +26,7 @@ Read `[NOTE]` only if the reason behind a step is needed.
 Each card in the queue shows:
 
 - the card number, in yellow
+- a colored label: **Called back** is yellow with a bell, and **Confirmed** is blue with a box
 - the size of the Family and their location or transport
 - **Intake:** and the initials of the volunteer who typed the details
 - **Give**: the TEFAP bags, and any Senior Box, Cheese or **Extra meat, deli or bakery**

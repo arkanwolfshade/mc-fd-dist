@@ -434,3 +434,31 @@ test("a wall opened by its address closes to the admin's screens, and a station 
   await frontDesk.goto(`${serverUrl}?view=wall`);
   await expect(frontDesk.locator(".station-name")).toHaveText("Front desk");
 });
+
+test("the wall marks its two groups with the same icons and colors as the stations", async ({
+  signIn,
+}) => {
+  const frontDesk = await signIn("front-desk");
+  const distribution = await signIn("distribution");
+  const wall = await signIn("wall");
+  await openShift(frontDesk);
+  for (const familySize of [2, 3]) {
+    await addCard(frontDesk, { familySize, method: "Walk" });
+    await callBack(frontDesk);
+  }
+  await queueCard(distribution, 1).getByRole("button", { name: "Confirm card 1" }).click();
+
+  for (const [name, number] of [
+    ["Confirmed", 1],
+    ["Called back", 2],
+  ] as const) {
+    const onWall = group(wall, name).locator("h2 .state");
+    const atStation = queueCard(distribution, number).locator(".state");
+    await expect(onWall).toContainText(name);
+    expect(await onWall.locator("svg").innerHTML()).toBe(
+      await atStation.locator("svg").innerHTML(),
+    );
+    const color = await atStation.evaluate((node) => getComputedStyle(node).backgroundColor);
+    await expect(onWall).toHaveCSS("background-color", color);
+  }
+});

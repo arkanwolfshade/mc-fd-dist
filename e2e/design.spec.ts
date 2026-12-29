@@ -3,6 +3,7 @@ import {
   addCard,
   callBack,
   cardRow,
+  distribute,
   expect,
   LOST,
   openPartnerPanel,
@@ -286,4 +287,43 @@ test("a number field shows its arrows before the pointer reaches it", async ({ s
 
   await frontDesk.mouse.click(box.x + box.width - 18, box.y + box.height * 0.35);
   await expect(size).toHaveValue("1");
+});
+
+// The states used to share one dot, and two of them one green. See ADR 0059.
+test("each state of a card has its own icon and a label in its own color", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  const distribution = await signIn("distribution");
+  const admin = await signIn("pat");
+  await openShift(frontDesk);
+  for (const familySize of [1, 2, 3, 4, 5, 6]) {
+    await addCard(frontDesk, { familySize, method: "Walk" });
+  }
+  for (const number of [2, 3, 4]) {
+    await cardRow(frontDesk, number)
+      .getByRole("button", { name: /^Call back/ })
+      .click();
+  }
+  await queueCard(distribution, 3).getByRole("button", { name: "Confirm card 3" }).click();
+  await distribute(distribution, 4, { carts: [40] });
+  await distribution.getByRole("button", { name: "Close shift" }).click();
+  const left = distribution.locator(".unserved > li").filter({ hasText: "Family of 5" });
+  await left.getByRole("button", { name: "Left without food" }).click();
+  await left.getByRole("button", { name: "Yes, left without food" }).click();
+  await admin.getByRole("button", { name: "Front desk", exact: true }).click();
+  await cardRow(admin, 6).getByRole("button", { name: "Delete" }).click();
+  await cardRow(admin, 6).getByRole("button", { name: "Yes, delete" }).click();
+
+  const states = ["Waiting", "Called back", "Confirmed", "Distributed", "Left without food"];
+  const seen = { icons: new Set<string>(), colors: new Set<string>() };
+  for (const [index, words] of [...states, "Deleted"].entries()) {
+    const label = cardRow(frontDesk, index + 1).locator(".status");
+    await expect(label).toHaveText(words);
+    // The word says the same, so a screen reader skips the picture.
+    await expect(label.locator("svg")).toHaveAttribute("aria-hidden", "true");
+    seen.icons.add(await label.locator("svg").innerHTML());
+    seen.colors.add(await label.evaluate((node) => getComputedStyle(node).backgroundColor));
+  }
+  expect(seen.icons.size).toBe(6);
+  // The last two are both gray: the card is finished.
+  expect(seen.colors.size).toBe(5);
 });

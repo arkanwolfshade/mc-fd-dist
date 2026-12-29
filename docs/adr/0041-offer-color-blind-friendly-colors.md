@@ -48,3 +48,5 @@ Status labels already pair each color with a word and a dot whose fill differs, 
 - The wall display has no Help screen, so the switch can't be set there. The display uses only the offline and ticket tints.
 - A new meaning color needs a color-blind value as well as a dark one. `docs/developer/development.md` says how.
 - The simulation is a model. No color-blind volunteer has tried the colors yet.
+
+*Amended 2026-12-28:* each status is now a colored label with an icon, and two colors for Confirmed join the six that change ([ADR 0059](0059-show-each-card-state-as-a-colored-label-with-an-icon.md)).

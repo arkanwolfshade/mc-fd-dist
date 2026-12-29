@@ -14,6 +14,8 @@
   --alert: #a8321f;
   --alert-tint: #fbe4df;
   --called: #8a5a00;
+  --confirmed: #1f5f99;
+  --confirmed-tint: #e1ecf7;
   --font-body: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-number: "Atkinson Hyperlegible Mono", ui-monospace, "Cascadia Mono", monospace;
   /* The five text sizes. The wall display sizes its own text by the screen's height. */
@@ -44,6 +46,8 @@
     --alert: #ff9a85;
     --alert-tint: #43221c;
     --called: #f0bd5e;
+    --confirmed: #9cc8f7;
+    --confirmed-tint: #1b2f47;
 
     color-scheme: dark;
   }
@@ -62,14 +66,16 @@
   --alert: #ff9a85;
   --alert-tint: #43221c;
   --called: #f0bd5e;
+  --confirmed: #9cc8f7;
+  --confirmed-tint: #1b2f47;
 
   color-scheme: dark;
 }
 
 /* Color-blind friendly colors, chosen on the Help screen (ADR 0041): blue for go and orange
    for alert, which stay apart for red-green color blindness, with Light or Dark. Called is
-   ink, since orange and amber look alike then; its yellow dot still marks it. Only these
-   six change. The two dark blocks must match, and outrank the dark blocks above. */
+   ink, since orange and amber look alike then; its yellow label still marks it. Confirmed is a
+   solid purple, since a pale one looks like the blue of go (ADR 0059). Only these eight change. The two dark blocks must match, and outrank the dark blocks above. */
 :root[data-color-blind] {
   --go: #0068a6;
   --go-text: #005a8f;
@@ -77,6 +83,8 @@
   --alert: #b33c00;
   --alert-tint: #fbe6d6;
   --called: var(--ink);
+  --confirmed: #fff;
+  --confirmed-tint: #7b3f8f;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -86,6 +94,8 @@
     --go-tint: #17303f;
     --alert: #ff9a52;
     --alert-tint: #45291a;
+    --confirmed: #1d2b24;
+    --confirmed-tint: #dcaeea;
   }
 }
 
@@ -95,6 +105,8 @@
   --go-tint: #17303f;
   --alert: #ff9a52;
   --alert-tint: #45291a;
+  --confirmed: #1d2b24;
+  --confirmed-tint: #dcaeea;
 }
 
 * {
@@ -575,7 +587,7 @@ a.button {
 
 /* The front desk's rows also show a status, so in a narrow list the buttons take a line of their
    own, or they squeeze the size of the Family under it. The list is measured, not the screen,
-   because it shares the screen with the form. A row needs about 480 px for one button and 670 px
+   because it shares the screen with the form. A row needs about 510 px for one button and 700 px
    for an admin's three. Narrower than that, it stacks, with the buttons
    across the whole row so that two fit side by side. */
 .desk-cards {
@@ -583,8 +595,25 @@ a.button {
 }
 
 /* stylelint-disable-next-line media-feature-range-notation -- range notation needs Safari 16.4 */
-@container (max-width: 680px) {
+@container (max-width: 710px) {
   .desk-cards .row-actions:has(> :nth-child(2)) {
+    grid-column: 2 / -1;
+    justify-content: flex-start;
+  }
+}
+
+/* A card whose number was taken: its label and its button are the widest. */
+/* stylelint-disable-next-line media-feature-range-notation -- range notation needs Safari 16.4 */
+@container (max-width: 590px) {
+  .desk-cards > .pending-card > button {
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+}
+
+/* stylelint-disable-next-line media-feature-range-notation -- range notation needs Safari 16.4 */
+@container (max-width: 520px) {
+  .desk-cards .row-actions {
     grid-column: 2 / -1;
     justify-content: flex-start;
   }
@@ -893,42 +922,70 @@ fieldset .info-from > label {
   border-radius: 50%;
 }
 
-.status.called {
-  color: var(--called);
-}
-
-.status.called::before {
-  background: var(--ticket);
-}
-
-.status.confirmed {
-  color: var(--go-text);
-}
-
-.status.distributed {
-  color: var(--go-text);
-}
-
-.status.distributed::before {
-  background: var(--go);
-}
-
-.status.left {
-  color: var(--alert);
-}
-
 .status.pending {
   font-weight: 400;
 }
 
-.status.taken {
+/* A card's state: the word on a colored label, with an icon in place of the mark. A state's tint
+   is pale, and a problem's label is solid, because Waiting is red as well. See ADR 0059. */
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.25em 0.75em 0.25em 0.55em;
+  border-radius: 1em;
+  background: var(--paper);
+  color: var(--muted);
+}
+
+.state::before {
+  content: none;
+}
+
+.state svg {
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.state.entered {
+  background: var(--alert-tint);
   color: var(--alert);
+}
+
+.state.called {
+  background: var(--ticket-tint);
+  color: var(--called);
+}
+
+.state.confirmed {
+  background: var(--confirmed-tint);
+  color: var(--confirmed);
+}
+
+.state.distributed {
+  background: var(--go-tint);
+  color: var(--go-text);
+}
+
+.state.taken {
+  background: var(--alert);
+  color: var(--surface);
   white-space: normal;
 }
 
 /* The card this desk saved last. */
 .cards > li.made-here {
   background: var(--ticket-tint);
+}
+
+.made-here .state.called {
+  background: var(--surface);
 }
 
 /* A deleted card stays in the list for the record: struck out and faded, with nothing to press.
@@ -1307,10 +1364,15 @@ fieldset .info-from > label {
 
 .wall-group h2 {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   margin: 0 0 1vh;
   font-size: 4.2vh;
+}
+
+/* The label's own padding must not take room from the list, or the wall shows a Family less. */
+.wall-state {
+  margin-block: -0.25em;
 }
 
 .wall-hint {
