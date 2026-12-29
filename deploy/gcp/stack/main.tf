@@ -1,5 +1,5 @@
-# The Google counterpart of deploy/aws/stack.yaml, for a trial that holds test data only
-# (ADR 0037). Deploy applies it through Infrastructure Manager as im-stack before each release.
+# The production server on Google Cloud (ADR 0052). It began as a trial (ADR 0037), which some
+# names still say. Deploy applies it through Infrastructure Manager as im-stack before each release.
 # It creates one free-tier server, kept by an auto-healing group that restarts it if it stops
 # answering and holds on to its disk and address, on a network of its own, so the project's
 # default network and its open SSH rule never apply to it.
@@ -30,8 +30,9 @@ resource "google_compute_network" "trial" {
   auto_create_subnetworks = false
 }
 
+# nosemgrep: terraform.gcp.security.gcp-sub-network-logging-enabled.gcp-sub-network-logging-enabled -- flow logs help trace an attack afterwards but stop nothing, and are charged; accepted in ADR 0052
 resource "google_compute_subnetwork" "trial" {
-  # checkov:skip=CKV_GCP_26: flow logs are charged, and the trial holds test data only.
+  # checkov:skip=CKV_GCP_26: flow logs stop nothing and are charged; see the nosemgrep line above.
   name                     = local.name
   network                  = google_compute_network.trial.id
   ip_cidr_range            = "10.10.0.0/24"
