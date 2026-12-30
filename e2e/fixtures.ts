@@ -24,6 +24,8 @@ interface Fixtures {
   release: string;
   // The folder the server gives the app's own files from.
   clientDir: string;
+  // `deploy` puts a newer server in this one's place, as a release does.
+  server: { url: string; deploy: (commit: string) => Promise<void> };
   serverUrl: string;
   signIn: (
     username: string,
@@ -38,7 +40,7 @@ export const test = base.extend<Fixtures>({
   clientDir: [resolve("dist/client"), { option: true }],
 
   // Own server and database per test, because each date allows only one shift.
-  serverUrl: async ({ withDisplay, release, clientDir }, use) => {
+  server: async ({ withDisplay, release, clientDir }, use) => {
     const db = openDatabase(":memory:");
     await createAccount(db, { username: "front-desk", password: PASSWORD, role: "front_desk" });
     await createAccount(db, { username: "distribution", password: PASSWORD, role: "distribution" });
@@ -46,18 +48,26 @@ export const test = base.extend<Fixtures>({
     if (withDisplay) {
       await createAccount(db, { username: "wall", password: PASSWORD, role: "display" });
     }
-    const app = await buildApp({
-      db,
-      cookieSecure: false,
-      clientDir,
-      build: { version: release, commit: "" },
-    });
-    await app.listen({ port: 0, host: "127.0.0.1" });
+    async function start(port: number, commit: string) {
+      const build = { version: release, commit };
+      const started = await buildApp({ db, cookieSecure: false, clientDir, build });
+      await started.listen({ port, host: "127.0.0.1" });
+      return started;
+    }
+    let app = await start(0, "");
     const { port } = app.server.address() as AddressInfo;
-    await use(`http://127.0.0.1:${port}/`);
+    await use({
+      url: `http://127.0.0.1:${port}/`,
+      deploy: async (commit) => {
+        await app.close();
+        app = await start(port, commit);
+      },
+    });
     await app.close();
     db.close();
   },
+
+  serverUrl: ({ server }, use) => use(server.url),
 
   pageErrors: async ({}, use) => {
     const errors: string[] = [];
