@@ -77,6 +77,33 @@ function App() {
   return <Station identity={{ ...identity, role: identity.role }} onSignedOut={signedOut} />;
 }
 
+function isNumberBox(target: EventTarget | null): target is HTMLInputElement {
+  return target instanceof HTMLInputElement && target.type === "number";
+}
+
+// The browser takes scrolling over the number box in use as a press of the box's arrows, so a Family
+// of 4 was saved as a Family of 1.
+document.addEventListener(
+  "wheel",
+  ({ target }) => {
+    if (!isNumberBox(target)) return;
+    // Only while the browser handles this event: the page scrolls, and the box keeps the focus.
+    target.readOnly = true;
+    setTimeout(() => {
+      target.readOnly = false;
+    }, 0);
+  },
+  { passive: true },
+);
+// While Num Lock is off, the 2 and 8 of a number pad are arrows, and put a 1 in a blank box. The
+// arrow keys themselves still change a number.
+document.addEventListener("keydown", (event) => {
+  const onNumberPad = event.location === KeyboardEvent.DOM_KEY_LOCATION_NUMPAD;
+  if (onNumberPad && isNumberBox(event.target) && /^Arrow(Up|Down)$/.test(event.key)) {
+    event.preventDefault();
+  }
+});
+
 render(<App />, document.getElementById("app") as HTMLElement);
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {

@@ -289,6 +289,35 @@ test("a number field shows its arrows before the pointer reaches it", async ({ s
   await expect(size).toHaveValue("1");
 });
 
+// The browser takes it as a press of the arrows, so a Family of 4 was saved as a Family of 1.
+test("scrolling over a number field moves the page, not the number", async ({ signIn }) => {
+  const frontDesk = await signIn("front-desk");
+  await openShift(frontDesk);
+  const size = frontDesk.getByLabel("# in Family");
+  await size.fill("4");
+  await size.hover();
+  await frontDesk.mouse.wheel(0, 100);
+  await expect
+    .poll(async () => [await size.inputValue(), await frontDesk.evaluate(() => scrollY > 0)])
+    .toEqual(["4", true]);
+});
+
+test("the arrow keys change a number field, but a number pad's digits do not", async ({
+  signIn,
+}) => {
+  const frontDesk = await signIn("front-desk");
+  await openShift(frontDesk);
+  const size = frontDesk.getByLabel("# in Family");
+  // The 2 of a number pad is a down arrow while Num Lock is off, and used to enter a 1.
+  await size.press("Numpad2");
+  await expect(size).toHaveValue("");
+  await size.fill("4");
+  await size.press("ArrowUp");
+  await expect(size).toHaveValue("5");
+  await size.press("ArrowDown");
+  await expect(size).toHaveValue("4");
+});
+
 // The states used to share one dot, and two of them one green. See ADR 0059.
 test("each state of a card has its own icon and a label in its own color", async ({ signIn }) => {
   const frontDesk = await signIn("front-desk");
