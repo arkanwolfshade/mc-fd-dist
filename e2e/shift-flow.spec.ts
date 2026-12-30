@@ -13,7 +13,6 @@ import {
   PASSWORD,
   queueCard,
   test,
-  WEBKIT_KEEPS_SOCKET,
   totalsRow,
 } from "./fixtures.js";
 
@@ -75,8 +74,8 @@ test("distribution lists families in the order they were called, not by card num
   await expect(queue).toHaveText(["1", "2", "3"]);
 });
 
-// Playwright cannot hold back a request that a service worker controls, which WebKit treats as
-// every request from the page, so this test runs without one. The race it covers has nothing to do with it.
+// The service worker could hide this request from the route that holds back its answer. The race
+// this covers has nothing to do with the worker.
 test.describe("a reload answered late", () => {
   test.use({ serviceWorkers: "block" });
 
@@ -438,9 +437,7 @@ test("a station acting on an outdated card is told to review it", async ({ signI
 
 test("a station that loses its connection warns, then recovers the missed updates", async ({
   signIn,
-  browserName,
 }) => {
-  test.skip(browserName === "webkit", WEBKIT_KEEPS_SOCKET);
   const frontDesk = await signIn("front-desk");
   const distribution = await signIn("distribution");
   await openShift(frontDesk);
