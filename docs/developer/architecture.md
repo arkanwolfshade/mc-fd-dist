@@ -1,5 +1,5 @@
 # Architecture
-**Version 1.21.0** · mc-fd-dist · 2026-12-28 · For developers
+**Version 1.22.0** · mc-fd-dist · 2026-12-30 · For developers
 
 ---
 
@@ -144,6 +144,7 @@ The tables and what each holds:
 - A button pressed again before the answer saves once. The outbox gives the same change the same answer, and the returned weight and partner Family forms, which keep what was typed until the answer, ignore the second press.
 - A write is stored before it is first sent, so a reload before the answer does not lose it. A request with no answer in 10 seconds counts as a network error.
 - Later queued changes to a card are rebased on the revision returned by the earlier one.
+- Two windows of one login share the stored queue. Each save replaces only that window's own writes, and a window removes a finished write that the other put back (`dropFinished`, run on the browser's `storage` event).
 - Network errors, 5xx, 408 and 429 retry later. 401 keeps the queue and signs out. Other 4xx drop the write and report it on screen.
 - Loading the shift follows the same rule: a failure the outbox would retry, including an error page that is not JSON, puts the station in offline mode with the shift saved on the device.
 - A station shows that it is offline, and asks for typed card numbers, only when the loss has lasted five seconds (`client/src/useShiftSync.ts`). Its return shows at once. A dropped socket reconnects at once if it had been working, and otherwise every two seconds.
@@ -180,4 +181,4 @@ ADR 0014 records the reasoning and the trade-offs, including what is lost if a d
 - Chromebook and phone layouts, tap-target and text sizes, and offline reloads are checked in emulated profiles (ADR 0031). Between phone and laptop width, only the layout is checked. Nothing is tested on Safari, so iPhones and iPads are unchecked.
 - Guide pictures are saved on a device only once seen. Offline before that, a station shows each picture's description instead.
 - Memory use has been measured only in CI, not on the Google server (an e2-micro): the app used about 45 MB and Caddy about 11 MB. Docker and Ubuntu were not measured, and nothing has been load-tested.
-- Two tabs signed in as the same station on one device would each keep their own queue and overwrite each other's saved copy.
+- If a window is closed while its entries wait, a second window of the same login does not show or send them. They stay on the device until a window of that login is opened or reloaded.

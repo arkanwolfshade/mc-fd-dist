@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "./api.js";
 import { Outbox } from "./outbox.js";
 import type { QueuedWrite } from "./outbox.js";
@@ -156,6 +156,64 @@ describe("Outbox", () => {
       respond = async () => ({ ok: true });
       await box.flush();
       expect(outbox().items).toEqual([]);
+    });
+
+    // Two windows signed in as the same station share one stored queue.
+    describe("with a second window open", () => {
+      const storedLabels = () => outbox().items.map((item) => item.label);
+
+      it("keeps what the other window is waiting to send", async () => {
+        respond = () => Promise.reject(NETWORK_DOWN);
+        const [one, two] = [outbox(), outbox()];
+        await one.submit(write({ label: "one" }));
+        await two.submit(write({ label: "two" }));
+        expect(storedLabels()).toEqual(["one", "two"]);
+      });
+
+      it("keeps it when this window's own save goes straight through", async () => {
+        respond = () => Promise.reject(NETWORK_DOWN);
+        const [one, two] = [outbox(), outbox()];
+        await one.submit(write({ label: "one" }));
+        respond = async () => ({ ok: true });
+        await two.submit(write({ label: "two" }));
+        expect(storedLabels()).toEqual(["one"]);
+      });
+
+      it("forgets a write that it found on the device and sent", async () => {
+        respond = () => Promise.reject(NETWORK_DOWN);
+        const [one, two] = [outbox(), outbox()];
+        await one.submit(write({ label: "one" }));
+        await two.submit(write({ label: "two" }));
+        const reopened = outbox();
+        respond = async () => ({ ok: true });
+        await reopened.flush();
+        expect(storedLabels()).toEqual([]);
+      });
+
+      // The browser passes a stored change to the other window a moment late, so a window that saves
+      // in that moment puts back what this one has just finished with.
+      it("removes a sent write that the other window put back", async () => {
+        respond = () => Promise.reject(NETWORK_DOWN);
+        const [one, two] = [outbox(), outbox()];
+        await one.submit(write({ label: "one" }));
+        await two.submit(write({ label: "two" }));
+        const before = storage.getItem("outbox:test") ?? "";
+        respond = async () => ({ ok: true });
+        await one.flush();
+        storage.setItem("outbox:test", before);
+        one.dropFinished();
+        expect(storedLabels()).toEqual(["two"]);
+      });
+
+      it("leaves the stored queue alone when there is nothing of its own to remove", async () => {
+        respond = () => Promise.reject(NETWORK_DOWN);
+        const [one, two] = [outbox(), outbox()];
+        await one.submit(write({ label: "one" }));
+        await two.submit(write({ label: "two" }));
+        const save = vi.spyOn(storage, "setItem");
+        one.dropFinished();
+        expect(save).not.toHaveBeenCalled();
+      });
     });
 
     it("starts empty if the stored queue is unreadable", () => {

@@ -56,6 +56,9 @@ export class Outbox {
   // Being sent for the first time. Kept on the device too, so that a reload before the answer
   // sends them again, but not shown as waiting, because nothing is wrong yet.
   private sending: QueuedWrite[] = [];
+  // The ID of every write this window has made, or found on the device. Any other in the stored
+  // queue came from a second window of the same login, so it is not this one's to drop.
+  private readonly mine: Set<string>;
   // The answer each of those will get, by what it saves.
   private answers = new Map<string, Promise<SubmitResult>>();
   private flushing: Promise<void> | null = null;
@@ -63,6 +66,7 @@ export class Outbox {
 
   constructor(private readonly options: OutboxOptions) {
     this.items = this.load();
+    this.mine = new Set(this.items.map((item) => item.id));
   }
 
   subscribe(listener: (items: QueuedWrite[]) => void): () => void {
@@ -84,6 +88,7 @@ export class Outbox {
 
   private async trySending(write: Omit<QueuedWrite, "id">): Promise<SubmitResult> {
     const item: QueuedWrite = { id: crypto.randomUUID(), ...write };
+    this.mine.add(item.id);
     if (this.items.some((queued) => !queued.taken) || this.flushing) {
       this.enqueue(item);
       return { status: "queued" };
@@ -140,6 +145,14 @@ export class Outbox {
     }
   }
 
+  // Another window that saves in the moment before it learns of this one's change puts back a write
+  // that is finished here, and a reload would send it again. The caller runs this on each change
+  // the other window makes. It only removes, so that two windows cannot undo each other forever.
+  dropFinished(): void {
+    const unfinished = new Set([...this.items, ...this.sending].map((item) => item.id));
+    if (this.load().some((item) => this.mine.has(item.id) && !unfinished.has(item.id))) this.save();
+  }
+
   // Gives a held card up its typed number, so the server gives it the next one. The caller
   // flushes afterward.
   retakeNumber(id: string): void {
@@ -193,9 +206,10 @@ export class Outbox {
   }
 
   private save(): void {
+    const others = this.load().filter((item) => !this.mine.has(item.id));
     this.options.storage.setItem(
       this.options.key,
-      JSON.stringify([...this.items, ...this.sending]),
+      JSON.stringify([...others, ...this.items, ...this.sending]),
     );
   }
 

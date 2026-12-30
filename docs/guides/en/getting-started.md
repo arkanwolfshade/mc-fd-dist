@@ -1,5 +1,5 @@
 # Getting started
-**Version 2.1.0** · Food bank shift tracker · 2026-12-28 · For volunteers and staff
+**Version 2.1.1** · Food bank shift tracker · 2026-12-30 · For volunteers and staff
 
 ---
 
@@ -110,6 +110,7 @@ Fix: Ask an admin for the current password. Sign in with the same username. The 
 - After about five seconds, a yellow message says **Connection lost**.
 - Continue to work. The device keeps your entries and marks them **waiting to send**.
 - When the connection returns, the device sends the entries in order. You do not need to do anything.
+- Keep the window open while entries are waiting. If you close it, open the app again. The device kept the entries and sends them then.
 - While the station is offline, it cannot show new entries from other stations.
 
 ![The front desk without a connection](../images/front-desk-offline.png)

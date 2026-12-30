@@ -186,4 +186,15 @@ describe("useOutbox", () => {
     expect(onSignedOut).toHaveBeenCalledOnce();
     expect(hook.current.waiting.map((write) => write.label)).toEqual(["Card 11"]);
   });
+
+  it("clears a sent write that a second window put back", async () => {
+    stored(create("a", 1));
+    const { hook } = await station();
+    send.mockResolvedValue(card(1));
+    await act(() => hook.current.outbox.flush());
+
+    stored(create("a", 1));
+    window.dispatchEvent(new Event("storage"));
+    expect(localStorage.getItem("outbox:pat")).toBe("[]");
+  });
 });
