@@ -127,4 +127,13 @@ if [ -n "${GITHUB_ACTIONS:-}" ]; then
   echo "::notice title=Container memory::$memory"
 fi
 
+echo "--- The log of a replaced container"
+# A release replaces the app's container. The command in operations.md must still find what the
+# old one logged, and what the new one logs, by the same name.
+name="$(docker compose ps --format '{{.Name}}' app)"
+docker compose up -d --force-recreate app
+wait_healthy
+logged="$(sudo journalctl "CONTAINER_NAME=$name" --since '1 hour ago' -o json --output-fields=CONTAINER_ID)"
+[ "$(grep -o '"CONTAINER_ID":"[0-9a-f]*"' <<<"$logged" | sort -u | wc -l)" -ge 2 ]
+
 echo "Smoke test passed"

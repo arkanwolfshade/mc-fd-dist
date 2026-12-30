@@ -18,11 +18,10 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+    # The server's journal keeps a log after its container is gone, and every release replaces the
+    # app's. How to read an earlier shift: docs/developer/operations.md, section 7.
     logging: &logging
-      driver: json-file
-      options:
-        max-size: 10m
-        max-file: "3"
+      driver: journald
 
   caddy:
     # Pinned by digest; Dependabot moves the digest and the version. See ADR 0029.

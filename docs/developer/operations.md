@@ -260,6 +260,15 @@ Symptom: Stations show **Connection lost** for more than a few minutes, and the 
 Cause: The server, the app, Caddy, the Cloudflare Tunnel, DNS, the network at the food bank, or the cloud provider.
 Fix: Switch the shift to the paper sheets. Then sign in to the server (section 1) and run `cd /opt/mc-fd-dist`, `sudo docker compose ps` and `sudo docker compose logs --tail=100`. On Google, `app`, `caddy` and `cloudflared` should all be running. If nothing answers on port 80 for five minutes, Google restarts the server by itself. If the server or its disk is gone, rebuild it (section 9). A **Deploy** during a shift waits for the shift to end unless **force** is ticked. After the shift, enter the paper records in the app and close the shift.
 
+**[SPEC]**
+Reading the log of an earlier shift. The app, Caddy and the tunnel write to the server's journal, which keeps their lines when a release replaces the containers:
+- On the server, with the shift's own date and hours: `sudo journalctl CONTAINER_NAME=mc-fd-dist-app-1 --since "2027-01-04 07:00" --until "2027-01-04 14:00" -o cat`. The others are `mc-fd-dist-caddy-1` and `mc-fd-dist-cloudflared-1`. `sudo docker compose logs` shows only the containers running now.
+- The journal takes at most a tenth of the disk (2.8 GB on this server) and then drops its oldest lines.
+- The lines hold sign-in names and the network addresses of devices, so never paste them into an issue or another public page.
+
+**[?]**
+How many shifts fit has been estimated, not measured: about two months, at least 40 shifts, where the last ten are wanted. After a few shifts, run `sudo journalctl --disk-usage`, and look at the oldest line with `sudo journalctl CONTAINER_NAME=mc-fd-dist-app-1 -o short-iso | head -1`.
+
 **[BUG] The nightly backup failed**
 Symptom: No new file for the previous night in the app's `/data/backups` folder, or under `nightly/` in the backup bucket (section 5).
 Cause: Usually a missing or wrong value in `.env`, or the app was not running.
