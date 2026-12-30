@@ -56,6 +56,8 @@ export class Outbox {
   // Being sent for the first time. Kept on the device too, so that a reload before the answer
   // sends them again, but not shown as waiting, because nothing is wrong yet.
   private sending: QueuedWrite[] = [];
+  // The answer each of those will get, by what it saves.
+  private answers = new Map<string, Promise<SubmitResult>>();
   private flushing: Promise<void> | null = null;
   private listeners: ((items: QueuedWrite[]) => void)[] = [];
 
@@ -70,7 +72,17 @@ export class Outbox {
     };
   }
 
-  async submit(write: Omit<QueuedWrite, "id">): Promise<SubmitResult> {
+  // A button pressed again before the answer saves the same thing, so it gets the same answer. The
+  // server would refuse the second save as if another station had made the first.
+  submit(write: Omit<QueuedWrite, "id">): Promise<SubmitResult> {
+    const key = JSON.stringify([write.url, write.body]);
+    const answer =
+      this.answers.get(key) ?? this.trySending(write).finally(() => this.answers.delete(key));
+    this.answers.set(key, answer);
+    return answer;
+  }
+
+  private async trySending(write: Omit<QueuedWrite, "id">): Promise<SubmitResult> {
     const item: QueuedWrite = { id: crypto.randomUUID(), ...write };
     if (this.items.some((queued) => !queued.taken) || this.flushing) {
       this.enqueue(item);

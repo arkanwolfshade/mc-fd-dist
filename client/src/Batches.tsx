@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import { arrivalLabel, PARTNER_METHODS } from "../../server/rules.js";
 import { totalWeight } from "../../server/summary.js";
 import { api, errorText } from "./api.js";
@@ -21,15 +21,19 @@ export function ReturnedBatches(props: { shift: ShiftView; submit: Submit }) {
   const { shift, submit } = props;
   const [weight, setWeight] = useState("");
   const [error, setError] = useState("");
+  const saving = useRef(false);
 
   async function add(event: Event) {
     event.preventDefault();
+    // The weight stays until the answer, so pressing again before it would add the weight twice.
+    if (saving.current) return;
     // The server refuses it too; saying so here keeps it out of the queue of writes.
     if (!(Number(weight) > 0)) {
       setError("Enter a returned weight above 0 lb.");
       return;
     }
     setError("");
+    saving.current = true;
     try {
       await submit({
         kind: "returned",
@@ -41,6 +45,8 @@ export function ReturnedBatches(props: { shift: ShiftView; submit: Submit }) {
       setWeight("");
     } catch (failure) {
       setError(errorText(failure, "Could not save that"));
+    } finally {
+      saving.current = false;
     }
   }
 
@@ -192,6 +198,7 @@ export function PartnerCards(props: {
   const { shift, submit, onSaved, onDelete, numbering } = props;
   const [form, setForm] = useState<PartnerForm>(EMPTY_PARTNER_FORM);
   const [error, setError] = useState("");
+  const saving = useRef(false);
 
   const { partner, number, familySize, seniorBox, cheese, loads } = form;
   const { size, bags, carts, partnerCards, frontDeskCards, pendingPartnerCards, count } =
@@ -203,12 +210,15 @@ export function PartnerCards(props: {
 
   async function add(event: Event) {
     event.preventDefault();
+    // As for a returned weight: pressing again before the answer would add the Family twice.
+    if (saving.current) return;
     const prepared = preparePartnerCard(form, shift.id, numbering.connected);
     if (!prepared.ok) {
       setError(prepared.error);
       return;
     }
     setError("");
+    saving.current = true;
     try {
       const result = await submit(prepared.write);
       // Shown at once, as on the front desk, rather than waiting for the live update.
@@ -218,6 +228,8 @@ export function PartnerCards(props: {
       setForm(EMPTY_PARTNER_FORM);
     } catch (failure) {
       setError(errorText(failure, "Could not save that"));
+    } finally {
+      saving.current = false;
     }
   }
 
