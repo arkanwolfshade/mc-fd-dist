@@ -65,3 +65,18 @@ An audit found three ways to lose work that this decision meant to keep. A save 
 **Alternatives:** Accepting any change that the card already shows needs no ID, but would hide that another volunteer is serving the same Family. Storing the ID in the database would survive a restart, but needs a schema change, after which an earlier release can't run.
 
 **What this costs:** The server remembers the last ID for each card in memory only, so a change sent again after a restart is still refused, as before. The limit on two tabs of one login now also applies while they are online, because every save touches the stored queue.
+
+## Amendment, 2026-12-30: two windows of one login
+
+This decision left two windows of one login unhandled, because stations were expected to run one window. The front desks use Chromebooks (ADR 0031), where a second window is easy to open. Each window wrote its own copy of the stored queue over the other's, so if both had cards waiting and one was closed, its cards were lost. A browser test showed it.
+
+- **Own writes only:** Before it saves, a window reads the stored queue again and replaces only the writes that it made or found there when it opened. The other window's stay.
+- **Finished writes stay gone:** The browser passes a stored change to other windows a moment late. Two windows that reconnected together therefore put back each other's sent writes, in 20 of 24 trial runs. A reload would send them again, which could add back a returned weight that someone had removed. So when another window changes the stored queue, a window removes any write of its own that is finished. It never adds one in answer, because two windows could then undo each other without end.
+
+**Alternatives:** Storing each write under its own key would remove the shared list and the late changes with it. But a station that went back to an earlier release, or came from one, would not find its waiting entries without code to convert them. Allowing only one window at a time would stop a volunteer who opens a second one in the middle of a shift.
+
+**What this costs:**
+
+- A window does not show or send what another window is waiting to send. If that window is closed, its entries stay on the device until a window of that login is opened or reloaded.
+- A window opened during an outage also takes on the entries already waiting, so both windows may send them. The server recognizes the repeats by `clientId` and `writeId`. In 40 trial runs nothing was doubled or refused.
+- A window closed in the same moment that the other one saves can still leave a sent write behind, or lose one that the other had not seen yet.

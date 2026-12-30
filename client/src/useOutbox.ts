@@ -20,6 +20,13 @@ function sendWrite({ id, kind, method, url, body }: QueuedWrite): Promise<unknow
   return api(method, url, kind === "card-update" ? { ...body, writeId: id } : body);
 }
 
+// The browser reports only what another window stores, never this one's own changes.
+function tidyAfterOtherWindows(outbox: Outbox): () => void {
+  const onStorage = () => outbox.dropFinished();
+  window.addEventListener("storage", onStorage);
+  return () => window.removeEventListener("storage", onStorage);
+}
+
 // The station's writes: sent at once when possible, otherwise kept on the device and sent in
 // order once the connection returns. See ADR 0014.
 export function useOutbox(options: {
@@ -65,6 +72,7 @@ export function useOutbox(options: {
   );
   const [queued, setWaiting] = useState<QueuedWrite[]>(outbox.items);
   useEffect(() => outbox.subscribe(setWaiting), []);
+  useEffect(() => tidyAfterOtherWindows(outbox), []);
   // A card whose typed number was taken is kept, but it is not waiting to send.
   const waiting = useMemo(() => queued.filter((write) => !write.taken), [queued]);
   const taken = useMemo(() => queued.filter((write) => write.taken), [queued]);

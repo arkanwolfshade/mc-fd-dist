@@ -158,6 +158,63 @@ test("the app reloads during an outage and keeps what is waiting", async ({ sign
   await expect(frontDesk.getByText("waiting to send")).toHaveCount(0);
 });
 
+test("two windows on one station keep each other's waiting cards", async ({
+  signIn,
+  serverUrl,
+}) => {
+  const first = await signIn("front-desk");
+  await openShift(first);
+  await waitForOfflineReady(first);
+  const second = await first.context().newPage();
+  await second.goto(serverUrl);
+  await expect(second.getByRole("heading", { name: "New card" })).toBeVisible();
+
+  await first.context().setOffline(true);
+  await addCard(first, { familySize: 2, method: "Walk", number: 1 });
+  await expect(first.locator(".pending-card .ticket")).toHaveText("1");
+  await addCard(second, { familySize: 3, method: "Walk", number: 2 });
+  await expect(second.locator(".pending-card .ticket")).toHaveText("2");
+
+  // Closing a window leaves only what is stored on the device.
+  await first.close();
+  await second.reload();
+  await expect(second.locator(".pending-card .ticket")).toHaveText(["1", "2"]);
+
+  await second.context().setOffline(false);
+  await expect(second.getByRole("heading", { name: "Cards (2)" })).toBeVisible({
+    timeout: 15000,
+  });
+  await expect(second.getByText("waiting to send")).toHaveCount(0);
+});
+
+test("two windows that reconnect together leave nothing behind to send again", async ({
+  signIn,
+  serverUrl,
+}) => {
+  const first = await signIn("front-desk");
+  await openShift(first);
+  const second = await first.context().newPage();
+  await second.goto(serverUrl);
+  await expect(second.getByRole("heading", { name: "New card" })).toBeVisible();
+
+  await first.context().setOffline(true);
+  await addCard(first, { familySize: 2, method: "Walk", number: 1 });
+  await expect(first.locator(".pending-card")).toBeVisible();
+  await addCard(second, { familySize: 3, method: "Walk", number: 2 });
+  await expect(second.locator(".pending-card")).toBeVisible();
+
+  await first.context().setOffline(false);
+  for (const window of [first, second]) {
+    await expect(window.getByRole("heading", { name: "Cards (2)" })).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(window.getByText("waiting to send")).toHaveCount(0);
+    await expect
+      .poll(() => window.evaluate(() => localStorage.getItem("outbox:front-desk")))
+      .toBe("[]");
+  }
+});
+
 test("a reload during an outage explains when no shift has been saved on the device", async ({
   signIn,
 }) => {
