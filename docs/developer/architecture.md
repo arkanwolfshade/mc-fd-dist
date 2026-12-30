@@ -67,7 +67,8 @@ Decision logic lives in plain `.ts` files with unit tests, and the `.tsx` screen
 | `useShiftState.ts` | The shift as a station knows it, every change made or heard, and putting those changes back on top of a reload's answer |
 | `useOutbox.ts` | A station's outbox: built once per sign-in, the writes waiting and refused, and the cards made on this device |
 | `useShiftSync.ts` | Keeping the shift up to date: loading it, catching up on a timer and when the connection returns, the live connection, the copy kept on the device, and moving to the next day |
-| `StationChrome.tsx` | The bar across the top of a station, and its connection, waiting and refusal notices |
+| `useNewVersion.ts` | Loading the server's version of the app once nobody is using the screen (ADR 0061) |
+| `StationChrome.tsx` | The bar across the top of a station, and its connection, waiting, refusal and out-of-date notices |
 | `api.ts` | HTTP calls, and what to tell a volunteer about a failure |
 | `state.ts`, `pending.ts` | The shift as a station sees it: merging cards by revision, and the server's state plus writes still waiting to send |
 | `outbox.ts` | The write queue that survives dropouts (section 6) |
@@ -147,6 +148,7 @@ The tables and what each holds:
 - Loading the shift follows the same rule: a failure the outbox would retry, including an error page that is not JSON, puts the station in offline mode with the shift saved on the device.
 - A station shows that it is offline, and asks for typed card numbers, only when the loss has lasted five seconds (`client/src/useShiftSync.ts`). Its return shows at once. A dropped socket reconnects at once if it had been working, and otherwise every two seconds.
 - Stations resync when the socket opens, when the browser comes back online, and every 30 seconds.
+- When the socket opens, a screen also asks for the server's build. An older screen reloads itself once nobody has used it for a minute and nothing is typed in it (`client/src/useNewVersion.ts`).
 - An answer for a day that has already ended is discarded, so a late resync near midnight cannot bring back yesterday's shift.
 
 **[NOTE]**

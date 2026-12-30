@@ -49,6 +49,9 @@ export async function api<T>(method: string, url: string, body?: object): Promis
 
 const RECONNECT_DELAY_MS = 2000;
 
+// Sent to the window each time a live connection opens, for what is not about the shift.
+export const CONNECTED = "live-connected";
+
 // Reconnects until stopped: at once when a working connection drops, and after a wait when one
 // failed or closed straight away, so that a server in trouble is not flooded. The caller reloads
 // the shift on each connect, because updates sent while disconnected are not replayed.
@@ -69,6 +72,7 @@ export function connectLive(handlers: {
     socket.addEventListener("open", () => {
       openedAt = Date.now();
       handlers.onOpen();
+      window.dispatchEvent(new Event(CONNECTED));
     });
     socket.addEventListener("message", (event) => handlers.onMessage(JSON.parse(event.data)));
     socket.addEventListener("close", () => {

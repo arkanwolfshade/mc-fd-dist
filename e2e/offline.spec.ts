@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
@@ -319,6 +320,68 @@ test("a station reloaded while the server is failing shows the shift it saved", 
   await expect(frontDesk.locator(".connection")).toHaveText("Offline", LOST);
   await expect(frontDesk.getByRole("heading", { name: "Cards (1)" })).toBeVisible();
   await expect(frontDesk.locator(".error")).toHaveCount(0);
+});
+
+// Built as the container builds it, so that the screen knows which commit it came from. Vite's lock
+// is for builds that share a folder, and here each test has its own.
+function buildClient(folder: string, commit: string) {
+  const vite = ["node_modules/vite/bin/vite.js", "build", "--bypass-lock", "--emptyOutDir"];
+  execFileSync(process.execPath, [...vite, "--outDir", folder], {
+    env: { ...process.env, VITE_APP_COMMIT: commit },
+  });
+}
+
+test.describe("a deployment while a screen is open", () => {
+  test.use({
+    release: "v9.9.9",
+    withDisplay: true,
+    // oxlint-disable-next-line no-empty-pattern -- Playwright requires the first argument to be a pattern
+    clientDir: async ({}, use, testInfo) => {
+      const folder = testInfo.outputPath("client");
+      buildClient(folder, "0ld0000");
+      await use(folder);
+    },
+  });
+
+  test("a station loads the new version by itself, but not while a card is being typed", async ({
+    signIn,
+    server,
+    clientDir,
+  }) => {
+    const frontDesk = await signIn("front-desk", { installClock: true });
+    await openShift(frontDesk);
+    await frontDesk.getByLabel("# in Family").fill("4");
+
+    buildClient(clientDir, "new0000");
+    await server.deploy("new0000");
+    const outdated = frontDesk.getByText("This screen is out of date.");
+    await expect(outdated).toBeVisible();
+    await frontDesk.clock.fastForward("05:00");
+    await expect(outdated).toBeVisible();
+    await expect(frontDesk.getByLabel("# in Family")).toHaveValue("4");
+
+    // Once the card is saved, the volunteer has a minute to read its number.
+    await addCard(frontDesk, { familySize: 4, method: "Walk" });
+    await frontDesk.clock.fastForward("00:40");
+    await expect(frontDesk.locator(".saved .ticket")).toHaveText("1");
+    await frontDesk.clock.fastForward("00:30");
+    await expect(outdated).toHaveCount(0);
+    await expect(cardRow(frontDesk, 1)).toContainText("Family of 4");
+    await frontDesk.getByRole("button", { name: "Help", exact: true }).click();
+    await expect(frontDesk.getByText("This screen's build: new0000")).toBeVisible();
+  });
+
+  test("the wall display, which nobody touches, loads it at once", async ({
+    signIn,
+    server,
+    clientDir,
+  }) => {
+    const wall = await signIn("wall");
+    await expect(wall.getByText("v9.9.9 · 0ld0000")).toBeVisible();
+    buildClient(clientDir, "new0000");
+    await server.deploy("new0000");
+    await expect(wall.getByText("v9.9.9 · new0000", { exact: true })).toBeVisible();
+  });
 });
 
 test.describe("an update that only partly arrives", () => {
