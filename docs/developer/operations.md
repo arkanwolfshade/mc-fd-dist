@@ -271,15 +271,15 @@ Cause: The password was written down or passed on.
 Fix: An admin changes it on the Admin screen. That ends the station's sessions everywhere. Sign the station devices in again. If you later restore a backup made before the change, change the password again (section 6).
 
 **[SPEC]**
-Try the app on the real devices before the first shift, and again when the devices change. The browser tests emulate phones and tablets (ADR 0031), but they cannot show these. Do each on an iPhone or iPad in Safari, and on an Android phone in Chrome, signed in as each station:
-1. Install the app to the home screen, open it from there, and sign in.
-2. Enter a card. Check that the on-screen keyboard does not hide the field being typed in or the Save card button.
-3. Turn the device sideways in the middle of a card, then back. Check that nothing typed is lost.
-4. Lock the screen for a minute, then unlock it. Check that the station says it is connected again and shows a card entered meanwhile on another device.
-5. Turn on airplane mode, enter a card, then turn it off. Check that the card is sent once, and none is lost or doubled.
-6. Turn on airplane mode, close the app, and open it again. Check that it opens with its fonts and the saved shift. Then open Help and check that each missing picture shows its description.
-7. On iOS, set Larger Text to its biggest sizes (Settings, Accessibility, Display & Text Size). Check that every button can still be reached and tapped.
-8. Tap each round **?** button. Check that its card opens, that **Close** closes it, that tapping outside it closes it on iOS 18.3 or later, and that nothing typed is lost.
+Try the app on the real devices before the first shift, and again when the devices change. The browser tests emulate a Chromebook and a phone (ADR 0031), but they cannot show these. Do each on a front desk's Chromebook, on Distribution's Windows laptop in Edge, and on an Android phone if one is the backup, signed in as that station:
+1. Install the app, open it from its icon, and sign in.
+2. Enter a card. On a phone, check that the on-screen keyboard does not hide the field being typed in or the Save card button. On a Chromebook, scroll with the touchpad while the pointer is over **# in Family**, and check that the number does not change.
+3. On a phone, turn it sideways in the middle of a card, then back. Check that nothing typed is lost.
+4. Close the lid, or lock the screen, for a minute, then open it. Check that the station says it is connected again and shows a card entered meanwhile on another device.
+5. Turn Wi-Fi off (on a phone, turn on airplane mode), enter a card, then turn it back on. Check that the card is sent once, and none is lost or doubled.
+6. Turn Wi-Fi off again, close the app, and open it again. Check that it opens with its fonts and the saved shift. Then open Help and check that each missing picture shows its description.
+7. Zoom the page to 200%, or on a phone set the largest text size. Check that every button can still be reached and pressed.
+8. Tap each round **?** button. Check that its card opens, that **Close** closes it, that tapping outside it closes it, and that nothing typed is lost.
 
 **[?]**
 This checklist has not been run yet. Record the date, the devices and anything that failed here when it is.

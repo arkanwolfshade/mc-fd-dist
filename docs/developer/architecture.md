@@ -177,7 +177,7 @@ ADR 0014 records the reasoning and the trade-offs, including what is lost if a d
 ## 8. Known limits
 
 **[?]**
-- Phone and tablet layouts, tap-target and text sizes, and offline reloads are checked in emulated iPhone, iPad and Android profiles (ADR 0031). Install and offline behavior on real iPhones, iPads and Android devices has not been tested, and the two offline tests that need a closed WebSocket do not run on WebKit.
+- Chromebook and phone layouts, tap-target and text sizes, and offline reloads are checked in emulated profiles (ADR 0031). Between phone and laptop width, only the layout is checked. Nothing is tested on Safari, so iPhones and iPads are unchecked.
 - Guide pictures are saved on a device only once seen. Offline before that, a station shows each picture's description instead.
 - Memory use has been measured only in CI, not on the Google server (an e2-micro): the app used about 45 MB and Caddy about 11 MB. Docker and Ubuntu were not measured, and nothing has been load-tested.
 - Two tabs signed in as the same station on one device would each keep their own queue and overwrite each other's saved copy.

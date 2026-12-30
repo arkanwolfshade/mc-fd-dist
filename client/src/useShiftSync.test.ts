@@ -203,6 +203,8 @@ describe("useShiftSync", () => {
     const { hook, handlers } = await station();
 
     await act(() => handlers.onClose());
+    // Its retry fails too, and must not leave a second warning waiting.
+    await act(() => handlers.onClose());
     await wait(4900);
     expect(hook.current.connected).toBe(true);
     await act(() => handlers.onOpen());

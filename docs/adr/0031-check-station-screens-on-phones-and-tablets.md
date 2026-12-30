@@ -36,3 +36,21 @@ The food bank has not chosen its station devices (project plan, question 7), and
 - The first run found no tap-target or text-size failures: the existing screens already meet the 44 px and 16 px floors, so the checks guard against regressions, and no screen was redesigned.
 - A change to the layout that breaks one of these rules fails the pull request, whatever the device.
 - Emulation does not prove: installing the app from Safari or Chrome, the on-screen keyboard covering a field, a locked screen, rotating mid-entry, or offline behavior on iOS (including the two skipped tests). The runbook checklist covers those.
+
+## Amendment, 2026-12-30: a Chromebook in place of the iPhones and iPad
+
+The food bank's devices are now known. The front desks use Chromebooks. Distribution uses a Windows laptop with Edge, which also casts the wall display. No one there uses an Apple device. Yet 240 of the 572 browser test runs imitated iPhones and an iPad, and none had a Chromebook's wide, short window.
+
+- **Profiles:** `chromebook` replaces `iphone`, `iphone-landscape` and `ipad`. It is a 1366×640 Chromium window with no touch screen, which is about what a browser window leaves on a 1366×768 screen. The size of the real screens has not been confirmed. `android` stays, because personal phones are the backup, and `reflow` stays for 200% text.
+- **Half of the screen:** `half-screen` is the same window at half its width, 683 px, as when a Chromebook shows two windows side by side. It runs only the layout and device tests. The layout changes at 560 and 1000 px, and the sideways iPhone (750 px) and the iPad (810 px) were the only profiles between those. Issue 202 was a fault seen on an iPad.
+- **Edge has no profile:** it is built on Chromium, which the `desktop` profile already runs.
+- **The WebKit exceptions are gone:** the two tests that skipped WebKit now run on every profile, and the help test no longer sets aside WebKit's errors about missing pictures. What WebKit led us to fix in the app, such as fonts that load offline, stays.
+
+**Not chosen, keeping one Apple profile:** personal iPhones could still be a backup, but WebKit needs its own exceptions and took longer per test than Chromium on a phone (measured 2026-11-23), for devices no one there uses.
+
+**What this costs:**
+
+- Nothing checks Safari any more. If someone wants to use an iPhone or iPad, put a WebKit profile back first.
+- At the middle widths, only the layout is checked. The other station tests no longer run there.
+- The `chromebook` and `half-screen` profiles have no touch screen, so the 44 px and 16 px checks run only on `android` and `reflow`.
+- An emulated window does not show how a real Chromebook sleeps, wakes or handles its touchpad. The runbook checklist covers those.

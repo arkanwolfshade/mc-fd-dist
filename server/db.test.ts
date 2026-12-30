@@ -228,7 +228,7 @@ describe("openDatabase", () => {
     function databaseBeforeCallOrder(): string {
       const path = tempPath();
       const old = new Sqlite(path);
-      const before = MIGRATIONS.slice(0, MIGRATIONS.length - 1);
+      const before = MIGRATIONS.slice(0, 6);
       before.forEach((migration) =>
         typeof migration === "string" ? old.exec(migration) : migration(old),
       );
