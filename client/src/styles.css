@@ -596,8 +596,8 @@ a.button {
 
 /* stylelint-disable-next-line media-feature-range-notation -- range notation needs Safari 16.4 */
 @container (max-width: 710px) {
-  /* A single button beside a note would leave the note only a few words. */
-  .desk-cards .card-row:has(.desk-note) > .row-actions,
+  /* Undo call back, the widest single button, would leave a note only a few words. */
+  .desk-cards .card-row:has(.desk-note):has(> .called) > .row-actions,
   .desk-cards .row-actions:has(> :nth-child(2)) {
     grid-column: 2 / -1;
     justify-content: flex-start;

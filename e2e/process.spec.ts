@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { addCard, callBack, cardRow, expect, openShift, queueCard, test } from "./fixtures.js";
 
 test("Cheese is offered only once a Senior Box is ticked", async ({ signIn }) => {
@@ -87,4 +88,33 @@ test("Other as the location or transport is described in the Other box", async (
   await expect(queueCard(distribution, 1).locator(".note-from-desk")).toHaveText(
     "Note from the front desk: Dropped off by a neighbor",
   );
+});
+
+test("on a card with a note, Delete stays beside the status", async ({ signIn }) => {
+  const admin = await signIn("pat");
+  const frontDesk = await signIn("front-desk");
+  const distribution = await signIn("distribution");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 6, method: "Walk", other: "Calling a ride" });
+  await callBack(frontDesk);
+
+  // The rows follow the list's own width. No device profile has a list this wide, but desks do.
+  const widen = (page: Page) =>
+    page.locator(".desk-cards").evaluate((list: HTMLElement) => (list.style.width = "640px"));
+  const isUnder = async (page: Page, button: RegExp) => {
+    const row = cardRow(page, 1);
+    const details = await row.locator(".who").boundingBox();
+    const box = await row.getByRole("button", { name: button }).boundingBox();
+    return box!.y >= details!.y + details!.height;
+  };
+
+  // Wide enough to leave the note only a few words, so it has its own line.
+  await widen(frontDesk);
+  expect(await isUnder(frontDesk, /^Undo call back/)).toBe(true);
+
+  await queueCard(distribution, 1).getByRole("button", { name: "Confirm" }).click();
+  await admin.getByRole("button", { name: "Front desk", exact: true }).click();
+  await expect(cardRow(admin, 1).locator(".status")).toHaveText("Confirmed");
+  await widen(admin);
+  expect(await isUnder(admin, /^Delete/)).toBe(false);
 });
