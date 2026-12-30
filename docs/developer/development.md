@@ -16,7 +16,7 @@ Read `[NOTE]` only if additional context is needed.
 **[SPEC]**
 - Node.js 26.13.0 or later (the current LTS release).
 - gitleaks, for the commit hook's secret scan (`winget install Gitleaks.Gitleaks` on Windows).
-- Chromium and WebKit for Playwright: `npx playwright install chromium webkit`.
+- Chromium for Playwright: `npx playwright install chromium`.
 - Docker is optional. CI builds and tests the container; build it locally only to debug it. In Git Bash on Windows, set `MSYS_NO_PATHCONV=1` first (see known pitfalls).
 
 ---
@@ -71,13 +71,13 @@ The npm scripts:
 - When a screen changes, run `npm run docs:screenshots` and check the guides still describe it.
 
 **[SPEC]**
-Screens work on phones and tablets as well as desktop, and the browser tests check it (ADR 0031). `playwright.config.ts` runs the files in `STATION_TESTS` on an iPhone, an iPhone turned sideways, an iPad, an Android phone and a 320 px window (which stands in for 200% text), and every file on desktop:
+Screens work on the front desks' Chromebooks and on phones as well as desktop, and the browser tests check it (ADR 0031). `playwright.config.ts` runs the files in `STATION_TESTS` in a Chromebook's window, on an Android phone and in a 320 px window (which stands in for 200% text), and every file on desktop. The layout and device tests also run at half of a Chromebook's screen, the only profile between the layout's changes at 560 and 1000 px:
 
 - A new test file for a screen people use at a station goes in `STATION_TESTS`. Do not set a window size inside a test; the project sets it.
 - `e2e/layout.spec.ts` fails a change that makes the page scroll sideways or lets a control leave its panel. On touch profiles it also fails a button, link, field or choice smaller than 44×44 px, and a text field with text under 16 px (iOS Safari zooms the page on those). Keep new controls above both.
 - The wall display's tests (`e2e/display.spec.ts`) are not in `STATION_TESTS`, because it is for a large landscape screen. They run on desktop and on the 1920×1080 `wall` project, and their server has a display account only because the file sets `withDisplay` (an account costs a password hash, so other tests do not get one).
-- Run one profile with `npx playwright test --project=iphone`. Under a full local run with every worker the WebKit profiles can time out; `--workers=2` is closer to CI.
-- WebKit reports no touch points even when emulating touch, so a test that needs to know about touch uses `matchMedia("(pointer: coarse)")`.
+- Run one profile with `npx playwright test --project=chromebook`. Under a full local run with every worker the slower profiles can time out; `--workers=2` is closer to CI.
+- A test that needs to know about touch uses `matchMedia("(pointer: coarse)")`.
 
 **[SPEC]**
 Screens follow these rules for screen readers, and `e2e/accessibility.spec.ts` checks them. The shared pieces are in `client/src/Controls.tsx`:
@@ -100,7 +100,7 @@ The CI jobs and what each runs:
 | Job | Runs |
 |---|---|
 | `quality` | Formatting, lint, types, documentation check, license check, unit tests with coverage, coverage upload to Codacy, `npm audit`, PDF build |
-| `e2e` | The browser tests, in three groups of device profiles that run at the same time |
+| `e2e` | The browser tests, in two groups of device profiles that run at the same time |
 | `check` | The job the ruleset requires. It waits for `quality` and every group of `e2e`, and fails unless all of them succeeded |
 | `container` | shellcheck, hadolint, cfn-lint, Terraform fmt and validate (1.5.7), Checkov, image build, Node major check, Grype, smoke test, OWASP ZAP baseline |
 | `secrets` | gitleaks over the whole history |
@@ -120,7 +120,7 @@ Two outside services help to protect the workflows (ADR 0058):
 How the jobs fit together, and what keeps them honest:
 
 - The jobs run at the same time, so a run takes as long as the slowest one. The browser tests were the slowest, which is why they are split. Each group installs the browsers and builds the client again, so more groups use more runner minutes.
-- The groups are sets of device profiles, balanced by how long each profile takes, not by Playwright's own `--shard`. `--shard` splits by test count in order, which put all of the slow WebKit profiles into one shard. Measured on 2026-11-23, in seconds of test time: ipad 136, desktop 119, iphone-landscape 108, iphone 107, android 63, reflow 62, wall 10. Measure again (`npx playwright test --reporter=json`) if the groups drift, and move a profile between groups in `ci.yml`.
+- The groups are sets of device profiles, balanced by how long each profile takes, not by Playwright's own `--shard`, which splits by test count in order. Measured on 2026-12-30 on a Windows computer with two workers, in seconds of test time: desktop 304, android 193, reflow 193, chromebook 182, wall 37, half-screen about 10. Measure again (`npx playwright test --reporter=json`) if the groups drift, and move a profile between groups in `ci.yml`.
 - The groups run in Playwright's own image, `mcr.microsoft.com/playwright`, pinned by digest. It holds every browser and the system packages they need, so the groups install nothing from Ubuntu's mirror. That install took 30 to 70 seconds in most runs, and 380 to 1,035 seconds in about a quarter of those checked on 2026-11-23. `quality` still installs Chromium for the PDFs.
 - The image must be the same version as `@playwright/test` in `package.json`, or Playwright finds no browsers. When Dependabot bumps Playwright, change the image's tag and digest in the same pull request; `tools/ci-gate.test.ts` fails until they match. `docker buildx imagetools inspect mcr.microsoft.com/playwright:v<version>-resolute` prints the digest.
 - A new profile in `playwright.config.ts` must be added to exactly one group in `ci.yml`. `tools/ci-gate.test.ts` fails until it is, so that no profile goes untested.
@@ -241,11 +241,11 @@ Fix: Run `git update-index --chmod=+x deploy/<script>.sh` and commit.
 
 **[BUG] Browser tests that go offline still see live updates**
 Symptom: After `context.setOffline(true)`, a station still receives socket messages.
-Cause: Playwright's offline mode may not close a WebSocket that is already open. In WebKit it never does, so the two tests that wait for the Offline banner skip WebKit (`WEBKIT_KEEPS_SOCKET` in `e2e/fixtures.ts`).
+Cause: Playwright's offline mode may not close a WebSocket that is already open. In WebKit it never does.
 Fix: The app also watches the browser's `offline` and `online` events and failed requests. In tests, mute the socket with the `muteLive` option of `signIn` where a test needs it silent.
 
 **[BUG] A test that holds back a request hangs on WebKit**
-Symptom: A test that delays a response with `page.route` times out on the iPhone and iPad profiles, waiting for a request it never sees, and passes on Chromium.
+Symptom: A test that delays a response with `page.route` times out on a WebKit profile, waiting for a request it never sees, and passes on Chromium. No profile has used WebKit since 2026-12-30 (ADR 0031).
 Cause: The app installs a service worker in a production build. WebKit sends every request from a page that a worker controls around Playwright's `page.route`, even when the worker lets it through. Chromium does not.
 Fix: Run the test without the worker, with `test.use({ serviceWorkers: "block" })` inside a `test.describe`, as the "reload answered late" test in `e2e/shift-flow.spec.ts` does. Check that the test still fails against the code it guards, because a test that cannot see the request proves nothing.
 

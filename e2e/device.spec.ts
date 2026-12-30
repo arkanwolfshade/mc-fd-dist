@@ -1,9 +1,8 @@
 import { expect, test } from "./fixtures.js";
 
 // Every station opens its own browser context, so this proves that the device a project
-// describes reaches those contexts. Without it the phone and tablet runs would quietly be desktop.
-// A touch screen is detected by its coarse pointer, because WebKit reports no touch points even
-// when emulating one.
+// describes reaches those contexts. Without it the phone runs would quietly be desktop.
+// A touch screen is detected by its coarse pointer, as the design test for number fields does.
 test("a station opens at the size and touch of the device being tested", async ({
   signIn,
 }, testInfo) => {

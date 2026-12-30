@@ -121,7 +121,7 @@ Confirm with staff before the affected build step:
 4. ~~Whether a day can have more than one shift.~~ Answered: see ADR 0011. ~~Whether card numbers ever exceed 200.~~ Answered 2026-11-08: the 200 limit applied only to paper. The app's own limit is 9999 (ADR 0049).
 5. How long data must be kept, and whether anything outside the food bank requires these figures (for example TEFAP reporting). Still open. Backups are kept 365 days meanwhile.
 6. ~~Who the named staff owner is.~~ Answered 2026-11-08: named by the food bank, and recorded outside this public repository. Still to confirm: that they accept the role.
-7. What devices the food bank has or needs to obtain. Still open.
+7. ~~What devices the food bank has or needs to obtain.~~ Answered 2026-12-29: Chromebooks at the front desks, and a Windows laptop with Edge at Distribution. See ADR 0031.
 8. Whether food bank staff approve the monthly cost and the double entry during parallel shifts. Still open.
 9. ~~Which time zone closes shifts overnight.~~ Answered 2026-11-08: Phoenix (`America/Phoenix`).
 

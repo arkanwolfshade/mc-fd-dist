@@ -74,12 +74,11 @@ jobs:
           retention-days: 30
 
   # The browser tests, which take longest, run as groups of device profiles at the same time.
-  # The groups are balanced by how long each profile takes (measured on 2026-11-23, in seconds
-  # of test time: ipad 136, desktop 119, iphone-landscape 108, iphone 107, android 63,
-  # reflow 62, wall 10), because Playwright's own --shard splits by test count and would put
-  # all the slow WebKit tests together. A group that fails does not stop the others, so one run
-  # shows every failure. Every profile in playwright.config.ts must be in exactly one group,
-  # and tools/ci-gate.test.ts fails until it is.
+  # The groups are balanced by how long each profile takes (measured on 2026-12-30 on a Windows
+  # computer with two workers, in seconds of test time: desktop 304, android 193, reflow 193,
+  # chromebook 182, wall 37, half-screen about 10). A group that fails does not stop the others,
+  # so one run shows every failure. Every profile in playwright.config.ts must be in exactly one
+  # group, and tools/ci-gate.test.ts fails until it is.
   #
   # The groups run in Playwright's own image, which holds every browser and the system packages
   # they need, so nothing is installed from Ubuntu's mirror, the step that most often stalled.
@@ -97,12 +96,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - group: iPad and Android
-            projects: --project=ipad --project=android
-          - group: iPhones
-            projects: --project=iphone --project=iphone-landscape
-          - group: desktop, wall and 320 px
-            projects: --project=desktop --project=wall --project=reflow
+          - group: desktop and Chromebook
+            projects: --project=desktop --project=chromebook
+          - group: Android, 320 px, half screen and wall
+            projects: --project=android --project=reflow --project=half-screen --project=wall
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

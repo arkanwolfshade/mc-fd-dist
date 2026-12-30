@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// The screens people use at the stations also run on phone and tablet profiles. A new test file
-// for one of those screens must be added here. See ADR 0031.
+// The screens people use at the stations also run on the Chromebook and phone profiles. A new test
+// file for one of those screens must be added here. See ADR 0031.
 const STATION_TESTS = [
   "accessibility.spec.ts",
   "corrections.spec.ts",
@@ -28,13 +28,20 @@ export default defineConfig({
   },
   projects: [
     { name: "desktop", use: { viewport: { width: 1100, height: 900 } } },
-    { name: "iphone", testMatch: STATION_TESTS, use: { ...devices["iPhone 13"] } },
+    // The front desks use Chromebooks. The size is what a browser window leaves on a 1366×768
+    // screen. That screen is an assumption: change it here once theirs are known.
     {
-      name: "iphone-landscape",
+      name: "chromebook",
       testMatch: STATION_TESTS,
-      use: { ...devices["iPhone 13 landscape"] },
+      use: { viewport: { width: 1366, height: 640 } },
     },
-    { name: "ipad", testMatch: STATION_TESTS, use: { ...devices["iPad (gen 7)"] } },
+    // Half of that screen, as with two windows side by side. The layout changes at 560 and 1000 px,
+    // and no other profile is between those.
+    {
+      name: "half-screen",
+      testMatch: ["device.spec.ts", "layout.spec.ts"],
+      use: { viewport: { width: 683, height: 640 } },
+    },
     { name: "android", testMatch: STATION_TESTS, use: { ...devices["Pixel 7"] } },
     // The wall display is for a large landscape screen. Desktop also runs it, at its own size.
     {
