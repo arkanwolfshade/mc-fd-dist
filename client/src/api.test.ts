@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, NetworkError, api, connectLive, errorText } from "./api.js";
+import { ApiError, CONNECTED, NetworkError, api, connectLive, errorText } from "./api.js";
 
 function respondWith(response: Response) {
   vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(response));
@@ -110,10 +110,13 @@ describe("connectLive", () => {
     }
     vi.stubGlobal("WebSocket", FakeSocket);
     vi.stubGlobal("location", { protocol: "https:", host: "shifts.example" });
+    const heard = vi.fn<() => void>();
+    vi.stubGlobal("window", new EventTarget());
+    window.addEventListener(CONNECTED, heard);
     const onClose = vi.fn<() => void>();
     const stop = connectLive({ onOpen: () => {}, onClose, onMessage: () => {} });
     const latest = (event: string) => sockets.at(-1)!.dispatchEvent(new Event(event));
-    return { sockets, latest, onClose, stop };
+    return { sockets, latest, heard, onClose, stop };
   }
 
   it("reconnects at once when a working connection drops", () => {
@@ -125,6 +128,19 @@ describe("connectLive", () => {
 
     expect(onClose).toHaveBeenCalledOnce();
     expect(sockets).toHaveLength(2);
+  });
+
+  it("tells the page about every connection, the first and each one after a drop", () => {
+    const { latest, heard } = start();
+    expect(heard).not.toHaveBeenCalled();
+    latest("open");
+    expect(heard).toHaveBeenCalledOnce();
+
+    vi.advanceTimersByTime(60 * 1000);
+    latest("close");
+    vi.advanceTimersByTime(0);
+    latest("open");
+    expect(heard).toHaveBeenCalledTimes(2);
   });
 
   it("waits two seconds after a connection that failed or closed straight away", () => {

@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import type { DisplayCard, DisplayMessage } from "../../server/display.js";
 import { cartCount } from "../../server/rules.js";
-import { loadServerBuild } from "./About.js";
 import { StateLabel } from "./CardActions.js";
 import { ConfirmButton } from "./Controls.js";
 import { SCREEN_COMMIT, wallVersion, type ServerBuild } from "./version.js";
@@ -18,6 +17,7 @@ import {
 } from "./display-state.js";
 import type { DisplayShift, KnownDisplayShift, QueueGroup } from "./display-state.js";
 import { classifyLoadFailure, dayInWords, isoDate } from "./state.js";
+import { useNewVersion } from "./useNewVersion.js";
 
 const SYNC_INTERVAL_MS = 30 * 1000;
 const SIGN_OUT_QUESTION_MS = 10 * 1000;
@@ -180,7 +180,7 @@ export function Display(props: { onSignedOut: () => void; onClose?: () => void }
   const [lastHeard, setLastHeard] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
   const [capacity, setCapacity] = useState(1);
-  const [server, setServer] = useState<ServerBuild | null>(null);
+  const { server } = useNewVersion(false);
 
   const date = useRef(today);
   const latestShift = useRef(shift);
@@ -252,11 +252,7 @@ export function Display(props: { onSignedOut: () => void; onClose?: () => void }
   useEffect(() => {
     return connectLive({
       path: "/api/live?view=wall",
-      onOpen: () => {
-        void loadShift();
-        // Asked on every reconnection, which is what follows a deploy.
-        void loadServerBuild().then((build) => build && setServer(build));
-      },
+      onOpen: () => void loadShift(),
       onClose: () => {
         markConnected(false);
         // The socket also closes when the session ends, such as a changed password.

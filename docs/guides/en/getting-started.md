@@ -100,6 +100,7 @@ Fix: Ask an admin for the current password. Sign in with the same username. The 
 - The station's name and the date are at the top left. **Connected** or **Offline** is beside them.
 - The buttons at the top change the screen. Each station has its own screen, **Totals** and **Help**.
 - **Sign out** is at the top right. Leave station devices signed in. Sign out only on a personal device.
+- After an update, a screen that nobody is using loads the new version by itself. If a yellow message says **This screen is out of date**, finish what you are typing, then tap **Reload**.
 
 ---
 

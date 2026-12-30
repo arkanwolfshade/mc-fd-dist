@@ -1,6 +1,7 @@
 import type { WorkingRole } from "../../server/accounts.js";
 import { ScreenReaderText } from "./Controls.js";
 import { dayInWords } from "./state.js";
+import { useNewVersion } from "./useNewVersion.js";
 import type { Rejection } from "./useOutbox.js";
 
 export type View = "front_desk" | "distribution" | "summary" | "admin" | "help";
@@ -74,6 +75,17 @@ export function StationHeader(props: {
   );
 }
 
+// Shown until the page reloads itself, which it does once nobody is using it.
+function OutdatedNotice(props: { unread: boolean }) {
+  const { outdated } = useNewVersion(props.unread);
+  return outdated ? (
+    <div class="warning moved">
+      <p>This screen is out of date. Finish what you are typing, then tap Reload.</p>
+      <button onClick={() => location.reload()}>Reload</button>
+    </div>
+  ) : null;
+}
+
 // What the station says about its connection, its waiting entries and anything that failed.
 export function StationNotices(props: {
   connected: boolean;
@@ -107,6 +119,7 @@ export function StationNotices(props: {
             used. Open the list of cards and choose Get a new number.
           </p>
         )}
+        <OutdatedNotice unread={props.rejections.length > 0} />
         {props.reconnected && <ScreenReaderText>Connected again.</ScreenReaderText>}
       </div>
       <div class="live" role="alert">
