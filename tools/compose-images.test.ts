@@ -18,6 +18,7 @@ const compose = parse(readFileSync("deploy/compose.yaml", "utf8")) as {
       cap_drop?: string[];
       cap_add?: string[];
       security_opt?: string[];
+      logging?: { driver: string };
     }
   >;
 };
@@ -46,6 +47,14 @@ describe("deploy/compose.yaml", () => {
     // Caddy listens on ports 80 and 443.
     expect(service?.cap_add).toEqual(name === "caddy" ? ["NET_BIND_SERVICE"] : undefined);
   });
+
+  // A release replaces containers, and Docker deletes a container's own log file with it.
+  it.each(["app", "caddy", "cloudflared"])(
+    "keeps the log of %s in the server's journal",
+    (name) => {
+      expect(compose.services[name]?.logging).toEqual({ driver: "journald" });
+    },
+  );
 
   // Some of GitHub's runners already use port 443, so the CI scripts publish HTTPS elsewhere. A
   // server sets nothing and gets 443. See actions/runner-images#15496.
