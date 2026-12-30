@@ -75,7 +75,7 @@ To see a change working in the app itself, follow the `verify` skill.
   `renderHook` from `client/src/test-support.ts` (ADR 0051).
 - Anything a person does across stations or screens needs an e2e test.
 - List a new station test file in `STATION_TESTS` (`playwright.config.ts`), so that it also runs
-  on phones and tablets (ADR 0031).
+  on the Chromebook and phone profiles (ADR 0031).
 - Do not set a window size inside a test, because the device profile sets it.
 - Playwright's offline mode may not close an open WebSocket; use `signIn`'s `muteLive` option.
   `clock.fastForward` can hide races; delay the specific response with `page.route` instead.

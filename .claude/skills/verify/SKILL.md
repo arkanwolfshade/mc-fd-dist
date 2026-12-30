@@ -11,7 +11,7 @@ accounts, so nothing touches `data/` and no port is fixed.
 
 If `node_modules` is missing, run `npm ci` (on Windows, add `--ignore-scripts` if
 better-sqlite3 fails to build). If the browser is missing, run
-`npx playwright install chromium webkit`.
+`npx playwright install chromium`.
 
 1. Write `e2e/scratch.spec.ts`. Use the helpers in `e2e/fixtures.ts`, and sign in as
    `front-desk`, `distribution` or `pat` (the admin):

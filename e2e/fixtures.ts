@@ -8,10 +8,6 @@ import { openDatabase } from "../server/db.js";
 
 export const PASSWORD = "local-test-password-1";
 
-// WebKit's offline mode leaves an open WebSocket connected, so a station there never shows the
-// Offline banner. Tests that wait for it skip WebKit; the real-device checklist covers iOS.
-export const WEBKIT_KEEPS_SOCKET = "WebKit's offline mode does not close an open WebSocket";
-
 // A station waits five seconds before it says that the connection is lost (ADR 0014), which is
 // also how long an expectation waits by default.
 export const LOST = { timeout: 15000 };

@@ -93,12 +93,8 @@ test("guides show none of the markup meant for AI readers", async ({ signIn }) =
   }
 });
 
-// WebKit reports a picture that cannot load as a page error, in these words. Chromium does not.
-const FAILED_PICTURE = /Load failed$|\/assets\/.+\.png\.?$|service worker is an error|^Cannot load/;
-
 test("help works during an outage, and its pictures fall back to their descriptions", async ({
   signIn,
-  pageErrors,
 }) => {
   const frontDesk = await signIn("front-desk");
   await expect(frontDesk.getByRole("button", { name: "Sign out" })).toBeVisible();
@@ -120,9 +116,6 @@ test("help works during an outage, and its pictures fall back to their descripti
     .evaluateAll((images) => images.map((image) => image.getAttribute("alt")?.trim() ?? ""));
   expect(descriptions.length).toBeGreaterThan(0);
   expect(descriptions.filter((description) => description === "")).toEqual([]);
-
-  const failures = pageErrors.filter((message) => FAILED_PICTURE.test(message));
-  for (const message of failures) pageErrors.splice(pageErrors.indexOf(message), 1);
 });
 
 test("Help ends with About, even before signing in", async ({ page, serverUrl }) => {
