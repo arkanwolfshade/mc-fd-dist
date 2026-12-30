@@ -63,7 +63,7 @@ Decision logic lives in plain `.ts` files with unit tests, and the `.tsx` screen
 
 | File in `client/src/` | Responsibility |
 |---|---|
-| `main.tsx`, `Station.tsx` | Start the app. A station sets up its outbox, live connection and timers once per sign-in |
+| `main.tsx`, `Station.tsx` | Start the app. `main.tsx` also sets two rules for every screen: scrolling does not change a number, and a double click on a button counts once. A station sets up its outbox, live connection and timers once per sign-in |
 | `useShiftState.ts` | The shift as a station knows it, every change made or heard, and putting those changes back on top of a reload's answer |
 | `useOutbox.ts` | A station's outbox: built once per sign-in, the writes waiting and refused, and the cards made on this device |
 | `useShiftSync.ts` | Keeping the shift up to date: loading it, catching up on a timer and when the connection returns, the live connection, the copy kept on the device, and moving to the next day |
@@ -140,6 +140,7 @@ The tables and what each holds:
 **[SPEC]**
 - The service worker keeps the app's own files for offline use, and stores a new page only after its files. It never handles `/api`.
 - Writes go through the outbox (`client/src/outbox.ts`). It sends in order and keeps writes in `localStorage` per login while the connection is down.
+- A button pressed again before the answer saves once. The outbox gives the same change the same answer, and the returned weight and partner Family forms, which keep what was typed until the answer, ignore the second press.
 - A write is stored before it is first sent, so a reload before the answer does not lose it. A request with no answer in 10 seconds counts as a network error.
 - Later queued changes to a card are rebased on the revision returned by the earlier one.
 - Network errors, 5xx, 408 and 429 retry later. 401 keeps the queue and signs out. Other 4xx drop the write and report it on screen.

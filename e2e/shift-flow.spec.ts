@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import {
   addCard,
   addPartnerFamily,
@@ -266,6 +266,91 @@ test.describe("a save the server does not answer as usual", () => {
     await expect(frontDesk.locator("li.made-here .ticket")).toHaveText("1");
     await expect(frontDesk.getByRole("heading", { name: "Cards (1)" })).toBeVisible();
   });
+
+  test("a button pressed again before the server answers saves once", async ({ signIn }) => {
+    const frontDesk = await signIn("front-desk");
+    const distribution = await signIn("distribution");
+    await openShift(frontDesk);
+    await addCard(frontDesk, { familySize: 2, method: "Walk" });
+    await callBack(frontDesk);
+
+    // Holds back every save at Distribution until it is let go, as a poor connection does.
+    const saves: string[] = [];
+    let letGo = () => {};
+    const held = new Promise<void>((resolve) => (letGo = resolve));
+    await distribution.route("**/api/**", async (route) => {
+      const request = route.request();
+      if (request.method() !== "GET") {
+        saves.push(`${request.method()} ${new URL(request.url()).pathname}`);
+        await held;
+      }
+      await route.continue();
+    });
+    const confirm = queueCard(distribution, 1).getByRole("button", { name: "Confirm card 1" });
+    await confirm.click();
+    await confirm.click();
+    const addWeight = distribution.getByRole("button", { name: "Add returned weight" });
+    await distribution.getByLabel("Weight (lb)").fill("12");
+    await addWeight.click();
+    await addWeight.click();
+    await addPartnerFamily(distribution, { partner: "Door Dash", familySize: 3, carts: [20] });
+    await distribution.getByRole("button", { name: "Add partner Family" }).click();
+    letGo();
+
+    await expect(
+      queueCard(distribution, 1).getByRole("button", { name: "Mark distributed" }),
+    ).toBeVisible();
+    await expect(distribution.getByRole("heading", { name: "Returned items (1)" })).toBeVisible();
+    await expect(partnerPanel(distribution).getByRole("heading", { name: "(1)" })).toBeVisible();
+    expect(saves).toEqual([
+      "PATCH /api/cards/1",
+      "POST /api/shifts/1/returned-batches",
+      "POST /api/shifts/1/cards",
+    ]);
+  });
+});
+
+test("a double tap counts once, whatever the first tap puts under the finger", async ({
+  signIn,
+}) => {
+  const frontDesk = await signIn("front-desk");
+  const distribution = await signIn("distribution");
+  await openShift(frontDesk);
+  // Taps, waits for the screen to change, and finishes the double tap in the same place.
+  async function doubleTap(page: Page, button: Locator, changed: Locator) {
+    await button.click();
+    await expect(changed).toBeVisible();
+    await page.mouse.down({ clickCount: 2 });
+    await page.mouse.up({ clickCount: 2 });
+  }
+
+  // Up to about 1100 px wide, Undo takes the place of Call back.
+  for (const number of [1, 2]) {
+    await addCard(frontDesk, { familySize: 2, method: "Walk" });
+    await expect(frontDesk.getByRole("heading", { name: `Cards (${number})` })).toBeVisible();
+    await doubleTap(
+      frontDesk,
+      frontDesk.getByRole("button", { name: `Call back card ${number}`, exact: true }),
+      cardRow(frontDesk, number).getByText("Called back"),
+    );
+  }
+
+  // This second tap comes before the server answers.
+  await distribution.getByRole("button", { name: "Confirm card 1" }).dblclick();
+  await distribution.getByRole("button", { name: "Confirm card 2" }).click();
+  await fillCarts(queueCard(distribution, 1), [20]);
+  await fillCarts(queueCard(distribution, 2), [30]);
+  await expect(distribution.getByText("Please review it.")).toHaveCount(0);
+
+  // The next card moves up, which on a wide screen puts its button under the finger.
+  await doubleTap(
+    distribution,
+    queueCard(distribution, 1).getByRole("button", { name: "Mark distributed" }),
+    distribution.getByRole("heading", { name: "Distributed (1)" }),
+  );
+  await queueCard(distribution, 2).getByRole("button", { name: "Undo confirm" }).click();
+  await expect(cardRow(frontDesk, 2)).toContainText("Called back");
+  await expect(cardRow(frontDesk, 1)).toContainText("Distributed");
 });
 
 test("the next family can be typed while the last card is still saving", async ({ signIn }) => {
