@@ -103,6 +103,18 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
   }
 });
+// The second click of a double click is meant for the button that the first one used. By then
+// another may be in its place, such as the next card's Mark distributed.
+document.addEventListener(
+  "click",
+  (event) => {
+    if (event.detail > 1 && event.target instanceof Element && event.target.closest("button")) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  },
+  { capture: true },
+);
 
 render(<App />, document.getElementById("app") as HTMLElement);
 

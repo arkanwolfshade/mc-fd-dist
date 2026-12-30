@@ -90,6 +90,28 @@ describe("Outbox", () => {
       expect(sessionEnded).toBe(1);
     });
 
+    it("sends a change once when it is pressed again before the answer", async () => {
+      let answer: (value: unknown) => void = () => {};
+      respond = () => new Promise((resolve) => (answer = resolve));
+      const change = write({ kind: "card-update", body: { revision: 3, status: "called" } });
+      const box = outbox();
+      const presses = [box.submit(change), box.submit(change)];
+      answer({ revision: 4 });
+
+      const result = { status: "sent", data: { revision: 4 } };
+      await expect(Promise.all(presses)).resolves.toEqual([result, result]);
+      expect(sent).toHaveLength(1);
+    });
+
+    it("sends a change again once the first try has been answered", async () => {
+      respond = () => Promise.reject(new ApiError(409, {}));
+      const box = outbox();
+      await expect(box.submit(write())).rejects.toBeInstanceOf(ApiError);
+      respond = async () => ({ ok: true });
+      await expect(box.submit(write())).resolves.toMatchObject({ status: "sent" });
+      expect(sent).toHaveLength(2);
+    });
+
     it("queues behind earlier writes so that order is kept", async () => {
       respond = () => Promise.reject(NETWORK_DOWN);
       const box = outbox();
