@@ -61,3 +61,10 @@ An admin has a **Wall** button beside the other screens, which opens this screen
 ## Amendment, 2026-12-26
 
 A note that is cut is now marked **See device**, not **See tablet**, and the notice shown without a connection says "Check the devices." The food bank can change what kind of device a station uses at any time.
+
+## Amendment, 2026-12-30
+
+The note line now starts with the Family's location or transport, as it already did with Door Dash and Helping Hands (issue 240, ADR 0060), so volunteers know where to take the carts without going to the device. The display was already sent it (ADR 0033).
+
+- **Other is not named:** the front desk must then describe the place in the note, so the note alone says more.
+- **What this costs:** nearly every row now has that third line, and with it the slightly smaller text that only rows with a note had. A row keeps its height, so as many Families fit as before.
