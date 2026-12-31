@@ -4,6 +4,7 @@ import {
   addPartnerFamily,
   callBack,
   cardRow,
+  distribute,
   expect,
   fillCarts,
   infoFrom,
@@ -392,6 +393,46 @@ test("Call back shows at once that it was pressed, before the server answers", a
   await row.getByRole("button", { name: "Call back" }).click();
   await expect(frontDesk.getByText("Refused for this test")).toBeVisible();
   await expect(row.getByRole("button", { name: "Call back" })).toBeEnabled();
+});
+
+test("the front desk's note stays on a card in Distribution's list on the right", async ({
+  signIn,
+}) => {
+  const long = "Wheelchair, needs help to load, parked behind the blue van by the far gate";
+  const frontDesk = await signIn("front-desk");
+  const distribution = await signIn("distribution");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 3, method: "Walk", other: long });
+  await addCard(frontDesk, { familySize: 2, method: "East", other: "No milk" });
+  await addCard(frontDesk, { familySize: 1, method: "Bus" });
+  for (const number of [1, 2, 3]) {
+    await cardRow(frontDesk, number).getByRole("button", { name: "Call back" }).click();
+    await expect(queueCard(distribution, number)).toBeVisible();
+  }
+  await distribute(distribution, 1, { carts: [20] });
+  await distribute(distribution, 3, { carts: [20] });
+  await cardRow(frontDesk, 2).getByRole("button", { name: "Undo call back" }).click();
+  await distribution.getByRole("button", { name: "Close shift" }).click();
+  await distribution.getByRole("button", { name: /^Left without food/ }).click();
+  await distribution.getByRole("button", { name: /^Yes/ }).first().click();
+
+  const list = distribution.locator("section.panel", { hasText: "Distributed (2)" });
+  const note = (number: number) =>
+    list
+      .locator("li")
+      .filter({ has: distribution.locator(".ticket", { hasText: String(number) }) })
+      .locator(".desk-note");
+  await expect(note(1)).toHaveText(`Note: ${long}`);
+  await expect(note(2)).toHaveText("Note: No milk");
+  await expect(note(3)).toHaveCount(0);
+  // A long note is cut at one line, and does not widen the list.
+  const [cut, whole] = [await note(1).boundingBox(), await note(2).boundingBox()];
+  expect(cut?.height).toBe(whole?.height);
+  expect(
+    await distribution.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
 });
 
 test("the next family can be typed while the last card is still saving", async ({ signIn }) => {

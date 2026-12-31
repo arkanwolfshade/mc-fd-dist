@@ -579,7 +579,14 @@ a.button {
   justify-content: flex-start;
 }
 
-/* Distribution's side column is too narrow for two buttons beside the Family. */
+/* Distribution's side column is too narrow for two buttons beside the Family, or for a state and a
+   button: "Left without food" covered the Family, and pushed Undo off the page. */
+.side-panels .card-row > .status:has(+ .row-actions) {
+  grid-column: 2 / -1;
+  justify-self: start;
+}
+
+.side-panels .card-row > .status + .row-actions,
 .side-panels .card-row > .row-actions:has(> :nth-child(2)) {
   grid-column: 1 / -1;
   justify-self: start;
@@ -705,7 +712,7 @@ span.info-from {
   font-size: var(--text-small);
 }
 
-/* The note in the front desk's list, cut at one line so that the rows stay easy to scan. */
+/* The front desk's note in a list, cut at one line so that the rows stay easy to scan. */
 .desk-note {
   overflow: hidden;
   color: var(--muted);
