@@ -15,7 +15,7 @@ Read `[NOTE]` only if the reason behind a step is needed.
 
 **[SPEC]**
 - **Queue**: the Families that the front desk called back. The Family at the top has waited the longest. If the front desk undoes a call and calls again, that Family goes to the bottom.
-- **Distributed**: the Families that you served today, with the weight of their food.
+- **Distributed**: the Families that you served today, with the weight of their food and the first words of the note.
 - **Returned items**: the weight of food that comes back.
 - **End of shift: Door Dash and Helping Hands**: the form for partner Families. Tap the heading to open it.
 - **Finish**: the button that closes the shift.

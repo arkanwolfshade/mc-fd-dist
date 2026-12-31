@@ -213,6 +213,12 @@ export function InfoFrom(props: { initials: string | null }) {
   return <span class="info-from">Intake: {props.initials}</span>;
 }
 
+// The front desk's note in a list, on one line. Correct details shows all of a long one.
+export function CardNote(props: { text: string }) {
+  if (!props.text.trim()) return null;
+  return <span class="desk-note">Note: {props.text}</span>;
+}
+
 // Name and details stacked, as each row and card shows them.
 export function Family(props: {
   card: { familySize: number; arrivalMethod: ArrivalMethod; seniorBox: boolean; cheese: boolean };
