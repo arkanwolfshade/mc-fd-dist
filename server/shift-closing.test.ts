@@ -72,21 +72,21 @@ describe("closeExpiredShifts", () => {
   // Its cards must be resolved first, so it waits for a person. See ADR 0040.
   it.each(WAITING_STATUSES)("leaves open an earlier shift with a card still %s", (status) => {
     const old = shift("2026-11-05");
-    createCard(db, old.id, { ...CARD, status });
+    createCard(db, old.id, { ...CARD, status }, null);
     expect(closeExpiredShifts(db, "2026-11-06")).toEqual([]);
     expect(findShift(db, old.id)?.status).toBe("open");
   });
 
   it("closes an earlier shift whose cards were all served or left", () => {
     const old = shift("2026-11-05");
-    createCard(db, old.id, { ...CARD, status: "distributed", loads: [9, null, null] });
-    createCard(db, old.id, { ...CARD, clientId: "c2", number: 2, status: "left" });
+    createCard(db, old.id, { ...CARD, status: "distributed", loads: [9, null, null] }, null);
+    createCard(db, old.id, { ...CARD, clientId: "c2", number: 2, status: "left" }, null);
     expect(closeExpiredShifts(db, "2026-11-06").map((s) => s.id)).toEqual([old.id]);
   });
 
   it("does not wait for a deleted card", () => {
     const old = shift("2026-11-05");
-    createCard(db, old.id, { ...CARD, status: "deleted" });
+    createCard(db, old.id, { ...CARD, status: "deleted" }, null);
     expect(closeExpiredShifts(db, "2026-11-06").map((s) => s.id)).toEqual([old.id]);
   });
 

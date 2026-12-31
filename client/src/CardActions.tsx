@@ -207,10 +207,17 @@ export function cardDetails(card: {
   return `${arrivalLabel(card.arrivalMethod)}${card.seniorBox ? `, Senior Box${extras}` : ""}`;
 }
 
-// Who at the front desk took the Family's details. See ADR 0024.
-export function InfoFrom(props: { initials: string | null }) {
-  if (!props.initials) return null;
-  return <span class="info-from">Intake: {props.initials}</span>;
+// Who at the front desk took the Family's details. See ADR 0024. The front desk's list also names
+// the login that saved the card, in that login's color. See ADR 0062.
+export function InfoFrom(props: { initials: string | null; enteredBy?: Card["enteredBy"] }) {
+  const { initials, enteredBy } = props;
+  if (!initials) return null;
+  if (!enteredBy) return <span class="info-from">Intake: {initials}</span>;
+  return (
+    <span class={`entered-by entered-by-${enteredBy.color}`}>
+      Intake: {initials} · {enteredBy.login}
+    </span>
+  );
 }
 
 // The front desk's note in a list, on one line. Correct details shows all of a long one.

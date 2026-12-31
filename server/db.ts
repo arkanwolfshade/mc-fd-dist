@@ -254,6 +254,11 @@ export const MIGRATIONS: readonly Migration[] = [
   DROP TABLE card;
   ALTER TABLE card_new RENAME TO card;
   `,
+  // The login that saved each card, for its color at the front desk. Empty for older cards.
+  // See ADR 0062.
+  `
+  ALTER TABLE card ADD COLUMN entered_by INTEGER REFERENCES account (id) ON DELETE SET NULL;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

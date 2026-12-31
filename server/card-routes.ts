@@ -480,7 +480,7 @@ export function registerCardRoutes(app: FastifyInstance, context: CardRouteConte
         return reply.code(input.code).send({ error: input.error });
       }
 
-      const card = createCard(db, shiftId, input);
+      const card = createCard(db, shiftId, input, account.id);
       if (card === "duplicate") {
         return reply
           .code(409)
