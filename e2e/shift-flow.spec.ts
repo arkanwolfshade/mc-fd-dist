@@ -353,6 +353,47 @@ test("a double tap counts once, whatever the first tap puts under the finger", a
   await expect(cardRow(frontDesk, 1)).toContainText("Distributed");
 });
 
+test("Call back shows at once that it was pressed, before the server answers", async ({
+  signIn,
+}) => {
+  const frontDesk = await signIn("front-desk");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 3, method: "Walk" });
+  await addCard(frontDesk, { familySize: 2, method: "East" });
+  let answer = () => {};
+  let saves = 0;
+  await frontDesk.route("**/api/cards/*", async (route) => {
+    saves++;
+    await new Promise<void>((resolve) => (answer = resolve));
+    await route.continue();
+  });
+  const row = cardRow(frontDesk, 1);
+
+  await row.getByRole("button", { name: "Call back" }).click();
+  const calling = row.getByRole("button", { name: "Calling back" });
+  await expect(calling).toBeDisabled();
+  await calling.click({ force: true });
+  // The other card can still be called.
+  await expect(cardRow(frontDesk, 2).getByRole("button", { name: "Call back" })).toBeEnabled();
+  answer();
+  await expect(row).toContainText("Called back");
+  expect(saves).toBe(1);
+
+  await row.getByRole("button", { name: "Undo call back" }).click();
+  await expect(row.getByRole("button", { name: "Undoing" })).toBeDisabled();
+  answer();
+  await expect(row.getByRole("button", { name: "Call back" })).toBeEnabled();
+
+  // Refused: the button can be pressed again.
+  await frontDesk.unroute("**/api/cards/*");
+  await frontDesk.route("**/api/cards/*", (route) =>
+    route.fulfill({ status: 400, json: { error: "Refused for this test" } }),
+  );
+  await row.getByRole("button", { name: "Call back" }).click();
+  await expect(frontDesk.getByText("Refused for this test")).toBeVisible();
+  await expect(row.getByRole("button", { name: "Call back" })).toBeEnabled();
+});
+
 test("the next family can be typed while the last card is still saving", async ({ signIn }) => {
   const frontDesk = await signIn("front-desk");
   await openShift(frontDesk);
