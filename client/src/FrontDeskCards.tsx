@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import {
+  CardNote,
   cardRowClass,
   CorrectDetails,
   DeleteCardButton,
@@ -87,7 +88,7 @@ function CardRow(props: RowProps) {
       <Ticket number={card.number} />
       <Family card={card}>
         <InfoFrom initials={card.intakeInitials} />
-        {card.other.trim() && <span class="desk-note">Note: {card.other}</span>}
+        <CardNote text={card.other} />
       </Family>
       <StatusLabel status={card.status} />
       <RowActions {...props} />
