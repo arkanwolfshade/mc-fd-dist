@@ -261,15 +261,22 @@ describe("settleLoad", () => {
   });
 });
 
-// The partner comes first, because a long note is cut at its end. See ADR 0060.
+// The place or partner comes first, because a long note is cut at its end. See ADR 0034 and 0060.
 describe("wallNote", () => {
   it("names Door Dash or Helping Hands before the front desk's note", () => {
     expect(wallNote(card({ arrivalMethod: "DD", other: " No milk " }))).toBe("Door Dash · No milk");
     expect(wallNote(card({ arrivalMethod: "HH" }))).toBe("Helping Hands");
   });
 
-  it("is the note alone for any other Family", () => {
-    expect(wallNote(card({ other: "Needs help carrying" }))).toBe("Needs help carrying");
-    expect(wallNote(card({}))).toBe("");
+  it("names where the Family is, with or without a note", () => {
+    expect(wallNote(card({ arrivalMethod: "East" }))).toBe("East");
+    expect(wallNote(card({ arrivalMethod: "AC", other: "Needs help carrying" }))).toBe(
+      "Around corner · Needs help carrying",
+    );
+  });
+
+  it("is the note alone for Other, because the note says where", () => {
+    expect(wallNote(card({ arrivalMethod: "Other", other: "Bike rack" }))).toBe("Bike rack");
+    expect(wallNote(card({ arrivalMethod: "Other" }))).toBe("");
   });
 });

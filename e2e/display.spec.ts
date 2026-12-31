@@ -56,7 +56,7 @@ test("the wall lists the queue in the order families were called, confirmed apar
   await expect(first).toContainText("8 people");
   await expect(first).toContainText("2 carts");
   await expect(first.locator(".wall-badge")).toHaveText(["2 TEFAP bags", "Senior Box"]);
-  await expect(first.locator(".wall-note-text")).toHaveText("allergic to peanuts");
+  await expect(first.locator(".wall-note-text")).toHaveText("East · allergic to peanuts");
   await expect(wall.getByRole("main")).not.toContainText("Intake");
 
   // A family served leaves the wall.
@@ -118,10 +118,10 @@ test("the wall shows a note on one line, and says to see the device when it is c
 
   // One bag is said in the singular, and a card with no boxes still shows its bags.
   await expect(rows.nth(0).locator(".wall-badge")).toHaveText(["1 TEFAP bag"]);
-  await expect(rows.nth(0).locator(".wall-note")).toHaveText("Walker");
-  await expect(rows.nth(1).locator(".wall-note-text")).toHaveText(LONG_NOTE);
+  await expect(rows.nth(0).locator(".wall-note")).toHaveText("Walk · Walker");
+  await expect(rows.nth(1).locator(".wall-note-text")).toHaveText(`Walk · ${LONG_NOTE}`);
   await expect(rows.nth(1).locator(".wall-note")).toContainText("See device");
-  await expect(rows.nth(2).locator(".wall-note")).toHaveCount(0);
+  await expect(rows.nth(2).locator(".wall-note")).toHaveText("Walk");
 });
 
 test("a note corrected at distribution changes on the wall", async ({ signIn }) => {
@@ -131,14 +131,14 @@ test("a note corrected at distribution changes on the wall", async ({ signIn }) 
   await openShift(frontDesk);
   await addCard(frontDesk, { familySize: 2, method: "Walk", other: "Wheelchair" });
   await callBack(frontDesk);
-  await expect(wall.locator(".wall-note")).toHaveText("Wheelchair");
+  await expect(wall.locator(".wall-note")).toHaveText("Walk · Wheelchair");
 
   const card = queueCard(distribution, 1);
   await card.getByRole("button", { name: "Correct details" }).click();
   await card.getByLabel("Note for distribution").fill("Walker");
   await card.getByRole("button", { name: "Save correction" }).click();
 
-  await expect(wall.locator(".wall-note")).toHaveText("Walker");
+  await expect(wall.locator(".wall-note")).toHaveText("Walk · Walker");
 });
 
 test("five of the fullest rows fit, each inside its own space", async ({ signIn, serverUrl }) => {
@@ -148,7 +148,7 @@ test("five of the fullest rows fit, each inside its own space", async ({ signIn,
   await calledCards(
     frontDesk,
     serverUrl,
-    // With and without a note, because the two rows have different text sizes.
+    // With and without a note after the place.
     Array.from({ length: 5 }, (_, i) => ({
       familySize: 13,
       boxes: true,
@@ -410,7 +410,7 @@ test("an admin opens the wall in a tab of its own, sees the live queue, and clos
 
   await callBack(frontDesk);
   await expect(numbers(wall, "Called back")).toHaveText(["1"]);
-  await expect(wall.locator(".wall-note")).toHaveText("Walker");
+  await expect(wall.locator(".wall-note")).toHaveText("Walk · Walker");
 
   // Signing out here would sign the admin out of the other tab too.
   await expect(wall.getByRole("button", { name: "Sign out" })).toHaveCount(0);
@@ -464,11 +464,14 @@ test("the wall marks its two groups with the same icons and colors as the statio
 });
 
 // See ADR 0060.
-test("the wall names Door Dash and Helping Hands", async ({ signIn }) => {
+test("the wall names where each Family is, Door Dash and Helping Hands", async ({ signIn }) => {
   const frontDesk = await signIn("front-desk");
   const wall = await signIn("wall");
   await openShift(frontDesk);
   await addCard(frontDesk, { familySize: 3, method: "Helping Hands" });
   await callBack(frontDesk);
   await expect(wall.locator(".wall-row")).toContainText("Helping Hands");
+  await addCard(frontDesk, { familySize: 2, method: "Around corner" });
+  await callBack(frontDesk);
+  await expect(wall.locator(".wall-row").nth(1).locator(".wall-note")).toHaveText("Around corner");
 });

@@ -173,7 +173,7 @@ Tap **Totals** at the top.
 
 **[SPEC]**
 - The wall display shows the same queue in large type. **Confirmed** lists the Families you are packing for. **Called back** lists the Families you did not confirm yet.
-- Each line shows the card number, people, carts, TEFAP bags and boxes. It also shows one line of the note. For a Door Dash or Helping Hands Family, that line starts with **Door Dash** or **Helping Hands**.
+- Each line shows the card number, people, carts, TEFAP bags and boxes. Under them, one line shows the location or transport, such as **East** or **Around corner**, then the note. For a Door Dash or Helping Hands Family, that line starts with **Door Dash** or **Helping Hands**. If the front desk chose **Other**, only the note shows.
 - **See device** means that the note is longer. Read all of it on the distribution device.
 - If the queue is longer than the screen, the last line shows how many more Families wait.
 - Use the distribution device to make changes and to see weights.

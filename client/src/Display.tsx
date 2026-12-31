@@ -35,7 +35,7 @@ function clockTime(time: number): string {
   return new Date(time).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }
 
-// The partner and the front desk's note on one line. What does not fit is read on the distribution device.
+// The place or partner and the front desk's note on one line. What does not fit is read on the distribution device.
 function Note(props: { text: string }) {
   const line = useRef<HTMLSpanElement>(null);
   const text = useRef<HTMLSpanElement>(null);
