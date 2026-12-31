@@ -105,7 +105,7 @@ The tables and what each holds:
 | `account` | Username, Argon2 hash, role (`front_desk`, `distribution`, `admin`, `display`), whether it is turned off |
 | `session` | Hash of the session token, account, expiry |
 | `shift` | Date (unique), status (`open`, `closed`; at most one open, and closed only with no card waiting, ADR 0040), whether it was reopened |
-| `card` | Shift, number (unique per shift), family size, arrival method (including `DD` and `HH` for partner Families, and `Other`, described in other, ADR 0046), senior box, cheese, other, TEFAP bags and override, status, up to three cart weights (`load_1` to `load_3`, one per cart the Family's size gives, ADR 0045), extras added and note (unused since extras stopped being recorded, ADR 0023), intake initials, call order (`called_order`, ADR 0032), revision, client ID |
+| `card` | Shift, number (unique per shift), family size, arrival method (including `DD` and `HH` for partner Families, and `Other`, described in other, ADR 0046), senior box, cheese, other, TEFAP bags and override, status, up to three cart weights (`load_1` to `load_3`, one per cart the Family's size gives, ADR 0045), extras added and note (unused since extras stopped being recorded, ADR 0023), intake initials, call order (`called_order`, ADR 0032), revision, client ID. `entered_by` is the account that saved the card, shown in its color at the front desk (ADR 0062) |
 | `returned_batch` | Shift, weight, client ID |
 | `audit_log` | Time, actor (station or admin username), action, detail |
 

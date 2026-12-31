@@ -87,7 +87,7 @@ function CardRow(props: RowProps) {
     <li class={cardRowClass(card, props.justSaved)}>
       <Ticket number={card.number} />
       <Family card={card}>
-        <InfoFrom initials={card.intakeInitials} />
+        <InfoFrom initials={card.intakeInitials} enteredBy={card.enteredBy} />
         <CardNote text={card.other} />
       </Family>
       <StatusLabel status={card.status} />

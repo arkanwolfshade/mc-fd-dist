@@ -510,6 +510,39 @@ describe("shift and card routes", () => {
       expect(response.statusCode).toBe(409);
     });
 
+    it("says which login entered each card, with that login's own color, whoever changes it later", async () => {
+      await createAccount(db, { username: "desk-2", password: PASSWORD, role: "front_desk" });
+      const second = await signIn(app, "desk-2");
+      const shiftId = await openShift();
+      const one = await addCard(shiftId);
+      const two = await addCard(shiftId, { number: 2 }, second);
+      expect(one.enteredBy).toEqual({ login: "front-desk", color: 0 });
+      // The admin's account is older, so it has the color between them.
+      expect(two.enteredBy).toEqual({ login: "desk-2", color: 2 });
+
+      const called = await patchCard(one.id, second, { revision: 1, status: "called" });
+      expect(called.json().enteredBy).toEqual(one.enteredBy);
+      const { cards } = (await request("GET", `/api/shifts?date=${DATE}`, second)).json();
+      expect(cards.map((card: { enteredBy: unknown }) => card.enteredBy)).toEqual([
+        one.enteredBy,
+        two.enteredBy,
+      ]);
+    });
+
+    it("starts the colors again after the last one", async () => {
+      for (const number of [2, 3, 4, 5, 6]) {
+        // One at a time, because the color follows the order the accounts were made in.
+        // oxlint-disable-next-line no-await-in-loop
+        await createAccount(db, {
+          username: `desk-${number}`,
+          password: PASSWORD,
+          role: "front_desk",
+        });
+      }
+      const card = await addCard(await openShift(), {}, await signIn(app, "desk-6"));
+      expect(card.enteredBy).toEqual({ login: "desk-6", color: 0 });
+    });
+
     it("stores the intake operator's initials in capitals", async () => {
       const card = await addCard(await openShift(), { intakeInitials: "jq" });
       expect(card.intakeInitials).toBe("JQ");

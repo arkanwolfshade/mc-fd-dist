@@ -69,3 +69,4 @@ Each record captures one significant decision, why it was made, and what it cost
 | [0059](0059-show-each-card-state-as-a-colored-label-with-an-icon.md) | Show each card state as a colored label with an icon | Accepted |
 | [0060](0060-let-the-front-desk-enter-partner-families.md) | Let the front desk enter partner Families | Accepted |
 | [0061](0061-let-a-screen-load-the-new-version-by-itself.md) | Let a screen load the new version by itself | Accepted |
+| [0062](0062-color-each-front-desk-login.md) | Show which login saved each card, in that login's color | Accepted |

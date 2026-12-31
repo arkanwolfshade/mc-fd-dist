@@ -45,19 +45,24 @@ describe("openDatabase", () => {
     called_order: 2,
   };
 
-  // The card table's columns, indexes, foreign keys and CHECK constraints.
+  // The card table's columns, indexes, foreign keys and CHECK constraints, without the login that
+  // the last upgrade adds. That upgrade renumbers the foreign keys, so their ids are left out.
   function cardSchema(db: Database) {
     const { sql } = db.prepare("SELECT sql FROM sqlite_master WHERE name = 'card'").get() as {
       sql: string;
     };
     const indexes = db.pragma("index_list(card)") as { name: string }[];
     return {
-      columns: db.pragma("table_info(card)"),
+      columns: (db.pragma("table_info(card)") as { name: string }[]).filter(
+        (column) => column.name !== "entered_by",
+      ),
       indexes: indexes.map((index) => ({
         ...index,
         columns: db.pragma(`index_info(${index.name})`),
       })),
-      foreignKeys: db.pragma("foreign_key_list(card)"),
+      foreignKeys: (db.pragma("foreign_key_list(card)") as { id: number; from: string }[])
+        .filter((key) => key.from !== "entered_by")
+        .map(({ id: _id, ...key }) => key),
       checks: sql.replace(/\s+/g, " ").match(/CHECK \((?:[^()]|\([^()]*\))*\)/g),
     };
   }
@@ -224,6 +229,31 @@ describe("openDatabase", () => {
     });
   });
 
+  describe("when a database from before cards kept their login is upgraded", () => {
+    it("keeps its cards, with no login", () => {
+      const path = tempPath();
+      const old = new Sqlite(path);
+      const before = MIGRATIONS.slice(0, 11);
+      before.forEach((migration) =>
+        typeof migration === "string" ? old.exec(migration) : migration(old),
+      );
+      old.pragma(`user_version = ${before.length}`);
+      old.prepare("INSERT INTO shift (date) VALUES ('2026-12-30')").run();
+      old
+        .prepare(
+          `INSERT INTO card (shift_id, client_id, number, family_size, arrival_method, tefap_bags)
+           VALUES (1, 'a', 7, 5, 'East', 2)`,
+        )
+        .run();
+      old.close();
+
+      const db = openDatabase(path);
+      const card = db.prepare("SELECT number, entered_by FROM card").get();
+      db.close();
+      expect(card).toEqual({ number: 7, entered_by: null });
+    });
+  });
+
   describe("when a database from before call order was kept is upgraded", () => {
     function databaseBeforeCallOrder(): string {
       const path = tempPath();
@@ -351,7 +381,7 @@ describe("openDatabase", () => {
       const db = openDatabase(databaseAtVersion8());
       const cards = db.prepare("SELECT * FROM card").all();
       db.close();
-      expect(cards).toEqual([CARD]);
+      expect(cards).toEqual([{ ...CARD, entered_by: null }]);
     });
 
     it("changes nothing in the card table but the allowed locations or transport", () => {
@@ -408,7 +438,7 @@ describe("openDatabase", () => {
       const db = openDatabase(databaseAtVersion10());
       const cards = db.prepare("SELECT * FROM card").all();
       db.close();
-      expect(cards).toEqual([CARD]);
+      expect(cards).toEqual([{ ...CARD, entered_by: null }]);
     });
 
     it("changes nothing in the card table but the allowed statuses", () => {

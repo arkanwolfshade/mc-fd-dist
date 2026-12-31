@@ -21,6 +21,7 @@ function card(overrides: Partial<Card> = {}): Card {
     revision: 2,
     intakeInitials: "AB",
     calledOrder: null,
+    enteredBy: null,
     ...overrides,
   };
 }

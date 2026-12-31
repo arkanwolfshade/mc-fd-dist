@@ -712,6 +712,49 @@ span.info-from {
   font-size: var(--text-small);
 }
 
+/* The initials in the front desk's list, in the color of the login that saved the card (ADR 0062).
+   Solid and square, to look unlike a card's state. Dark and light take turns, so that the first
+   logins differ without telling hues apart. The same in every color setting. */
+.entered-by {
+  justify-self: start;
+  max-width: 100%;
+  margin: 2px 0;
+  padding: 1px 8px;
+  border-radius: 4px;
+  font-size: var(--text-small);
+  overflow-wrap: anywhere;
+}
+
+.entered-by-0 {
+  background: #0b5f66;
+  color: #fff;
+}
+
+.entered-by-1 {
+  background: #f4a3d0;
+  color: #1d2b24;
+}
+
+.entered-by-2 {
+  background: #5b3a1a;
+  color: #fff;
+}
+
+.entered-by-3 {
+  background: #b9a7f5;
+  color: #1d2b24;
+}
+
+.entered-by-4 {
+  background: #3f4a5a;
+  color: #fff;
+}
+
+.entered-by-5 {
+  background: #d9c7a8;
+  color: #1d2b24;
+}
+
 /* The front desk's note in a list, cut at one line so that the rows stay easy to scan. */
 .desk-note {
   overflow: hidden;

@@ -24,6 +24,9 @@ export interface Card {
   intakeInitials: string | null;
   // Which family in the shift was called first, second and so on. Null before a call.
   calledOrder: number | null;
+  // The login that saved the card, and which of the front desk's colors it has. Null for a card
+  // from before this was kept. Never sent to the wall. See ADR 0062.
+  enteredBy: { login: string; color: number } | null;
 }
 
 export interface Shift {
@@ -80,7 +83,19 @@ interface CardRow {
   // See ADR 0023.
   intake_initials: string | null;
   called_order: number | null;
+  login: string | null;
+  login_rank: number;
 }
+
+// How many colors the front desk's logins share: .entered-by-0 to .entered-by-5 in styles.css.
+const LOGIN_COLORS = 6;
+
+// A login's color follows from how many accounts that can use the front desk are older, so it is
+// the same on every device and in every shift.
+const SELECT_CARD = `SELECT card.*, account.username AS login,
+    (SELECT COUNT(*) FROM account AS older
+      WHERE older.role IN ('front_desk', 'admin') AND older.id < card.entered_by) AS login_rank
+  FROM card LEFT JOIN account ON account.id = card.entered_by`;
 
 function toCard(row: CardRow): Card {
   const loads: Loads = [row.load_1, row.load_2, row.load_3];
@@ -101,6 +116,8 @@ function toCard(row: CardRow): Card {
     revision: row.revision,
     intakeInitials: row.intake_initials,
     calledOrder: row.called_order,
+    enteredBy:
+      row.login === null ? null : { login: row.login, color: row.login_rank % LOGIN_COLORS },
   };
 }
 
@@ -157,13 +174,13 @@ export function listShiftsBetween(db: Database, from: string, to: string): Shift
 
 export function listCards(db: Database, shiftId: number): Card[] {
   const rows = db
-    .prepare("SELECT * FROM card WHERE shift_id = ? ORDER BY number")
+    .prepare(`${SELECT_CARD} WHERE shift_id = ? ORDER BY number`)
     .all(shiftId) as CardRow[];
   return rows.map(toCard);
 }
 
 export function findCard(db: Database, id: number): Card | null {
-  const row = db.prepare("SELECT * FROM card WHERE id = ?").get(id) as CardRow | undefined;
+  const row = db.prepare(`${SELECT_CARD} WHERE card.id = ?`).get(id) as CardRow | undefined;
   return row ? toCard(row) : null;
 }
 
@@ -174,8 +191,7 @@ export function deleteCard(db: Database, id: number): Card {
 }
 
 export function findCardByClientId(db: Database, clientId: string): Card | null {
-  const row = db.prepare("SELECT * FROM card WHERE client_id = ?").get(clientId) as
-    CardRow | undefined;
+  const row = db.prepare(`${SELECT_CARD} WHERE client_id = ?`).get(clientId) as CardRow | undefined;
   return row ? toCard(row) : null;
 }
 
@@ -189,15 +205,20 @@ function flag(value: boolean): 0 | 1 {
   return value ? 1 : 0;
 }
 
-export function createCard(db: Database, shiftId: number, input: NewCard): Card | "duplicate" {
+export function createCard(
+  db: Database,
+  shiftId: number,
+  input: NewCard,
+  accountId: number | null,
+): Card | "duplicate" {
   try {
     const { lastInsertRowid } = db
       .prepare(
         `INSERT INTO card (shift_id, client_id, number, family_size, arrival_method, senior_box,
            cheese, other, tefap_bags, tefap_override, status, load_1, load_2, load_3,
-           intake_initials)
+           intake_initials, entered_by)
          VALUES (?, ?, COALESCE(?, (SELECT COALESCE(MAX(number), 0) + 1 FROM card WHERE shift_id = ?)),
-           ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         shiftId,
@@ -214,6 +235,7 @@ export function createCard(db: Database, shiftId: number, input: NewCard): Card 
         input.status ?? "entered",
         ...loadColumns(input.loads ?? []),
         input.intakeInitials ?? null,
+        accountId,
       );
     return findCard(db, Number(lastInsertRowid)) as Card;
   } catch (error) {

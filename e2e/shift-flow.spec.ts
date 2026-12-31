@@ -435,6 +435,34 @@ test("the front desk's note stays on a card in Distribution's list on the right"
   ).toBe(true);
 });
 
+test("each login's cards have their own color and name in every front desk's list", async ({
+  signIn,
+}) => {
+  const frontDesk = await signIn("front-desk");
+  const admin = await signIn("pat");
+  await openShift(frontDesk);
+  await addCard(frontDesk, { familySize: 3, method: "Walk", initials: "AB" });
+  await expect(cardRow(admin, 1)).toBeVisible();
+  await addCard(admin, { familySize: 2, method: "East", initials: "AB" });
+
+  const color = (page: Page, number: number) =>
+    cardRow(page, number)
+      .locator(".entered-by")
+      .evaluate((label) => getComputedStyle(label).backgroundColor);
+  for (const page of [frontDesk, admin]) {
+    await expect(cardRow(page, 1).locator(".entered-by")).toHaveText("Intake: AB · front-desk");
+    await expect(cardRow(page, 2).locator(".entered-by")).toHaveText("Intake: AB · pat");
+    expect(await color(page, 1)).not.toBe(await color(page, 2));
+  }
+  expect(await color(frontDesk, 1)).toBe(await color(admin, 1));
+  expect(await color(frontDesk, 2)).toBe(await color(admin, 2));
+
+  // Kept when another login changes the card.
+  await cardRow(admin, 1).getByRole("button", { name: "Call back" }).click();
+  await expect(cardRow(frontDesk, 1)).toContainText("Called back");
+  await expect(cardRow(frontDesk, 1).locator(".entered-by")).toHaveText("Intake: AB · front-desk");
+});
+
 test("the next family can be typed while the last card is still saving", async ({ signIn }) => {
   const frontDesk = await signIn("front-desk");
   await openShift(frontDesk);
