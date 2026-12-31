@@ -7,6 +7,7 @@ import {
 } from "../../server/rules.js";
 import { CartFields, PartnerCards, ReturnedBatches } from "./Batches.js";
 import {
+  CardNote,
   CorrectDetails,
   DeleteCardButton,
   Family,
@@ -124,16 +125,7 @@ export function Distribution(props: {
               />
             ))}
             {left.map((card) => (
-              <li class="card-row" key={card.id}>
-                <Ticket number={card.number} />
-                <Family card={card} />
-                <StatusLabel status={card.status} />
-                <span class="row-actions">
-                  <button onClick={() => onUpdate(card, { status: "entered" })}>
-                    Undo<ScreenReaderText> left without food, card {card.number}</ScreenReaderText>
-                  </button>
-                </span>
-              </li>
+              <LeftRow key={card.id} card={card} onUpdate={onUpdate} />
             ))}
             {/* Kept for the record, struck out, with nothing to press. See ADR 0050. */}
             {deleted.map((card) => (
@@ -239,6 +231,7 @@ function DistributedRow(props: { card: Card; onUpdate: UpdateCard; correcting: C
       <span class="who">
         <strong class="family">{familyLabel(card)}</strong>
         <span class="details">{distributedDetails(card)}</span>
+        <CardNote text={card.other} />
       </span>
       {!moved && !correcting.elsewhere && (
         <span class="row-actions">
@@ -256,6 +249,24 @@ function DistributedRow(props: { card: Card; onUpdate: UpdateCard; correcting: C
           onClose={() => correcting.onOpen(false)}
         />
       )}
+    </li>
+  );
+}
+
+function LeftRow(props: { card: Card; onUpdate: UpdateCard }) {
+  const { card, onUpdate } = props;
+  return (
+    <li class="card-row">
+      <Ticket number={card.number} />
+      <Family card={card}>
+        <CardNote text={card.other} />
+      </Family>
+      <StatusLabel status={card.status} />
+      <span class="row-actions">
+        <button onClick={() => onUpdate(card, { status: "entered" })}>
+          Undo<ScreenReaderText> left without food, card {card.number}</ScreenReaderText>
+        </button>
+      </span>
     </li>
   );
 }
