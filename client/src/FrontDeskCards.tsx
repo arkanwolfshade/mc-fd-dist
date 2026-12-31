@@ -115,15 +115,50 @@ function CardRow(props: RowProps) {
   );
 }
 
+// Grayed out from the press until the save is answered or queued, so that every press shows.
+function StatusButton(props: {
+  card: Card;
+  to: "called" | "entered";
+  label: string;
+  savingLabel: string;
+  onUpdate: UpdateCard;
+}) {
+  const { card, to, label, savingLabel, onUpdate } = props;
+  const [saving, setSaving] = useState(false);
+
+  async function press() {
+    if (saving) return;
+    setSaving(true);
+    await onUpdate(card, { status: to });
+    setSaving(false);
+  }
+
+  return (
+    // Not "disabled", which would drop the keyboard's focus while the save is under way.
+    <button
+      class={to === "called" ? "primary" : ""}
+      aria-disabled={saving}
+      onClick={() => void press()}
+    >
+      {saving ? savingLabel : label}
+      <ScreenReaderText> card {card.number}</ScreenReaderText>
+    </button>
+  );
+}
+
 function RowActions(props: RowProps) {
   const { card, onUpdate, onDelete, correcting } = props;
   return (
     <span class="row-actions">
       {/* "Call back" is the radio call to distribution. */}
       {card.status === "entered" && (
-        <button class="primary" onClick={() => onUpdate(card, { status: "called" })}>
-          Call back<ScreenReaderText> card {card.number}</ScreenReaderText>
-        </button>
+        <StatusButton
+          card={card}
+          to="called"
+          label="Call back"
+          savingLabel="Calling back…"
+          onUpdate={onUpdate}
+        />
       )}
       {/* Once called back the card is Distribution's to correct. See ADR 0024. */}
       {card.status === "entered" && (
@@ -132,9 +167,13 @@ function RowActions(props: RowProps) {
         </button>
       )}
       {card.status === "called" && (
-        <button onClick={() => onUpdate(card, { status: "entered" })}>
-          Undo call back<ScreenReaderText> card {card.number}</ScreenReaderText>
-        </button>
+        <StatusButton
+          card={card}
+          to="entered"
+          label="Undo call back"
+          savingLabel="Undoing…"
+          onUpdate={onUpdate}
+        />
       )}
       {onDelete && card.status !== "deleted" && (
         <DeleteCardButton card={card} onDelete={onDelete} />

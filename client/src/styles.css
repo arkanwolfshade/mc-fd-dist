@@ -159,7 +159,8 @@ button.selected {
   font-weight: 700;
 }
 
-button:disabled {
+button:disabled,
+button[aria-disabled="true"] {
   opacity: 0.45;
   cursor: not-allowed;
 }
